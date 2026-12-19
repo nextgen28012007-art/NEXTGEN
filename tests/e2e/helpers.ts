@@ -5,6 +5,10 @@ export const password = process.env.NEXTGEN_E2E_PASSWORD || "";
 export const hasCredentials = Boolean(email && password);
 
 export async function signIn(page: Page, next = "index.html") {
+  const browserErrors: string[] = [];
+  page.on("pageerror", error => browserErrors.push(`pageerror: ${error.message}`));
+  page.on("console", message => { if (message.type() === "error") browserErrors.push(`console: ${message.text()}`); });
+  page.on("requestfailed", request => browserErrors.push(`request failed: ${request.url()} — ${request.failure()?.errorText || "unknown"}`));
   await page.goto(`/account/auth.html?next=${encodeURIComponent(next)}`);
   await page.getByRole("tab", { name: "Sign in" }).click();
   await page.locator("#login-email").fill(email);
@@ -15,13 +19,15 @@ export async function signIn(page: Page, next = "index.html") {
   await expect.poll(async () => {
     if (!page.url().includes("/account/auth.html")) return "redirected";
     const message = (await page.locator("#auth-message").textContent())?.trim() || "";
-    const buttonText = (await page.locator("#login-form button[type=submit]").textContent())?.trim() || "";
-    if (buttonText === "Signing in…") return "pending";
+    const button = page.locator("#login-form button[type=submit]");
+    const buttonText = (await button.textContent())?.trim() || "";
+    if (button.isDisabled() && buttonText.includes("Signing in")) return "pending";
+    if (buttonText !== "Sign in →" && buttonText !== "Sign in") return `button: ${buttonText}`;
     if (message && !message.startsWith("Authentication is provided by Supabase.")) return message;
     return "pending";
   }, { timeout: 25_000 }).not.toBe("pending").catch(async error => {
     const message = (await page.locator("#auth-message").textContent())?.trim() || "No Supabase message was displayed.";
-    throw new Error(`NEXTGEN E2E sign-in did not complete. Supabase/browser message: ${message}`, { cause: error });
+    throw new Error(`NEXTGEN E2E sign-in did not complete. Supabase/browser message: ${message}. Browser diagnostics: ${browserErrors.slice(-12).join(" | ") || "none captured"}`, { cause: error });
   });
 
   await expect(page).not.toHaveURL(/account\/auth\.html/, { timeout: 1_000 }).catch(async () => {
