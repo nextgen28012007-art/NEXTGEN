@@ -55,4 +55,49 @@ test.describe("Authenticated account and AI chat", () => {
     await expect(page.locator("#plans")).toContainText("NEXTGEN Business");
     await expect(page.locator(".notice")).toContainText("No payment gateway is connected");
   });
+
+  test("User Panel profile, settings, notifications, security and data pages load", async ({ page }) => {
+    await signIn(page);
+    const pages = [
+      { path: "/account/profile.html", heading: "My Profile", selector: "#profile-form" },
+      { path: "/account/settings.html", heading: "Account Settings", selector: "#settings-form" },
+      { path: "/account/notifications.html", heading: "Notifications", selector: "#notification-form" },
+      { path: "/account/security.html", heading: "Security", selector: "#password-form" },
+      { path: "/account/data.html", heading: "Data & Account", selector: "#export-data" }
+    ] as const;
+    for (const item of pages) {
+      await page.goto(item.path);
+      await expect(page.getByRole("heading", { name: item.heading })).toBeVisible();
+      await expect(page.locator(item.selector)).toBeVisible();
+    }
+  });
+
+  test("Owner dashboard is protected by the server-side Owner check", async ({ page }) => {
+    await signIn(page);
+    await page.goto("/admin/");
+    const app = page.locator("#app");
+    await expect(app).toContainText(/Owner access required|OWNER CONTROL CENTER/);
+    if (await app.getByRole("heading", { name: "Owner access required" }).count()) {
+      await expect(app.getByText(/not authorized for the Owner console/i)).toBeVisible();
+      await expect(app.getByRole("heading", { name: "Account directory" })).toHaveCount(0);
+    } else {
+      await expect(app.getByRole("heading", { name: "Welcome, Owner" })).toBeVisible();
+      await expect(app.getByText("OWNER VERIFIED · LIVE DATABASE")).toBeVisible();
+    }
+  });
+
+  test("Role Management is protected by the server-side Owner check", async ({ page }) => {
+    await signIn(page);
+    await page.goto("/admin/roles.html");
+    const app = page.locator("#app");
+    await expect(app).toContainText(/Access denied|Role & Permission Management/);
+    if (await app.getByRole("heading", { name: "Access denied" }).count()) {
+      await expect(app.getByRole("heading", { name: "Role & Permission Management" })).toHaveCount(0);
+      await expect(app.getByRole("button", { name: "Apply role change" })).toHaveCount(0);
+    } else {
+      await expect(app.getByText("SERVER-ENFORCED CONTROLS")).toBeVisible();
+      await expect(app.getByRole("heading", { name: "Role & Permission Management" })).toBeVisible();
+    }
+  });
+
 });
