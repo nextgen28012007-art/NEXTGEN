@@ -5,45 +5,69 @@ export const password = process.env.NEXTGEN_E2E_PASSWORD || "";
 export const hasCredentials = Boolean(email && password);
 
 export async function signIn(page: Page, next = "index.html") {
-  const browserErrors: string[] = [];
-  page.on("pageerror", error => browserErrors.push(`pageerror: ${error.message}`));
-  page.on("console", message => { if (message.type() === "error") browserErrors.push(`console: ${message.text()}`); });
-  page.on("requestfailed", request => browserErrors.push(`request failed: ${request.url()} — ${request.failure()?.errorText || "unknown"}`));
-  page.on("response", response => {
-    if (/supabase\.co\/auth\/v1\/token|cdn\.jsdelivr\.net\/npm\/@supabase/.test(response.url()) && response.status() >= 400) {
-      browserErrors.push(`HTTP ${response.status()}: ${response.url()}`);
+  const diagnostics: string[] = [];
+  const authRequests = new Map<string, number>();
+
+  page.on("pageerror", error => diagnostics.push("pageerror: " + error.message));
+  page.on("console", message => {
+    if (message.type() === "error") diagnostics.push("console: " + message.text());
+  });
+  page.on("request", request => {
+    if (/\/auth\/v1\/token/.test(request.url())) {
+      authRequests.set(request.url(), Date.now());
+      diagnostics.push("auth request started: " + request.method());
     }
   });
-  await page.goto(`/account/auth.html?next=${encodeURIComponent(next)}`);
-  await page.waitForFunction(() => ["ready", "error"].includes(document.documentElement.dataset.authBoot || ""), null, { timeout: 12_000 }).catch(async error => {
-    throw new Error(`NEXTGEN auth page did not initialize. Browser diagnostics: ${browserErrors.slice(-12).join(" | ") || "no browser errors captured"}`, { cause: error });
+  page.on("response", response => {
+    if (/\/auth\/v1\/token/.test(response.url())) {
+      const started = authRequests.get(response.url());
+      diagnostics.push("auth response: HTTP " + response.status() +
+        (started ? " in " + (Date.now() - started) + "ms" : ""));
+    }
   });
-  if (await page.locator("html").getAttribute("data-auth-boot") === "error") {
-    const message = (await page.locator("#auth-message").textContent())?.trim() || "Auth configuration failed.";
-    throw new Error(`NEXTGEN auth initialization failed: ${message}. Browser diagnostics: ${browserErrors.slice(-12).join(" | ") || "none"}`);
+  page.on("requestfailed", request => {
+    if (/supabase\.co|jsdelivr\.net|unpkg\.com/.test(request.url())) {
+      diagnostics.push("request failed: " + request.url() + " — " +
+        (request.failure()?.errorText || "unknown"));
+    }
+  });
+
+  await page.goto("/account/auth.html?next=" + encodeURIComponent(next));
+  await page.waitForFunction(
+    () => ["ready", "error"].includes(document.documentElement.dataset.authBoot || ""),
+    null,
+    { timeout: 15000 }
+  );
+
+  if (await page.locator("html").getAttribute("data-auth-boot") !== "ready") {
+    const text = (await page.locator("#auth-message").textContent())?.trim() || "No initialization message.";
+    throw new Error("NEXTGEN auth initialization failed: " + text + ". " + diagnostics.join(" | "));
   }
+
   await page.getByRole("tab", { name: "Sign in" }).click();
   await page.locator("#login-email").fill(email);
   await page.locator("#login-password").fill(password);
   await page.locator("#login-form button[type=submit]").click();
 
-  // Wait for either a successful redirect or the real Supabase error message.
   await expect.poll(async () => {
     if (!page.url().includes("/account/auth.html")) return "redirected";
-    const message = (await page.locator("#auth-message").textContent())?.trim() || "";
-    const button = page.locator("#login-form button[type=submit]");
-    const buttonText = (await button.textContent())?.trim() || "";
-    if (await button.isDisabled() && buttonText.includes("Signing in")) return "pending";
-    if (buttonText !== "Sign in →" && buttonText !== "Sign in") return `button: ${buttonText}`;
-    if (message && !message.startsWith("Authentication is provided by Supabase.")) return message;
+    const stage = await page.locator("html").getAttribute("data-auth-stage");
+    const text = (await page.locator("#auth-message").textContent())?.trim() || "";
+    if (stage === "login:success") return "success-pending-navigation";
+    if (stage === "login:request" || stage === "login-form:pending") return "pending";
+    if (stage === "login-form:error" || text.includes("timed out") ||
+        text.includes("Invalid") || text.includes("not confirmed")) return "error: " + text;
     return "pending";
-  }, { timeout: 25_000 }).not.toBe("pending").catch(async error => {
-    const message = (await page.locator("#auth-message").textContent())?.trim() || "No Supabase message was displayed.";
-    throw new Error(`NEXTGEN E2E sign-in did not complete. Supabase/browser message: ${message}. Browser diagnostics: ${browserErrors.slice(-12).join(" | ") || "none captured"}`, { cause: error });
+  }, { timeout: 30000 }).not.toBe("pending").catch(async error => {
+    const stage = await page.locator("html").getAttribute("data-auth-stage");
+    const text = (await page.locator("#auth-message").textContent())?.trim() || "No message.";
+    throw new Error(
+      "NEXTGEN sign-in did not finish. Stage: " + stage +
+      ". Message: " + text + ". Network/browser diagnostics: " +
+      (diagnostics.slice(-15).join(" | ") || "none captured"),
+      { cause: error }
+    );
   });
 
-  await expect(page).not.toHaveURL(/account\/auth\.html/, { timeout: 1_000 }).catch(async () => {
-    const message = (await page.locator("#auth-message").textContent())?.trim() || "No Supabase message was displayed.";
-    throw new Error(`NEXTGEN E2E sign-in was rejected. Supabase message: ${message}`);
-  });
+  await expect(page).not.toHaveURL(/account\/auth\.html/, { timeout: 5000 });
 }
