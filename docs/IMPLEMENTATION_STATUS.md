@@ -192,3 +192,12 @@ This section supersedes earlier status statements above that said there was no A
 - Added Data & Account to the User Panel navigation and dashboard.
 - Not yet browser-tested: JSON download, request submission/cancellation, and cross-account isolation. The export includes only the User Panel data sources currently connected; future module data must be added when those modules are built.
 - Actual account deletion/deactivation processing, owner review UI, Storage export/removal, and any payment/transaction retention workflow remain pending.
+
+
+### Owner account request review queue — 2026-12-19
+- Added `admin/account-requests.html` and `admin/account-requests.js`; linked it from the Owner Dashboard and Role Management navigation.
+- Owner-only RLS policies allow the active Owner to read all account requests and update review status. A private helper checks only the current authenticated user (no arbitrary user-id probing).
+- Owner can move a pending request to Reviewing or reject it with a review note. Review updates are written to the private audit log.
+- Database verification: RLS enabled; anonymous SELECT denied; authenticated SELECT available subject to RLS; active Owner helper returned true for the known Owner UID and false for a non-owner UID. No real account requests existed during the test.
+- Supabase Security Issues still report the existing three guarded public SECURITY DEFINER RPCs and disabled leaked-password protection; no claim of a clean security report.
+- Not browser-tested: Owner login, request queue rendering, status updates, and user-side visibility. Actual account deactivation and permanent deletion are not implemented; no account was deactivated or deleted.
