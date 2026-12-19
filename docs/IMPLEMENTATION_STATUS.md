@@ -203,3 +203,13 @@ This section supersedes earlier status statements above that said there was no A
 - Not browser-tested: Owner login, request queue rendering, status updates, and user-side visibility. Actual account deactivation and permanent deletion are not implemented; no account was deactivated or deleted.
 
 - Added SQL source file `database/supabase/20261219_owner_account_request_review.sql` for the Owner review policy/helper/audit trigger. Owner UI now checks that a review update actually affected a row and limits review notes to 1,000 characters.
+
+
+## Business backend foundation — 2026-12-19
+- Added Supabase tables for Business store profiles, products/inventory, customers, orders and order items.
+- Added workspace-scoped RLS read/write policies. Workspace access is checked against the authenticated owner or an active membership in that exact workspace; Moderator membership cannot access a different workspace.
+- Added RPCs to create a workspace, list only the caller's active workspaces, and create an order transactionally. Order creation locks the product row, validates stock and workspace membership, creates/updates the customer, stores an order/item snapshot, and decrements stock in the same transaction.
+- Verified all five tables exist with RLS enabled, ten policies are present, and workspace/order RPCs exist. The workspace listing RPC was added in a follow-up migration.
+- GitHub migration sources: `database/supabase/20261219_business_workspace_catalog_orders.sql` and `database/supabase/20261219_business_workspace_list.sql`.
+- Not complete: `business/business.js` still uses browser localStorage. The UI must be migrated to Supabase before these backend features are available to users. Browser authentication, multi-tenant isolation, stock contention and order workflows remain untested. No live store or customer/order data has been created.
+- Security Advisor now flags the three new authenticated SECURITY DEFINER Business RPCs for independent review, in addition to the pre-existing guarded admin RPCs. Do not treat this as production-cleared.
