@@ -26,15 +26,22 @@ NEXTGEN is a planned bilingual (বাংলা + English), responsive digital p
 10. Payment System
 
 ## Proposed technology
-- Backend: PHP + Laravel (subject to hosting compatibility checks)
+- Backend: PHP + Laravel (pending hosting compatibility check)
 - Database: MySQL
 - Frontend: HTML, CSS, JavaScript
 - API: REST
 - Source control: Git + GitHub
 
-## Database\n- Initial MySQL identity schema: `database/mysql/001_identity_schema.sql`\n- Import and security guide: `database/README.md`\n- Schema only; no live database connection is configured yet.\n\n## Documentation
+## Database foundation
+- Initial MySQL identity schema: `database/mysql/001_identity_schema.sql`
+- Import and security guide: `database/README.md`
+- The schema is committed to GitHub but has **not** been imported into a live hosting database.
+- Registration, login, verification email and password reset are **not connected** to a backend yet.
+
+## Documentation
 - [Platform architecture](docs/PLATFORM_ARCHITECTURE.md)
 - [Verified implementation status](docs/IMPLEMENTATION_STATUS.md)
+- [Backend readiness and hosting checklist](backend/README.md)
 
 ## Development and security principles
 - Inspect existing files before changing them.
@@ -46,4 +53,4 @@ NEXTGEN is a planned bilingual (বাংলা + English), responsive digital p
 - A feature is complete only after its backend, validation, persistence, error handling and tests work.
 
 ## Current status
-The repository contains a dashboard frontend preview and an AI Chat frontend preview. The Laravel backend, database, authentication, other modules, admin workflows and payment integration are not yet implemented. See the implementation status document for the next milestone.
+The repository contains the platform frontend pages and an initial MySQL identity schema. The live database, backend/API, real authentication, email delivery, AI provider integration, module workflows, admin operations, payment integration and hosting deployment remain pending. See the implementation status document for the verified breakdown.
