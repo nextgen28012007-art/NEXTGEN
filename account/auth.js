@@ -8,9 +8,10 @@
   const config = window.NEXTGEN_SUPABASE_CONFIG || {};
   const sdk = window.supabase;
   const message = $("auth-message");
-  const panels = ["register", "login", "forgot", "verify", "new-password"];
+  const panels = ["register", "login", "forgot", "verify", "new-password", "mfa"];
   let client = null;
   let pendingEmail = "";
+  let pendingMfa = null;
 
   const setStage = (stage) => {
     document.documentElement.dataset.authStage = stage;
@@ -45,7 +46,7 @@
       const element = $(panel + "-panel");
       if (element) element.hidden = panel !== name;
     });
-    const secondary = ["forgot", "verify", "new-password"].includes(name);
+    const secondary = ["forgot", "verify", "new-password", "mfa"].includes(name);
     $("auth-tabs").hidden = secondary;
     $("auth-footnote").hidden = secondary;
     $("register-tab").setAttribute("aria-selected", String(name === "register"));
@@ -55,7 +56,8 @@
       login: ["Welcome back", "Sign in to continue to your workspace."],
       forgot: ["Reset your password", "Request a secure password reset."],
       verify: ["Verify your email", "Check your inbox for a confirmation link."],
-      "new-password": ["Choose a new password", "Set a new password for your NEXTGEN account."]
+      "new-password": ["Choose a new password", "Set a new password for your NEXTGEN account."],
+      mfa: ["Verify your identity", "Enter the current code from your authenticator app to continue."]
     };
     $("form-title").textContent = headings[name][0];
     $("form-subtitle").textContent = headings[name][1];
@@ -77,6 +79,7 @@
       business: "../business/index.html",
       ai: "../ai/chat.html",
       payments: "../payments/",
+      "account-requests": "../admin/account-requests.html",
       "community-moderation": "../admin/community-moderation.html",
       "owner-admin": "../admin/index.html",
       "role-management": "../admin/roles.html",
@@ -111,6 +114,53 @@
         setBusy(button, false);
       }
     });
+  }
+
+  async function continueAfterLogin(user) {
+    const aal = await withTimeout(
+      requireClient().auth.mfa.getAuthenticatorAssuranceLevel(),
+      "Authenticator status check"
+    );
+    if (aal.error) throw aal.error;
+
+    if (aal.data?.nextLevel === "aal2" && aal.data?.currentLevel !== "aal2") {
+      const factors = await withTimeout(requireClient().auth.mfa.listFactors(), "Authenticator lookup");
+      if (factors.error) throw factors.error;
+      const factor = (factors.data?.totp || []).find(item => item.status === "verified");
+      if (!factor) {
+        throw new Error("This account requires an authenticator, but no verified authenticator is available. Sign in and set one up from User Panel → Security.");
+      }
+      const challenge = await withTimeout(
+        requireClient().auth.mfa.challenge({ factorId: factor.id }),
+        "Authenticator challenge"
+      );
+      if (challenge.error) throw challenge.error;
+      pendingMfa = { factorId: factor.id, challengeId: challenge.data.id, user };
+      showPanel("mfa");
+      $("mfa-code").value = "";
+      showMessage("Enter the current 6-digit code from your authenticator app.", "info");
+      setStage("mfa:challenge");
+      return;
+    }
+    await finishLogin(user, false);
+  }
+
+  async function finishLogin(user, wasMfaVerified) {
+    setStage(wasMfaVerified ? "mfa:success" : "login:success");
+    showMessage(
+      wasMfaVerified ? "Identity verified. Opening NEXTGEN…" : "Signed in successfully. Opening your NEXTGEN workspace…",
+      "success"
+    );
+
+    requireClient().from("account_activity").insert({
+      user_id: user.id,
+      action_code: "account.signin",
+      details: { source: "user_panel", mfa_verified: Boolean(wasMfaVerified) }
+    }).then(({ error }) => {
+      if (error) console.warn("NEXTGEN activity event was not saved:", error.message);
+    }).catch(error => console.warn("NEXTGEN activity event was not saved:", error?.message || error));
+
+    location.replace(destination());
   }
 
   async function initialize() {
@@ -174,7 +224,28 @@
         if (error) console.warn("NEXTGEN activity event was not saved:", error.message);
       }).catch((error) => console.warn("NEXTGEN activity event was not saved:", error?.message || error));
 
-      location.replace(destination());
+      await continueAfterLogin(result.data.user);
+    });
+
+    await runForm("mfa-form", "Verifying…", async () => {
+      if (!pendingMfa) throw new Error("No authenticator challenge is active. Sign in again.");
+      const code = $("mfa-code").value.trim();
+      const result = await withTimeout(requireClient().auth.mfa.verify({
+        factorId: pendingMfa.factorId,
+        challengeId: pendingMfa.challengeId,
+        code
+      }), "Authenticator verification");
+      if (result.error) throw result.error;
+      const user = pendingMfa.user;
+      pendingMfa = null;
+      await finishLogin(user, true);
+    });
+
+    $("mfa-cancel").addEventListener("click", async () => {
+      pendingMfa = null;
+      await requireClient().auth.signOut();
+      showPanel("login");
+      showMessage("Sign in was cancelled. You can try again.", "info");
     });
 
     await runForm("register-form", "Creating account…", async () => {
@@ -257,7 +328,7 @@
 
     const sessionResult = await withTimeout(requireClient().auth.getSession(), "Session check", 12000);
     if (sessionResult.error) throw sessionResult.error;
-    if (sessionResult.data?.session) location.replace(destination());
+    if (sessionResult.data?.session) await continueAfterLogin(sessionResult.data.session.user);
   }
 
   initialize().catch((error) => {
