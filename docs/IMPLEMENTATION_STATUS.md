@@ -86,3 +86,10 @@ Never send hosting passwords, database passwords, API keys, verification codes o
 
 ## Completion standard
 A feature is complete only when its real workflow, backend validation, authorization, persistence, error handling and relevant tests pass. A visual preview, committed schema or documentation alone does not mean the feature is production-ready.
+
+## Developer and Community browser workspaces — 2026-12-19
+- Developer: `developer/index.html`, `developer/developer.css`, `developer/developer.js` now provide an HTML/CSS/JavaScript editor with sandboxed iframe preview, JSON format/minify/validation, a beginner JavaScript challenge, browser-local snippet storage, and a browser-based HTTP request tester.
+- Developer limits: snippets remain in the current browser; API calls are subject to browser CORS and endpoint policies; Python and SQL execution, project cloud storage, AI code assistance, authentication and server-side sandboxing are not implemented. Do not run untrusted code on the main server.
+- Community: `community/index.html`, `community/community.css`, `community/community.js` now provide local post creation, category filters, search, likes, comments, report marking and local deletion.
+- Community limits: posts and interactions remain in the current browser only. There is no public feed, cross-user visibility, account identity, groups backend, follow graph, notifications, moderation queue or server-side abuse prevention.
+- These are interactive frontend previews, not production-ready multi-user services. Browser interaction and accessibility testing remains required.
