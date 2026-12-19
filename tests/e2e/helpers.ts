@@ -10,7 +10,7 @@ function assertE2ECredentials() {
   if (!hasCredentials) {
     throw new Error("E2E credentials are missing. Configure NEXTGEN_E2E_EMAIL and NEXTGEN_E2E_PASSWORD in GitHub Actions secrets.");
   }
-  if (!/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(email)) {
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
     throw new Error("NEXTGEN_E2E_EMAIL is not a valid email address. Update that GitHub Actions secret; do not put a secret name or password in it.");
   }
   if (password.trim().length < 8) {
@@ -18,7 +18,8 @@ function assertE2ECredentials() {
   }
 }
 
-export async function signIn(page: Page, next = "index.html") {\n  assertE2ECredentials();
+export async function signIn(page: Page, next = "index.html") {
+  assertE2ECredentials();
   const diagnostics: string[] = [];
   const authRequests = new Map<string, number>();
 
