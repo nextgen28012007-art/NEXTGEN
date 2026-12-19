@@ -42,6 +42,8 @@ NEXTGEN is a planned bilingual (বাংলা + English), responsive digital p
 - [Platform architecture](docs/PLATFORM_ARCHITECTURE.md)
 - [Verified implementation status](docs/IMPLEMENTATION_STATUS.md)
 - [Backend readiness and hosting checklist](backend/README.md)
+- [Identity API contract](backend/API_CONTRACT.md)
+- [Find the hosting control panel](docs/HOSTING_DISCOVERY_GUIDE.md)
 
 ## Development and security principles
 - Inspect existing files before changing them.
