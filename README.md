@@ -25,18 +25,21 @@ NEXTGEN is a planned bilingual (বাংলা + English), responsive digital p
 9. Admin Panel
 10. Payment System
 
-## Proposed technology
-- Backend: PHP + Laravel (pending hosting compatibility check)
-- Database: MySQL
-- Frontend: HTML, CSS, JavaScript
-- API: REST
-- Source control: Git + GitHub
+## Active technology direction
+- Primary database: Supabase PostgreSQL (project ref: `pmxplsuezcyxcvypvkmt`, Singapore region).
+- Authentication: Supabase Auth (configuration and end-to-end email tests still pending).
+- Frontend: HTML, CSS, JavaScript; Supabase publishable key only in browser configuration.
+- Trusted server operations: Supabase Edge Functions or a separately secured backend; hosting compatibility will be checked later.
+- Source control: Git + GitHub.
 
 ## Database foundation
-- Initial MySQL identity schema: `database/mysql/001_identity_schema.sql`
-- Import and security guide: `database/README.md`
-- The schema is committed to GitHub but has **not** been imported into a live hosting database.
-- Registration, login, verification email and password reset are **not connected** to a backend yet.
+- Live Supabase project is active and the identity/role/business foundation is applied.
+- RLS is enabled on the seven private tables and `public.user_profiles`.
+- Private schema access is revoked from `anon` and `authenticated`; private tables are granted to `service_role` only.
+- A signup trigger creates a user's profile automatically.
+- A guarded role-assignment RPC is available to authenticated users, but only an active Owner or a Super Admin with the explicit `roles.assign` grant can use it. Super Admin delegation is limited to Moderator/Member; Owner assignment is reserved for a controlled bootstrap.
+- No Auth users or Owner account exist yet. Email delivery, frontend Auth connection and end-to-end tests are pending.
+- Legacy MySQL/Firebase scaffolds are historical only and are not the active source of truth.
 
 ## Documentation
 - [Platform architecture](docs/PLATFORM_ARCHITECTURE.md)
@@ -55,4 +58,4 @@ NEXTGEN is a planned bilingual (বাংলা + English), responsive digital p
 - A feature is complete only after its backend, validation, persistence, error handling and tests work.
 
 ## Current status
-The repository contains the platform frontend pages and an initial MySQL identity schema. The live database, backend/API, real authentication, email delivery, AI provider integration, module workflows, admin operations, payment integration and hosting deployment remain pending. See the implementation status document for the verified breakdown.
+The repository contains interactive frontend previews and a live Supabase PostgreSQL identity/role foundation. The production frontend connection, user registration, email delivery, Owner bootstrap, module backends, AI provider integration, payment processing, automated tests and hosting deployment remain pending. See the implementation status document for the verified breakdown.
