@@ -49,6 +49,7 @@ function db_connection(): PDO {
 require_once dirname(__DIR__) . '/src/firebase_auth.php';
 
 $method = strtoupper($_SERVER['REQUEST_METHOD'] ?? 'GET');
+$path = request_path();
 if ($method === 'GET' && $path === '/api/v1/auth/me') {
     try {
         $user = require_linked_firebase_user(db_connection());
@@ -64,7 +65,6 @@ if ($method === 'GET' && $path === '/api/v1/auth/me') {
     }
 }
 
-$path = request_path();
 if ($method === 'GET' && ($path === '/api/v1/health' || $path === '/health')) {
     try {
         db_connection()->query('SELECT 1');
