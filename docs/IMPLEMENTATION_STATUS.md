@@ -249,3 +249,11 @@ This section supersedes earlier status statements above that said there was no A
 - Authenticated tests require repository Actions secrets NEXTGEN_E2E_EMAIL and NEXTGEN_E2E_PASSWORD for a dedicated email-confirmed test account. No password or secret was added to GitHub files by this work.
 - If secrets are absent, authenticated tests are skipped while public route tests run. A green workflow with skipped authenticated tests is not a complete browser E2E pass.
 - The workflow and test suite have been committed but have NOT been executed in a real browser environment here. Browser certification remains pending until the repository secrets are configured and a successful GitHub Actions run is reviewed.
+
+
+## AI provider integration — 2026-12-20
+- Deployed Supabase Edge Function `nextgen-ai-chat` (JWT verification enabled). It validates the signed-in user and conversation ownership through RLS, reads the user's recent chat history, calls OpenAI Chat Completions using the server-side `OPENAI_API_KEY`, and stores the assistant response in `ai_messages`.
+- Updated `assets/js/ai-chat.js` to invoke the Edge Function after saving the user message and display the generated response or a safe error.
+- Required owner action before live AI replies: add `OPENAI_API_KEY` as a Supabase Edge Function secret. Never put this key in browser config, GitHub source, or chat. Until configured, the function intentionally returns a clear 503 response.
+- GitHub Browser E2E workflow was triggered for commit `c530a4b97481107792c80802f8e216e32272ff78`; its result must be reviewed before considering this change tested.
+- Gemini fallback/provider selection, quotas/rate limiting, attachment upload/analysis, and AI-specific live response E2E tests remain pending.
