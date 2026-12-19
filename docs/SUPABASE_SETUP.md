@@ -92,3 +92,14 @@ The Advisor also flags the SECURITY DEFINER role RPC because authenticated users
 - New table `public.account_activity` stores a limited set of per-user account events. RLS restricts reads and inserts to the matching `auth.uid()`.
 - `public.user_profiles` now includes optional `phone_number` and `bio`; users may update only their own profile. Email remains managed by Supabase Auth.
 - No service-role key is used in browser code. The public publishable key is safe to include in frontend configuration when RLS and policies are correctly enforced.
+
+
+## User Panel security/privacy/notification/workspace schema
+- Four new tables: `user_notification_preferences`, `user_notifications`, `user_privacy_preferences`, `user_workspace_items`.
+- RLS is enabled on all four. Each row policy requires the signed-in user's `auth.uid()` to match `user_id`.
+- Anonymous access is revoked. Notification inbox content is read-only for users; only `read_at` is updateable by authenticated users.
+- `user_workspace_items` supports project, note and saved-link metadata. It is not a file-storage bucket.
+- Optional TOTP MFA is implemented using Supabase Auth MFA. Users can enroll and verify from `/account/security.html`; no account is forced to enroll by default.
+- The Security page supports password update and global sign-out. Global sign-out invalidates the account's sessions through Supabase Auth.
+- Privacy preferences default to opt-out. Do not use profile discoverability or personalization until product features explicitly enforce these flags.
+- Notification preferences are saved, but actual email delivery and event producers are not yet connected. Set up and test Auth email redirects/SMTP separately.
