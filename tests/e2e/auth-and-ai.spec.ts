@@ -24,7 +24,7 @@ test.describe("Authenticated account and AI chat", () => {
     const app = page.locator("#app");
     await expect(app).toContainText(/Access denied|Report Review Queue/);
     if (await app.getByRole("heading", { name: "Access denied" }).count()) {
-      await expect(app.getByText(/not authorized for platform community moderation|explicit community\.moderate grant/i)).toBeVisible();
+      await expect(app.getByText(/This account is not authorized for platform community moderation/i)).toBeVisible();
       await expect(app.getByRole("button", { name: /Start review|Mark actioned|Dismiss report/i })).toHaveCount(0);
     } else {
       await expect(app.getByText("SERVER-ENFORCED ACCESS")).toBeVisible();
@@ -104,8 +104,13 @@ test.describe("Authenticated account and AI chat", () => {
     await signIn(page);
     await page.goto("/admin/roles.html");
     const app = page.locator("#app");
-    await expect(app).toContainText(/Access denied|Role & Permission Management/);
+    await expect(app).toContainText(/Access denied|Authenticator verification required|Role & Permission Management/);
     if (await app.getByRole("heading", { name: "Access denied" }).count()) {
+      await expect(app.getByRole("heading", { name: "Role & Permission Management" })).toHaveCount(0);
+      await expect(app.getByRole("button", { name: "Apply role change" })).toHaveCount(0);
+    } else if (await app.getByRole("heading", { name: "Authenticator verification required" }).count()) {
+      await expect(app.getByText(/MFA verification required for Owner console/i)).toBeVisible();
+      await expect(app.getByRole("link", { name: /Open Security settings/i })).toBeVisible();
       await expect(app.getByRole("heading", { name: "Role & Permission Management" })).toHaveCount(0);
       await expect(app.getByRole("button", { name: "Apply role change" })).toHaveCount(0);
     } else {

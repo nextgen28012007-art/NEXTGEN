@@ -75,7 +75,8 @@ export async function signIn(page: Page, next = "index.html") {
     return "pending";
   }, { timeout: 30000 }).not.toBe("pending").catch(async error => {
     const stage = await page.locator("html").getAttribute("data-auth-stage");
-    const text = (await page.locator("#auth-message").textContent())?.trim() || "No message.";
+    const message = page.locator("#auth-message");
+    const text = await message.count() ? ((await message.textContent())?.trim() || "Empty message.") : "Auth message element is missing.";
     throw new Error(
       "NEXTGEN sign-in did not finish. Stage: " + stage +
       ". Message: " + text + ". Network/browser diagnostics: " +
