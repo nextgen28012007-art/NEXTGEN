@@ -21,7 +21,7 @@ export async function signIn(page: Page, next = "index.html") {
     const message = (await page.locator("#auth-message").textContent())?.trim() || "";
     const button = page.locator("#login-form button[type=submit]");
     const buttonText = (await button.textContent())?.trim() || "";
-    if (button.isDisabled() && buttonText.includes("Signing in")) return "pending";
+    if (await button.isDisabled() && buttonText.includes("Signing in")) return "pending";
     if (buttonText !== "Sign in →" && buttonText !== "Sign in") return `button: ${buttonText}`;
     if (message && !message.startsWith("Authentication is provided by Supabase.")) return message;
     return "pending";
