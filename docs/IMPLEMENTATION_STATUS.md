@@ -18,6 +18,13 @@ Last reviewed: 2026-12-19
 - Payment and plan feature catalog (no payment processing).
 - The pages are frontend foundations/previews, not a completed production platform.
 
+## NEXTGEN Design workspace
+- `design/index.html`, `design/design.css` and `design/design.js` provide a responsive browser-based graphic design workspace.
+- Implemented: canvas presets for social posts, stories, banners, thumbnails, posters, business cards and custom dimensions; add heading/text/shape; change background and element colors; edit text and font size; drag elements; starter templates; save/open/delete browser-local projects; export PNG/JPG; and print-to-PDF through the browser.
+- Projects are stored only in the current browser's localStorage. They are not connected to user accounts, cloud storage, cross-device sync or backups.
+- This is a lightweight layout editor, not a full Canva-equivalent editor: no image upload/layers panel/undo-redo/collaboration yet. AI image generation and background removal are not connected to a real service and are not represented as working features.
+- JavaScript syntax was checked with the JavaScript parser after commit. Full browser interaction, mobile-device, export fidelity and accessibility tests remain outstanding.
+
 ## NEXTGEN Education workspace
 - `education/index.html`, `education/education.css` and `education/education.js` provide a dedicated responsive learning workspace.
 - Implemented browser-local flows: browse/search six sample courses across School, College, Diploma, University and Skills; filter by level; enroll; open course lesson lists; mark lessons complete; take multiple-choice practice quizzes; view quiz scores and per-course progress.
@@ -66,7 +73,7 @@ Last reviewed: 2026-12-19
 
 ## New preparation documents
 - `docs/HOSTING_DISCOVERY_GUIDE.md`: safe steps to identify the hosting panel and share only non-secret technical details.
-- `backend/API_CONTRACT.md`: version-one identity API endpoints, behavior, authorization rules and required tests. This is a specification, not a running API.
+- `backend/API_CONTRACT.md`: version-one identity API endpoints, behavior, authorization rules and required tests.
 
 ## Hosting information needed before backend setup
 Please provide only non-secret information:
