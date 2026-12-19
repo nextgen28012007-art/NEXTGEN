@@ -158,3 +158,18 @@ This section supersedes earlier status statements above that said there was no A
 - SQL verification: account_activity RLS enabled; two policies exist; anon cannot SELECT; authenticated can SELECT; authenticated can UPDATE user_profiles.
 - Not yet verified in a real browser: email confirmation delivery, redirect allow-list, password recovery, account creation and login. Supabase Auth Site URL and Redirect URLs must include the final website URL before production. The current GitHub preview URL may differ from the eventual hosting domain.
 - Workspace, subscription/billing and several account pages remain informational previews. No payment or real file storage has been connected.
+
+
+## User Panel security, privacy, notifications and workspace — 2026-12-19
+- Added `user_notification_preferences` (security/product email and in-app preference flags) and `user_notifications` (read-only inbox with per-user read state).
+- Added `user_privacy_preferences` with opt-in profile discoverability and product personalization; both default to false.
+- Added `user_workspace_items` for per-user projects, notes and saved links, with CRUD UI in `account/workspace.html`.
+- RLS enabled on all four new tables. Policies constrain access to `auth.uid() = user_id`; anon has no table access.
+- Notifications can only be read by the owner; client update grant is restricted to the `read_at` column, so users cannot edit notification content or ownership.
+- Added `account/security.html`: password update, optional TOTP authenticator enrollment/verification/removal, and global sign-out.
+- Added `account/privacy.html`, `account/notifications.html`, and connected pages to Supabase.
+- Security SQL verification: RLS enabled on all four tables; anonymous workspace SELECT denied; authenticated workspace SELECT/INSERT allowed; broad notification UPDATE privilege revoked.
+- Not yet browser-tested with a real user: TOTP QR enrollment, email delivery, global sign-out, notification preference persistence, workspace CRUD and cross-user isolation. Production release remains blocked on browser testing and Auth configuration.
+- Notification inbox is ready for backend-generated records; this frontend does not create arbitrary notifications. Actual email sending and event generation are not connected yet.
+- Privacy toggles currently save preferences only; discovery/personalization features must check these preferences before using them. Data export and account deletion are not implemented.
+- Workspace stores metadata only. File uploads, AI conversation history, course progress and business store data remain module-specific future integrations.
