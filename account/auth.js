@@ -1,20 +1,7 @@
-let createClient = null;
-let sdkLoadError = null;
-for (const sdkUrl of [
-  "https://esm.sh/@supabase/supabase-js@2.120.1?bundle",
-  "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.1/+esm"
-]) {
-  try {
-    const sdk = await import(sdkUrl);
-    if (typeof sdk.createClient === "function") {
-      createClient = sdk.createClient;
-      break;
-    }
-    throw new Error("Supabase SDK loaded without createClient.");
-  } catch (error) {
-    sdkLoadError = error;
-  }
-}
+// Load the pinned official UMD build before this module (see auth.html).
+// Avoid runtime ESM imports: browser/CDN module resolution was the shared auth boot failure point.
+const createClient = window.supabase?.createClient;
+const sdkLoadError = window.__NEXTGEN_SUPABASE_SDK_ERROR || null;
 const $=id=>document.getElementById(id), cfg=window.NEXTGEN_SUPABASE_CONFIG||{};
 const message=$("auth-message");let sb=null,pendingEmail="";
 function say(text,isError=false){message.textContent=text;message.classList.toggle("error",isError);message.classList.toggle("success",!isError)}
@@ -27,7 +14,16 @@ if(!ready()){
  say("Authentication could not initialize. "+detail+" Check the network/CDN and admin/config.js.",true);
 }else{
  try{
-  sb=createClient(cfg.url,cfg.publishableKey,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}});
+  sb=createClient(cfg.url,cfg.publishableKey,{
+   auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true},
+   global:{fetch:async(input,init={})=>{
+    const controller=new AbortController();
+    const timeout=setTimeout(()=>controller.abort(),12000);
+    try{return await fetch(input,{...init,signal:controller.signal})}
+    catch(error){if(controller.signal.aborted)throw new Error("Supabase network request timed out after 12 seconds. Check the browser connection and Supabase project availability.");throw error}
+    finally{clearTimeout(timeout)}
+   }}
+  });
   document.documentElement.dataset.authBoot="ready";
  const redirect=()=>location.origin+location.pathname;
  const nextTarget=new URLSearchParams(location.search).get("next");
