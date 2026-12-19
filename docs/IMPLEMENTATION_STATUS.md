@@ -6,7 +6,7 @@ Last reviewed: 2026-12-19
 - Brand: NEXTGEN; theme: Modern Teal; languages: Bengali and English.
 - Ten modules are in scope: AI, Tools, Business, Education, Design, Developer, Community, Account & Dashboard, Admin Panel and Payment System.
 - User Panel and Admin Panel must remain separate.
-- Hosting has already been purchased; provider, plan and runtime compatibility have not yet been verified.
+- Hosting is arranged through the user's friend; provider, plan and runtime compatibility will be confirmed later. Live deployment is deferred.
 - The real backend and live database connection are the next major implementation milestone. The initial database schema has now been committed.
 
 ## Repository frontend
@@ -17,6 +17,13 @@ Last reviewed: 2026-12-19
 - Separate Admin Panel feature catalog and role-policy preview.
 - Payment and plan feature catalog (no payment processing).
 - The pages are frontend foundations/previews, not a completed production platform.
+
+## NEXTGEN Tools workspace
+- The Tools catalog now lists all 42 planned utilities across PDF, Image, Text, Calculator and Other Utilities.
+- Existing 9 tools remain available; the expanded workspace adds browser-based image processing, common PDF page operations, QR/barcode generation, document camera capture, scientific arithmetic, unit conversion and other utilities.
+- Password-protected PDF creation, password-based PDF unlocking and AI background removal are explicitly marked as requiring a secure server-side PDF engine or an approved image provider; they are not falsely presented as working.
+- PDF/QR/barcode libraries are loaded from pinned jsDelivr package versions when those tools are used. Those tools therefore require an internet connection to load the library; selected files are processed in the browser and are not uploaded by this page.
+- The JavaScript source passed a syntax compilation check after commit. Full browser interaction, device compatibility and file-format testing are still outstanding; do not describe the Tools module as production-certified.
 
 ## Database foundation committed
 - `database/mysql/001_identity_schema.sql`: MySQL identity schema for users, roles, permissions, email verification tokens, password reset tokens, sessions and authentication audit logs.
@@ -33,7 +40,7 @@ Last reviewed: 2026-12-19
 - AI chat and module cards are not production-connected workflows.
 
 ## Remaining work — ordered
-1. Confirm hosting provider/control panel and PHP/MySQL versions, SSH/Composer availability, document-root configuration and outbound email support.
+1. Wait for the hosting details from the user's friend; confirm provider/control panel and PHP/MySQL versions, SSH/Composer availability, document-root configuration and outbound email support.
 2. Create a live MySQL database and restricted database user in the hosting panel; import the committed schema and verify table creation.
 3. Select the compatible backend deployment approach (Laravel if hosting supports it; otherwise agree on a secure compatible alternative before implementation).
 4. Implement server-side registration, login, email verification, password reset, secure sessions, role/permission checks, CSRF protection, rate limits and audit logging.
