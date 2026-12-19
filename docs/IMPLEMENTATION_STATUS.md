@@ -46,10 +46,15 @@ The current milestone is frontend-only. The user explicitly postponed the real b
 - Empty, loading, validation and error states for future backend wiring.
 - Final browser testing and visual review before declaring the frontend milestone complete.
 
-## Still postponed by user
+## Database foundation added
+- `database/mysql/001_identity_schema.sql` — initial MySQL identity schema for users, roles, permissions, email verification, password reset, sessions and authentication audit logs.
+- `database/README.md` — import and security instructions.
+- Schema has not been imported into the hosting database and is not connected to the website.
+
+## Still pending
 - Laravel/PHP backend and REST API.
-- Database schema, migrations and persistent storage.
-- Registration, login, password reset, sessions, roles and permissions.
+- Import schema into the hosting MySQL database and configure private server environment variables.
+- Registration, login, password reset, sessions, roles and permissions backend implementation.
 - Real AI provider integration and secure server-side API key configuration.
 - Actual PDF/image processing, file upload and download jobs.
 - Store operations, orders, education content delivery, design editor, code execution and community publishing.
