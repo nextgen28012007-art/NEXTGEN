@@ -134,24 +134,6 @@
       }
     });
 
-    document.documentElement.dataset.authBoot = "ready";
-    setStage("ready");
-
-    const sessionResult = await withTimeout(client.auth.getSession(), "Session check", 12000);
-    if (sessionResult.error) throw sessionResult.error;
-    if (sessionResult.data?.session) {
-      location.replace(destination());
-      return;
-    }
-
-    const hash = new URLSearchParams(location.hash.slice(1));
-    if (hash.get("type") === "recovery") {
-      showPanel("new-password");
-      showMessage("Recovery link received. Choose a new password.", "success");
-    } else if (hash.get("error_description")) {
-      showMessage(hash.get("error_description"), "error");
-    }
-
     $("register-tab").addEventListener("click", () => showPanel("register"));
     $("login-tab").addEventListener("click", () => showPanel("login"));
     $("switch-login").addEventListener("click", () => showPanel("login"));
@@ -256,6 +238,23 @@
       showPanel("login");
       showMessage("Password updated. Sign in with your new password.", "success");
     });
+
+    // Publish readiness only after every form and tab handler is attached.
+    // E2E and real users can now safely interact without racing initialization.
+    document.documentElement.dataset.authBoot = "ready";
+    setStage("ready");
+
+    const hash = new URLSearchParams(location.hash.slice(1));
+    if (hash.get("type") === "recovery") {
+      showPanel("new-password");
+      showMessage("Recovery link received. Choose a new password.", "success");
+    } else if (hash.get("error_description")) {
+      showMessage(hash.get("error_description"), "error");
+    }
+
+    const sessionResult = await withTimeout(requireClient().auth.getSession(), "Session check", 12000);
+    if (sessionResult.error) throw sessionResult.error;
+    if (sessionResult.data?.session) location.replace(destination());
   }
 
   initialize().catch((error) => {
