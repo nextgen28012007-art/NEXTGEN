@@ -263,3 +263,11 @@ This section supersedes earlier status statements above that said there was no A
 - The active `nextgen-ai-chat` Edge Function has been updated to use Google Gemini `gemini-2.5-flash` instead of OpenAI. JWT verification and per-user conversation ownership checks remain enabled.
 - Required Supabase Edge Function secret: `GEMINI_API_KEY`. Do not store a Gemini key under `OPENAI_API_KEY`; do not place provider keys in browser code, GitHub, or chat.
 - Deployment verified: Edge Function status ACTIVE, version 3. A live authenticated AI response still needs to be tested after the owner confirms the `GEMINI_API_KEY` secret is saved.
+
+
+## Community moderation milestone — 2026-12-20
+- Added report status, moderator note, reviewer identity and review timestamp to `public.community_reports`.
+- Added the server-side `can_moderate_community()` permission check. Access is limited to the active Owner or a user with an explicit active `community.moderate` permission grant; the Moderator business-workspace role does not automatically grant platform-wide community access.
+- Added the `review_community_report()` RPC to validate decisions and write each moderation action to the private audit log.
+- Added a separate Admin Panel Community Moderation page with report filtering and review actions. The page never displays reporter email addresses.
+- Database migration applied and schema verified. A SQL-context check without an authenticated user returned `false` for moderation access. Authenticated Owner/permission-holder browser workflow and adversarial cross-user tests remain pending.
