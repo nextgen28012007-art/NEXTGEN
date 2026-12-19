@@ -1,0 +1,82 @@
+# Supabase setup checklist for NEXTGEN
+
+Project: NEXTGEN  
+Project ref: `pmxplsuezcyxcvypvkmt`  
+Region: Singapore  
+Project status last verified: Active / Healthy  
+Project URL: `https://pmxplsuezcyxcvypvkmt.supabase.co`
+
+## What is already configured
+
+- PostgreSQL identity and role foundation.
+- Roles: member, owner, super_admin, admin, moderator.
+- Permission catalogue and business workspace/membership tables.
+- RLS on all seven private tables and on `public.user_profiles`.
+- No direct `anon` or `authenticated` access to the private schema.
+- Signup trigger that creates a profile row.
+- Guarded `public.assign_platform_role(uuid,text,text)` RPC.
+- Active role/permission duplicate-prevention indexes.
+- Public-schema default privileges hardened against broad automatic client grants.
+
+## Required Auth dashboard setup
+
+In Supabase Dashboard, open the NEXTGEN project and:
+
+1. Open **Authentication → URL Configuration**.
+2. Set the real website URL only after the final domain is known. Until then, use the exact local development origin when testing.
+3. Add the exact redirect URL used by the app to the allowed redirect URLs. Do not use a broad wildcard for production.
+4. Open **Authentication → Providers → Email** and confirm email/password sign-in is enabled.
+5. Keep email confirmation enabled.
+6. Configure a verified SMTP sender before relying on production verification or password-reset delivery. Do not put SMTP credentials in GitHub or chat.
+7. Review the confirmation and password-reset email templates.
+8. Test signup, confirmation, login, logout and password recovery with a test account.
+
+## Owner bootstrap
+
+There is currently no Auth user and no active Owner assignment.
+
+1. Create the intended Owner account through the app after the frontend Auth integration is deployed, or add it through the Supabase Auth dashboard.
+2. Verify the email address.
+3. Use the Auth user's UUID for a one-time, trusted database-side Owner bootstrap.
+4. Never allow public signup, browser metadata, or the role-assignment RPC to grant the Owner role.
+5. Never send passwords, OTPs, access tokens or service-role keys in chat.
+
+## Browser configuration
+
+The browser may contain only:
+- Project URL.
+- Supabase publishable key (or legacy anon key if the project still uses that key format).
+
+Never expose:
+- service-role key or secret API key.
+- Database password.
+- SMTP password.
+- Supabase personal access token.
+
+## Role assignment RPC
+
+The RPC `public.assign_platform_role(target_user_id, target_role_code, operation)` accepts:
+- `operation`: `grant` or `revoke`.
+- assignable roles: `super_admin`, `admin`, `moderator`, `member`.
+- Owner can manage these roles.
+- Super Admin can manage only Moderator/Member and only when explicitly granted `roles.assign`.
+- The RPC cannot create or revoke an Owner.
+- Calls require an authenticated JWT; anonymous execution is revoked.
+
+## Security Advisor notes
+
+The seven `rls_enabled_no_policy` notices on private tables are expected because those tables are intentionally not exposed to browser roles. Do not add permissive client policies just to silence the notices.
+
+The Advisor also flags the SECURITY DEFINER role RPC because authenticated users can execute it. This is intentional for the controlled API boundary; its body checks `auth.uid()`, active role assignments and explicit permissions, and its execute grant is restricted to `authenticated`. Conduct an independent security review before production.
+
+## Still pending
+
+- No Auth users or Owner account.
+- SMTP configuration and delivery test.
+- Frontend Auth forms connected to Supabase.
+- Separate User Panel/Admin Panel backend integration and route guards.
+- Business tenant isolation tests.
+- Storage buckets and object policies.
+- Module APIs, AI provider integrations and usage controls.
+- Payment gateway verification.
+- Hosting and production deployment.
