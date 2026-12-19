@@ -144,3 +144,17 @@ This section supersedes earlier status statements above that said there was no A
 - Configured the frontend with the Supabase project URL and publishable key only. No service-role/secret key is in the frontend.
 - Remaining before production: test sign-in in a real browser, test role grant/revoke with separate test accounts, configure Auth email/password recovery, perform independent security review, connect the User Panel, implement all module APIs and obtain hosting details.
 - Security Advisor still flags authenticated SECURITY DEFINER RPCs for review (including the new Owner snapshot), reports seven private tables with RLS and intentionally no direct policies, and warns leaked-password protection is disabled. These are not marked as production-cleared. Review the findings before launch.
+
+
+## User Panel + Supabase Auth foundation — 2026-12-19
+- Replaced the fake registration/login preview in `account/auth.html` and `account/auth.js` with Supabase Auth email/password registration, sign-in, email confirmation resend, password reset email, and password update after recovery link.
+- Signup stores only the display name in Auth user metadata; the database signup trigger creates the profile row. Public role is not client-selectable; new accounts receive the default member role through the existing database foundation.
+- Connected `account/index.html` to the signed-in session and profile display name. Unauthenticated visitors are redirected to account sign-in.
+- Connected `account/profile.html` to the signed-in user's own `public.user_profiles` row (display name, username, optional phone, bio). Email is read-only.
+- Connected `account/settings.html` to the account's preferred language (bn/en).
+- Connected `account/activity.html` and dashboard recent activity to the user's own account activity rows.
+- Added `public.account_activity` with RLS enabled, two policies restricted to `auth.uid() = user_id`, and authenticated-only select/insert grants. Anon cannot read the table.
+- Added optional `phone_number` and `bio` columns to `public.user_profiles`, and an own-profile UPDATE policy with both USING and WITH CHECK.
+- SQL verification: account_activity RLS enabled; two policies exist; anon cannot SELECT; authenticated can SELECT; authenticated can UPDATE user_profiles.
+- Not yet verified in a real browser: email confirmation delivery, redirect allow-list, password recovery, account creation and login. Supabase Auth Site URL and Redirect URLs must include the final website URL before production. The current GitHub preview URL may differ from the eventual hosting domain.
+- Workspace, subscription/billing and several account pages remain informational previews. No payment or real file storage has been connected.
