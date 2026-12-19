@@ -1,6 +1,9 @@
 -- NEXTGEN: Owner-only account request review controls.
 -- The active Owner can read the queue and move requests to Reviewing or Rejected.
 -- This does not execute account deactivation or deletion.
+drop policy if exists "Owner reads all account requests" on public.user_account_requests;
+drop policy if exists "Owner reviews account requests" on public.user_account_requests;
+drop function if exists private.is_active_owner(uuid);
 create or replace function private.is_active_owner()
 returns boolean
 language sql
