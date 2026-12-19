@@ -182,3 +182,13 @@ This section supersedes earlier status statements above that said there was no A
 - The SECURITY DEFINER functions remain intentionally exposed only to authenticated users and perform internal authorization checks, but need an independent review before production.
 - The User Panel's MFA, password change, global sign-out, privacy settings, notification settings and workspace CRUD are implemented in code but not yet browser-tested with separate test accounts. Cross-user isolation must be verified before production.
 - Notification inbox rows are server-generated only; actual event producers and outbound email delivery are not implemented.
+
+
+### User data export and account requests — 2026-12-19
+- Added `account/data.html` and `account/data.js` to export the signed-in user's available User Panel records as a JSON file: Auth email/created time, profile, account activity, workspace items, privacy preferences, notification preferences, notifications and account requests.
+- Added `public.user_account_requests` with RLS, owner-only read/insert, one open request per user, and a limited update policy allowing the user to cancel only a pending request.
+- Added account deactivation and permanent deletion request UI. Requests are queued for authorized review; this does NOT instantly deactivate or delete an account. This is intentional until ownership transfers, platform roles, storage objects and retention obligations can be checked safely.
+- Anonymous access to account requests is denied; authenticated users can read and submit requests; authenticated DELETE privilege is denied.
+- Added Data & Account to the User Panel navigation and dashboard.
+- Not yet browser-tested: JSON download, request submission/cancellation, and cross-account isolation. The export includes only the User Panel data sources currently connected; future module data must be added when those modules are built.
+- Actual account deletion/deactivation processing, owner review UI, Storage export/removal, and any payment/transaction retention workflow remain pending.
