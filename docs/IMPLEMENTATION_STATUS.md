@@ -93,3 +93,14 @@ A feature is complete only when its real workflow, backend validation, authoriza
 - Community: `community/index.html`, `community/community.css`, `community/community.js` now provide local post creation, category filters, search, likes, comments, report marking and local deletion.
 - Community limits: posts and interactions remain in the current browser only. There is no public feed, cross-user visibility, account identity, groups backend, follow graph, notifications, moderation queue or server-side abuse prevention.
 - These are interactive frontend previews, not production-ready multi-user services. Browser interaction and accessibility testing remains required.
+
+
+## Firebase + PHP/MySQL hybrid foundation — 2026-12-19
+- Decision: retain PHP/MySQL as the authoritative platform database and add Firebase Authentication, Storage and (planned) Cloud Messaging. Firestore is restricted to private per-user preferences and push-token documents; core platform records stay in MySQL.
+- Added Firebase CLI config and restrictive Firestore/Storage rules under `firebase/`. Default Firestore access is denied outside the explicitly scoped user documents. Storage uploads are scoped to the authenticated user's UID and limited by size/type.
+- Added `database/mysql/003_firebase_identity.sql` for explicit Firebase UID-to-NEXTGEN account links and device-token hashes. Import after migrations 001 and 002.
+- Added Kreait Firebase Admin SDK dependency declaration in `server/composer.json` and server-side ID-token verification in `server/src/firebase_auth.php`.
+- Added `GET /api/v1/auth/me`, which requires a verified Firebase ID token and an explicit active account mapping. It deliberately does not auto-link users by matching email addresses.
+- Added setup and credential-handling instructions in `firebase/README.md`, `server/README.md`, and `server/.env.example`.
+- Not yet complete: no Firebase project has been created in the user's Google account; no service-account credential has been installed on hosting; Composer dependencies have not been installed; SQL migrations have not been run; frontend registration/login is not connected; secure account linking, FCM delivery, upload metadata, and integration tests remain outstanding.
+- Never commit Firebase service-account JSON, database credentials, or private API keys. Keep service credentials outside Git and outside the public web root.
