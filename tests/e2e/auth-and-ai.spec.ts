@@ -24,7 +24,7 @@ test.describe("Authenticated account and AI chat", () => {
     const app = page.locator("#app");
     await expect(app).toContainText(/Access denied|Report Review Queue/);
     if (await app.getByRole("heading", { name: "Access denied" }).count()) {
-      await expect(app.getByText(/community\.moderate permission/i)).toBeVisible();
+      await expect(app.getByText(/not authorized for platform community moderation|explicit community\.moderate grant/i)).toBeVisible();
       await expect(app.getByRole("button", { name: /Start review|Mark actioned|Dismiss report/i })).toHaveCount(0);
     } else {
       await expect(app.getByText("SERVER-ENFORCED ACCESS")).toBeVisible();
