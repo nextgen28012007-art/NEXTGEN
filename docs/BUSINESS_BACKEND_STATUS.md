@@ -21,7 +21,7 @@ Updated: 2026-12-19
 
 ## Remaining before production
 - Real browser sign-in and complete UI end-to-end test.
-- Real second-account and Moderator membership tests, including membership revocation. Member-management function calls are privilege-restricted, but a second confirmed account is not yet available to test grant/revoke end to end.
+- Real second-account and Moderator membership tests, including membership revocation. SQL tests confirm non-owners cannot manage members and unauthorized users cannot list them, but a second confirmed account is not yet available to test actual grant/revoke end to end.
 - Concurrency/load tests for competing orders and stock.
 - Workspace member invite/role management UI.
 - Public storefront, payment gateway, delivery integration, notification/email automation and persistent invoice/PDF storage.
