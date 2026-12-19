@@ -25,7 +25,6 @@ jobs:
         name: Set up Node
         with:
           node-version: 22
-          cache: npm
       - name: Install dependencies
         run: npm install
       - name: Install Chromium
