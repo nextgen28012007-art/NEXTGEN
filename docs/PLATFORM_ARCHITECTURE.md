@@ -25,6 +25,28 @@
 9. Admin Panel — role-based management, moderation, reports, settings and audit logs.
 10. Payment System — plans, purchases, subscriptions, transaction records and verified refunds.
 
+
+## Admin role hierarchy and access policy
+
+NEXTGEN has four roles: three platform administration tiers and one business-scoped moderator role.
+
+1. **Owner** — full platform access across all modules, configuration, users, payments, security and audit functions. Owner controls top-level role and permission assignment.
+2. **Super Admin** — only the specific permissions and modules granted by the Owner. This role does not automatically receive unrestricted platform access and cannot perform Owner-only ownership or top-level security actions.
+3. **Admin** — a narrower set of assigned operational permissions. Admin cannot grant themselves permissions or enter restricted Owner/Super Admin areas.
+4. **Moderator (Business Tools only)** — access is limited to the Moderator's own business/store tenant and the business records explicitly permitted for that tenant (for example products, inventory, orders and customers). No access to another business's data or the platform-wide Admin Panel.
+
+Authorization requirements for the future backend:
+- Deny access by default and check permissions server-side on every protected route and record operation.
+- Scope all business records to the authenticated user's business/store tenant; reject cross-tenant reads and writes.
+- A Moderator must not be able to change tenant ownership, access global settings, view other stores, or manage platform users.
+- Only Owner can grant or revoke Owner-level and Super Admin access. Super Admin/Admin delegation, if enabled, must be explicitly bounded by Owner-defined permissions.
+- Users cannot modify their own role or permissions.
+- Record role changes and sensitive administrative actions in tamper-resistant audit logs.
+- UI visibility is not a security control; hiding a button must never replace backend authorization.
+- Apply least privilege, session protection and periodic permission review.
+
+The current `admin/roles.html` page is a frontend policy preview only. These permissions become enforceable only after authentication, database roles/permissions and server-side authorization are implemented.
+
 ## Proposed implementation stack
 - Application: Laravel (PHP), subject to compatibility checks on the existing hosting plan.
 - Database: MySQL.
