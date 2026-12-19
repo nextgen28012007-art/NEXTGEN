@@ -2,11 +2,13 @@
 Playwright + Chromium tests for NEXTGEN's static site and Supabase-backed flows.
 
 ## Coverage
-- HTTP/render checks for home, account access, AI, Community, Education, Design, Developer and Payment pages.
+- HTTP/render checks for home, account access, AI, Community, Education, Design, Developer, Payment and Community Moderation pages.
 - Authenticated sign-in to the User Panel.
 - AI cloud chat create, reload and delete.
 - Payment plan and signed-in payment history rendering.
 - Signed-in smoke checks for Community, Education, Design and Developer.
+- The AI chat persistence test stubs only the external model response; it still tests authenticated cloud conversation save, reload and delete. It does not certify a live Gemini API response.
+- Community moderation route smoke check; permission-gated queue actions still require a separate Owner/permission-holder browser test.
 
 ## Local setup
 1. Install Node.js 22+ and Python 3.
@@ -30,4 +32,4 @@ If either secret is missing, authenticated tests are skipped; static route tests
 - AI test creates and deletes its uniquely named test conversation.
 - Tests do not create payment requests, run checkout, alter plan prices or use service-role credentials.
 - Current target is desktop Chromium only. Two-account RLS adversarial tests, Admin-role tests, mobile/Firefox/WebKit, webhook verification and accessibility checks are not covered.
-- The workflow/configuration has not been executed in this environment; do not claim tests have passed until a real workflow run succeeds.
+- Verified GitHub Actions run #38 completed successfully with 10/10 tests passing. Later Community Moderation changes are being checked in run #45; do not treat the earlier green run as certification of those newer changes.
