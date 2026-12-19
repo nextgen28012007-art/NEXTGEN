@@ -83,7 +83,7 @@ The current `admin/roles.html` page is a frontend policy preview only. These per
 ## Core data model (initial)
 users, roles, permissions, user_profiles, ai_conversations, ai_messages, ai_usage_logs, files, tool_usage_logs, stores, products, inventory, orders, order_items, customers, courses, lessons, enrollments, exams, questions, exam_attempts, designs, templates, developer_projects, community_posts, comments, groups, group_members, plans, subscriptions, payments, notifications, audit_logs.
 
-All relationships, indexes, constraints, retention rules and migrations must be designed before production use. Do not treat this list as a ready database schema.
+The initial MySQL identity schema is stored in `database/mysql/001_identity_schema.sql`. It defines users, roles, permissions, email verification tokens, password reset tokens, sessions and authentication audit logs. It is a schema foundation only; server-side Laravel/API integration, hosting database credentials, email delivery, migrations/upgrade strategy and production security tests are still required.
 
 ## Delivery sequence
 1. Foundation: hosting compatibility review, Laravel skeleton, database connection, environment config, authentication, roles, bilingual layout, dashboard and admin shell.
