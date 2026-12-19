@@ -2,7 +2,8 @@ import { test, expect } from "@playwright/test";
 
 const routes = [
   ["/", "NEXTGEN"],
-  ["/account/auth.html", "Your NEXTGEN journey starts here."]
+  ["/account/auth.html", "Your NEXTGEN journey starts here."],
+  ["/admin/community-moderation.html", "Community Moderation"]
 ] as const;
 
 for (const [route, expected] of routes) {
