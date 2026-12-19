@@ -227,3 +227,16 @@ This section supersedes earlier status statements above that said there was no A
 - SQL inventory verified all nine tables exist, RLS is enabled and policies are present. A rollback-only authenticated SQL test confirmed private design, education and developer rows are invisible to a different user; community posts are intentionally readable to authenticated community members.
 - Browser-based end-to-end tests with real accounts/devices are still pending. Existing data previously stored only in a user's browser has not been imported; no browser-local data was read or deleted.
 - Remaining module gaps: Community moderator queue/notifications/rate limiting; Education course content remains sample data and needs a real course-management workflow; Design uploads/assets and project update/version history; Developer cloud multi-file projects and secure server-side execution remain future work.
+
+
+## NEXTGEN AI and Payment Supabase foundation — 2026-12-19
+- Applied `nextgen_ai_chat_and_payment_foundation` to the active Supabase project.
+- AI persistence: added `ai_conversations` and `ai_messages` with RLS, authenticated owner-only policies, message-to-conversation composite ownership FK, and length/role constraints.
+- AI chat UI now requires a signed-in NEXTGEN account, loads cloud conversation history, saves user messages, supports opening/deleting conversations, and routes sign-in back to AI chat. JavaScript syntax checks passed.
+- AI model execution is NOT connected. No OpenAI/Gemini API request is made, no API secret is present in browser code, and the UI explicitly tells the user that no AI answer was generated. Attachments are not uploaded or analysed.
+- Payment foundation: added `payment_plans` and `payment_requests` with RLS. The browser can read active plans and the signed-in user's own request history. Anonymous access is revoked. Authenticated users cannot update payment request rows/status.
+- Seeded Free, Pro and Business plan records. Free is BDT 0; Pro and Business prices intentionally remain NULL until Owner-approved prices are supplied. No payment gateway, checkout, webhook, subscription activation, refund processing or real-money collection is connected.
+- Added a database trigger that rejects payment requests unless the selected plan is active and has an Owner-configured price matching the exact amount and currency. Browser code cannot set paid/refunded status.
+- SQL verification confirmed all four new tables have RLS enabled, three active plans are visible to the signed-in account, anonymous AI read is denied, and authenticated users have no UPDATE privilege on payment requests. Rollback-only AI insert/read test passed. Payment gateway and real-account browser workflows remain untested.
+- Migration source files: `database/supabase/20261219_nextgen_ai_chat_and_payment_foundation.sql` and `database/supabase/20261219_payment_request_price_guard.sql`.
+- Not production-ready: real-browser multi-account tests, secure server-side AI Edge Function/provider integration, usage limits/quotas, AI response persistence, Owner plan-price management, gateway checkout/webhook signature verification, immutable payment ledger/reconciliation and subscription lifecycle still remain.
