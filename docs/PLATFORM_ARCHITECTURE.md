@@ -45,7 +45,7 @@ Authorization requirements for the future backend:
 - UI visibility is not a security control; hiding a button must never replace backend authorization.
 - Apply least privilege, session protection and periodic permission review.
 
-The current `admin/roles.html` page is a frontend policy preview only. These permissions become enforceable only after authentication, database roles/permissions and server-side authorization are implemented.
+The `admin/roles.html` page is connected to Supabase Auth and the guarded role/permission RPCs. Its controls are not the security boundary: database authorization is authoritative. Complete end-to-end testing and independent security review remain required.
 
 ## Active implementation stack
 - Primary database: Supabase PostgreSQL (project ref `pmxplsuezcyxcvypvkmt`, Singapore).
