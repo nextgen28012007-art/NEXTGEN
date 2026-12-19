@@ -13,7 +13,7 @@ export async function signIn(page: Page, next = "index.html") {
 
   // Wait for either a successful redirect or the real Supabase error message.
   await expect.poll(async () => {
-    if (!/account\\/auth\\.html/.test(page.url())) return "redirected";
+    if (!page.url().includes("/account/auth.html")) return "redirected";
     const message = (await page.locator("#auth-message").textContent())?.trim() || "";
     const buttonText = (await page.locator("#login-form button[type=submit]").textContent())?.trim() || "";
     if (buttonText === "Signing in…") return "pending";
@@ -24,7 +24,7 @@ export async function signIn(page: Page, next = "index.html") {
     throw new Error(`NEXTGEN E2E sign-in did not complete. Supabase/browser message: ${message}`, { cause: error });
   });
 
-  await expect(page).not.toHaveURL(/account\\/auth\\.html/, { timeout: 1_000 }).catch(async () => {
+  await expect(page).not.toHaveURL(/account\/auth\.html/, { timeout: 1_000 }).catch(async () => {
     const message = (await page.locator("#auth-message").textContent())?.trim() || "No Supabase message was displayed.";
     throw new Error(`NEXTGEN E2E sign-in was rejected. Supabase message: ${message}`);
   });
