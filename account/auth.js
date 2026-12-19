@@ -1,12 +1,13 @@
-const createClient=window.supabase?.createClient;
+import { createClient } from "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.1/+esm";
 const $=id=>document.getElementById(id), cfg=window.NEXTGEN_SUPABASE_CONFIG||{};
 const message=$("auth-message");let sb=null,pendingEmail="";
 function say(text,isError=false){message.textContent=text;message.classList.toggle("error",isError);message.classList.toggle("success",!isError)}
 function panel(name){for(const key of ["register","login","forgot","verify","new-password"])$(key+"-panel").hidden=key!==name;$("auth-tabs").hidden=["forgot","verify","new-password"].includes(name);$("auth-footnote").hidden=["forgot","verify","new-password"].includes(name);$("register-tab").setAttribute("aria-selected",String(name==="register"));$("login-tab").setAttribute("aria-selected",String(name==="login"));const t={register:["Create your account","Join NEXTGEN with one secure account."],login:["Welcome back","Sign in to continue to your workspace."],forgot:["Reset your password","Request a secure password reset."],verify:["Verify your email","Check your inbox for a confirmation link."],"new-password":["Choose a new password","Set a new password for your NEXTGEN account."]};$("form-title").textContent=t[name][0];$("form-subtitle").textContent=t[name][1]}
 function ready(){return typeof createClient==="function"&&cfg.url&&cfg.publishableKey&&!cfg.publishableKey.includes("PASTE_")}
 function busy(button,on,label){if(!button)return;if(on){button.disabled=true;button.dataset.old=button.textContent;button.textContent=label||"Please wait…"}else{button.disabled=false;if(button.dataset.old){button.textContent=button.dataset.old;delete button.dataset.old}}}
-if(!ready()){say("Supabase client or public configuration failed to load. Check the Supabase CDN script and admin/config.js.",true)}
+if(!ready()){document.documentElement.dataset.authBoot="error";say("Supabase client or public configuration failed to load. Check the Supabase CDN script and admin/config.js.",true)}
 else{
+ document.documentElement.dataset.authBoot="ready";
  sb=createClient(cfg.url,cfg.publishableKey,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}});
  const redirect=()=>location.origin+location.pathname;
  const nextTarget=new URLSearchParams(location.search).get("next");
