@@ -46,7 +46,24 @@ function db_connection(): PDO {
     return $pdo;
 }
 
+require_once dirname(__DIR__) . '/src/firebase_auth.php';
+
 $method = strtoupper($_SERVER['REQUEST_METHOD'] ?? 'GET');
+if ($method === 'GET' && $path === '/api/v1/auth/me') {
+    try {
+        $user = require_linked_firebase_user(db_connection());
+        respond(200, ['ok' => true, 'user' => [
+            'id' => (int) $user['id'],
+            'email' => $user['email'],
+            'fullName' => $user['full_name'],
+            'role' => $user['role'],
+        ]]);
+    } catch (Throwable $error) {
+        error_log('[NEXTGEN] Auth profile lookup failed: ' . $error->getMessage());
+        respond(503, ['error' => ['code' => 'SERVICE_UNAVAILABLE', 'message' => 'The account service is temporarily unavailable.']]);
+    }
+}
+
 $path = request_path();
 if ($method === 'GET' && ($path === '/api/v1/health' || $path === '/health')) {
     try {
