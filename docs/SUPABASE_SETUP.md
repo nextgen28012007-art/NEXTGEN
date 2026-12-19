@@ -63,6 +63,8 @@ The RPC `public.assign_platform_role(target_user_id, target_role_code, operation
 - The RPC cannot create or revoke an Owner.
 - Calls require an authenticated JWT; anonymous execution is revoked.
 
+The RPC `public.assign_user_permission(target_user_id, target_permission_code, operation)` allows only an active Owner to grant/revoke explicit permission codes. It writes an audit record and cannot be used to grant permissions to the caller themselves. Anonymous execution is revoked.
+
 ## Security Advisor notes
 
 The seven `rls_enabled_no_policy` notices on private tables are expected because those tables are intentionally not exposed to browser roles. Do not add permissive client policies just to silence the notices.
