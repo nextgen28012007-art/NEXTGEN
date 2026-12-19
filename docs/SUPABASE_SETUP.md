@@ -82,3 +82,13 @@ The Advisor also flags the SECURITY DEFINER role RPC because authenticated users
 - Module APIs, AI provider integrations and usage controls.
 - Payment gateway verification.
 - Hosting and production deployment.
+
+
+## User Panel Auth and profile integration update
+- User Panel now uses Supabase Auth directly from the browser with the publishable key only.
+- Auth page: `/account/auth.html`; the app sends confirmation and recovery links back to this page.
+- Add the final site origin plus `/account/auth.html` to Supabase Authentication URL Configuration → Redirect URLs. Set the Site URL to the final production origin only after the hosting domain is known.
+- Test signup with a separate test email, open the confirmation link, sign in, request password recovery, and set a new password. Do not use the Owner account for destructive testing.
+- New table `public.account_activity` stores a limited set of per-user account events. RLS restricts reads and inserts to the matching `auth.uid()`.
+- `public.user_profiles` now includes optional `phone_number` and `bio`; users may update only their own profile. Email remains managed by Supabase Auth.
+- No service-role key is used in browser code. The public publishable key is safe to include in frontend configuration when RLS and policies are correctly enforced.
