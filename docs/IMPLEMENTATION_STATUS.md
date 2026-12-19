@@ -240,3 +240,12 @@ This section supersedes earlier status statements above that said there was no A
 - SQL verification confirmed all four new tables have RLS enabled, three active plans are visible to the signed-in account, anonymous AI read is denied, and authenticated users have no UPDATE privilege on payment requests. Rollback-only AI insert/read test passed. Payment gateway and real-account browser workflows remain untested.
 - Migration source files: `database/supabase/20261219_nextgen_ai_chat_and_payment_foundation.sql` and `database/supabase/20261219_payment_request_price_guard.sql`.
 - Not production-ready: real-browser multi-account tests, secure server-side AI Edge Function/provider integration, usage limits/quotas, AI response persistence, Owner plan-price management, gateway checkout/webhook signature verification, immutable payment ledger/reconciliation and subscription lifecycle still remain.
+
+
+## Browser E2E test harness — 2026-12-19
+- Added Playwright + Chromium test configuration (package.json, playwright.config.ts) and GitHub Actions workflow .github/workflows/browser-e2e.yml.
+- Added public-route smoke checks, authenticated User Panel sign-in, AI cloud conversation create/reload/delete, Payment plans/history view, and signed-in smoke tests for Community, Education, Design, Developer and Business.
+- Added .env.example, .gitignore protection for credentials and test artifacts, and setup guide docs/BROWSER_E2E.md.
+- Authenticated tests require repository Actions secrets NEXTGEN_E2E_EMAIL and NEXTGEN_E2E_PASSWORD for a dedicated email-confirmed test account. No password or secret was added to GitHub files by this work.
+- If secrets are absent, authenticated tests are skipped while public route tests run. A green workflow with skipped authenticated tests is not a complete browser E2E pass.
+- The workflow and test suite have been committed but have NOT been executed in a real browser environment here. Browser certification remains pending until the repository secrets are configured and a successful GitHub Actions run is reviewed.
