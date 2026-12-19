@@ -8,8 +8,8 @@ function busy(button,on,label){button.disabled=on;if(on){button.dataset.old=butt
 if(!ready()){say("Supabase public configuration is missing. Ask the project maintainer to check admin/config.js.",true)}
 else{
  sb=createClient(cfg.url,cfg.publishableKey,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}});
- const redirect=()=>location.origin+location.pathname;
- sb.auth.onAuthStateChange(async(event,session)=>{if(event==="PASSWORD_RECOVERY"){panel("new-password");say("Recovery link verified. Choose a new password.");return}if(event==="SIGNED_IN"&&session?.user){location.href="index.html"}});
+ const redirect=()=>location.origin+location.pathname;\n const afterAuth=new URLSearchParams(location.search).get("next")==="business"?"../business/index.html":"index.html";
+ sb.auth.onAuthStateChange(async(event,session)=>{if(event==="PASSWORD_RECOVERY"){panel("new-password");say("Recovery link verified. Choose a new password.");return}if(event==="SIGNED_IN"&&session?.user){location.href=afterAuth}});
  (async()=>{const {data:{session}}=await sb.auth.getSession();if(session){location.href="index.html";return}const params=new URLSearchParams(location.hash.slice(1));if(params.get("type")==="recovery"){panel("new-password");say("Recovery link received. Choose a new password.")}else if(params.get("error_description"))say(params.get("error_description"),true)})();
  $("register-tab").onclick=()=>panel("register");$("login-tab").onclick=()=>panel("login");$("switch-login").onclick=()=>panel("login");$("forgot-link").onclick=()=>{panel("forgot");$("forgot-email").value=$("login-email").value};
  $("back-login").onclick=()=>panel("login");$("verify-back-login").onclick=()=>panel("login");
