@@ -2,6 +2,17 @@ import { test, expect } from "@playwright/test";
 import { hasCredentials, signIn } from "./helpers";
 test.describe("Authenticated account and AI chat", () => {
   test.skip(!hasCredentials, "Set NEXTGEN_E2E_EMAIL and NEXTGEN_E2E_PASSWORD to run authenticated E2E.");
+  test("shared sign-in page includes an authenticator challenge form", async ({ page }) => {
+    await page.goto("/account/auth.html");
+    await page.waitForFunction(
+      () => ["ready", "error"].includes(document.documentElement.dataset.authBoot || ""),
+      null,
+      { timeout: 15000 }
+    );
+    await expect(page.locator("#mfa-form")).toBeAttached();
+    await expect(page.locator("#mfa-panel")).toBeHidden();
+  });
+
   test("sign-in opens the User Panel", async ({ page }) => {
     await signIn(page);
     await expect(page.locator("#welcome-email")).toContainText("@");
@@ -76,10 +87,13 @@ test.describe("Authenticated account and AI chat", () => {
     await signIn(page);
     await page.goto("/admin/");
     const app = page.locator("#app");
-    await expect(app).toContainText(/Owner access required|OWNER CONTROL CENTER/);
-    if (await app.getByRole("heading", { name: "Owner access required" }).count()) {
-      await expect(app.getByText(/not authorized for the Owner console/i)).toBeVisible();
+    await expect(app).toContainText(/Owner access denied|Authenticator verification required|OWNER CONTROL CENTER/);
+    if (await app.getByRole("heading", { name: "Owner access denied" }).count()) {
+      await expect(app.getByText(/Owner access required/i)).toBeVisible();
       await expect(app.getByRole("heading", { name: "Account directory" })).toHaveCount(0);
+    } else if (await app.getByRole("heading", { name: "Authenticator verification required" }).count()) {
+      await expect(app.getByText(/MFA verification required for Owner console/i)).toBeVisible();
+      await expect(app.getByRole("link", { name: /Open Security settings/i })).toBeVisible();
     } else {
       await expect(app.getByRole("heading", { name: "Welcome, Owner" })).toBeVisible();
       await expect(app.getByText("OWNER VERIFIED · LIVE DATABASE")).toBeVisible();
