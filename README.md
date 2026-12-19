@@ -26,22 +26,24 @@ NEXTGEN is a planned bilingual (বাংলা + English), responsive digital p
 10. Payment System
 
 ## Proposed technology
-- Backend: PHP + Laravel
+- Backend: PHP + Laravel (subject to hosting compatibility checks)
 - Database: MySQL
-- Frontend: HTML, CSS, JavaScript (Tailwind CSS)
+- Frontend: HTML, CSS, JavaScript
 - API: REST
 - Source control: Git + GitHub
 
-The final deployment stack will be confirmed after checking the existing hosting plan. Do not commit secrets, API keys, passwords, or production environment files.
+## Documentation
+- [Platform architecture](docs/PLATFORM_ARCHITECTURE.md)
+- [Verified implementation status](docs/IMPLEMENTATION_STATUS.md)
 
-## Development principles
+## Development and security principles
 - Inspect existing files before changing them.
-- Keep API keys server-side.
-- Enforce permissions and usage limits on the server.
+- Keep API keys and all production secrets server-side; never commit them.
+- Enforce authorization, tenant ownership and usage limits on the server.
 - Validate and safely handle uploaded files.
-- Isolate user-submitted code execution.
-- Verify payments server-side before marking them paid.
-- Add tests and document setup instructions as features are implemented.
+- Isolate user-submitted code execution from the main application.
+- Verify payment status server-side before marking transactions paid.
+- A feature is complete only after its backend, validation, persistence, error handling and tests work.
 
-## Status
-Project documentation and architecture planning stage. No production application functionality is implemented yet.
+## Current status
+The repository contains a dashboard frontend preview and an AI Chat frontend preview. The Laravel backend, database, authentication, other modules, admin workflows and payment integration are not yet implemented. See the implementation status document for the next milestone.
