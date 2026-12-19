@@ -32,4 +32,4 @@ If either secret is missing, authenticated tests are skipped; static route tests
 - AI test creates and deletes its uniquely named test conversation.
 - Tests do not create payment requests, run checkout, alter plan prices or use service-role credentials.
 - Current target is desktop Chromium only. Two-account RLS adversarial tests, Admin-role tests, mobile/Firefox/WebKit, webhook verification and accessibility checks are not covered.
-- Verified GitHub Actions run #38 completed successfully with 10/10 tests passing. Later Community Moderation changes are being checked in run #45; do not treat the earlier green run as certification of those newer changes.
+- Verified GitHub Actions run #46 completed successfully with 11/11 tests passing on commit `2d4bf2ff08f5ff854df31f1eafb2e1faa9401118` (including the Community Moderation route smoke check). Run #46 does not validate a real Owner/moderator review action; that permission-holder browser test remains outstanding. The AI response remains mocked in CI, so this run does not certify a live Gemini API response.
