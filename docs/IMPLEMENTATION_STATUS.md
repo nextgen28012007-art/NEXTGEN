@@ -43,6 +43,10 @@ Last reviewed: 2026-12-19
 8. Integrate payment gateway only after server-side callback/signature verification is designed and tested.
 9. Perform mobile/desktop, accessibility, security, backup and deployment checks.
 
+## New preparation documents
+- `docs/HOSTING_DISCOVERY_GUIDE.md`: safe steps to identify the hosting panel and share only non-secret technical details.
+- `backend/API_CONTRACT.md`: version-one identity API endpoints, behavior, authorization rules and required tests. This is a specification, not a running API.
+
 ## Hosting information needed before backend setup
 Please provide only non-secret information:
 - Hosting provider and control panel name (for example cPanel, hPanel or DirectAdmin).
