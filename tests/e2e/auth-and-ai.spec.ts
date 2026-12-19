@@ -17,7 +17,10 @@ test.describe("Authenticated account and AI chat", () => {
     await expect(page.locator("#messages")).toContainText("no AI-generated answer has been produced");
     await expect(page.locator("#historyList")).toContainText(marker);
     await page.reload();
-    await expect(page.locator("#historyList")).toContainText(marker);
+    const savedChat = page.locator("#historyList").getByRole("button", { name: new RegExp(marker) });
+    await expect(savedChat).toBeVisible();
+    await savedChat.click();
+    await expect(page.locator("#messages")).toContainText(marker);
     await page.getByRole("button", { name: /Delete current cloud chat/ }).click();
     await expect(page.locator("#historyList")).not.toContainText(marker);
   });
