@@ -19,27 +19,25 @@
   }
 
   const actionMessages = {
-    tools: "NEXTGEN Tools is planned. The tools workspace will be added in a later development phase.",
+    tools: "Open the NEXTGEN Tools workspace.",
     resources: "The learning and resource library is part of the NEXTGEN roadmap.",
-    account: "Account management will be connected after the authentication backend is ready.",
+    account: "Account preview is available from the dashboard module links.",
     vision: "AI Vision will be available after an AI provider is securely configured.",
     research: "Research tools are planned for the NEXTGEN AI workspace.",
     tasks: "Tasks and productivity tools are planned for a future update.",
     notes: "Your notes workspace will be added in a later phase.",
     files: "Cloud file storage is not connected in this frontend preview.",
-    upgrade: "Plan and payment options will be added after the payment system is implemented."
+    upgrade: "Payment and plan screens are frontend previews only until backend integration."
   };
 
   document.querySelectorAll("[data-action]").forEach((button) => {
     button.addEventListener("click", () => {
       const action = button.dataset.action;
       if (action === "chat") {
-        openModal("NEXTGEN AI Preview", "The chat interface is ready to be built next. AI replies are not connected yet because the secure backend and API configuration are pending.");
+        window.location.href = "ai/chat.html";
       } else if (action === "demo") {
         openModal("NEXTGEN Platform Preview", "This is an early interactive dashboard design. The module pages, account system and AI services will be developed in separate steps.");
-      } else {
-        notify(actionMessages[action] || "This feature is planned for a future development phase.");
-      }
+      } else if (action === "tools") { window.location.href = "tools/"; } else if (action === "account") { window.location.href = "account/"; } else { notify(actionMessages[action] || "This feature is a frontend preview."); }
     });
   });
 
@@ -56,9 +54,7 @@
       document.querySelectorAll(".nav-link").forEach((item) => item.classList.remove("active"));
       link.classList.add("active");
       document.getElementById("sidebar").classList.remove("open");
-      if (link.getAttribute("href") !== "#dashboard" && link.getAttribute("href") !== "#ai") {
-        notify(link.textContent.trim() + " section is planned; its page will be built in a later phase.");
-      }
+      if (link.getAttribute("href") && link.getAttribute("href").startsWith("#") && link.getAttribute("href") !== "#dashboard" && link.getAttribute("href") !== "#ai") notify(link.textContent.trim() + " is not a separate page yet.");
     });
   });
 
