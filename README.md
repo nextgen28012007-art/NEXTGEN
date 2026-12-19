@@ -32,7 +32,7 @@ NEXTGEN is a planned bilingual (বাংলা + English), responsive digital p
 - API: REST
 - Source control: Git + GitHub
 
-## Documentation
+## Database\n- Initial MySQL identity schema: `database/mysql/001_identity_schema.sql`\n- Import and security guide: `database/README.md`\n- Schema only; no live database connection is configured yet.\n\n## Documentation
 - [Platform architecture](docs/PLATFORM_ARCHITECTURE.md)
 - [Verified implementation status](docs/IMPLEMENTATION_STATUS.md)
 
