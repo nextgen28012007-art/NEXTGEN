@@ -17,7 +17,8 @@ The current milestone is frontend-only. The user explicitly postponed the real b
 - `developer/index.html` — code workspace, developer utilities, practice and project feature catalog.
 - `community/index.html` — feed, connections, Q&A and moderation feature catalog.
 - `account/index.html` — account, workspace, activity and help feature catalog.
-- `admin/index.html` — admin overview, management, operations and governance feature catalog.
+- `admin/index.html` — admin overview, management, operations, governance and role-structure feature catalog.
+- `admin/roles.html` — four-role access policy preview: Owner, Super Admin, Admin and business-only Moderator.
 - `payments/index.html` — plans, billing, payment methods and payment safety feature catalog.
 
 ## Frontend milestone delivered
