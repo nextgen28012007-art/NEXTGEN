@@ -26,7 +26,7 @@ Test date: 2026-12-19
 ## Not yet verified / remaining
 - No real browser session has been exercised on the GitHub-hosted page. The UI code and SQL behavior are verified separately, not as a full browser end-to-end workflow.
 - No second registered account or actual Moderator membership exists, so real multi-account membership/revocation and member invitation UI tests remain outstanding. The rollback SQL test did verify cross-user row invisibility.
-- Member management functions were privilege-checked (anon denied, authenticated allowed); actual grant/revoke with a second confirmed account remains untested.
+- Member management functions were privilege-checked (anon denied, authenticated allowed). Rollback SQL tests confirmed a non-owner cannot grant/revoke members and a user without workspace management access cannot list members. Actual grant/revoke with a second confirmed account remains untested.
 - Concurrent order requests / stock contention have not been load-tested.
 - Product deletion can be blocked by foreign-key order history, by design.
 - Invoice output is generated in the browser for printing; invoice records/PDF storage are not persisted.
