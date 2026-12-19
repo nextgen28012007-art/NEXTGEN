@@ -130,3 +130,17 @@ A feature is complete only when its real workflow, backend validation, authoriza
 5. Connect User Panel and Admin Panel separately and test role-based routes and business tenant isolation.
 6. Build the remaining module APIs, storage policies, AI provider integrations, payment gateway verification and automated tests.
 7. Obtain the friend's hosting provider/runtime details before any deployment.
+
+
+## Authoritative update — Owner console milestone (2026-12-19)
+This section supersedes earlier status statements above that said there was no Auth user or Owner. Those statements describe the earlier pre-bootstrap state.
+
+- Verified the intended Auth UUID exists and its email is confirmed.
+- Bootstrapped that account as the single active Owner; verified active Owner count = 1 and a bootstrap audit event exists.
+- Added `public.owner_admin_snapshot()`, a SECURITY DEFINER RPC with an empty search_path and an explicit `auth.uid()` + active Owner check. It returns summary counts, up to 100 accounts, role/permission assignments and the latest 20 audit events.
+- Verified the snapshot function exists, anon cannot execute it, authenticated can execute it, and exactly one active Owner exists.
+- Added `admin/index.html`, `admin/admin.js`, `admin/admin.css`, `admin/config.js`, `admin/roles.html` and `admin/roles.js`.
+- The Admin Panel now has a separate Owner login/dashboard and role/permission management UI. Role changes call the guarded `assign_platform_role` RPC; explicit permission changes call the Owner-only `assign_user_permission` RPC. The Owner role itself is excluded from the ordinary role selector.
+- Configured the frontend with the Supabase project URL and publishable key only. No service-role/secret key is in the frontend.
+- Remaining before production: test sign-in in a real browser, test role grant/revoke with separate test accounts, configure Auth email/password recovery, perform independent security review, connect the User Panel, implement all module APIs and obtain hosting details.
+- Security Advisor still flags authenticated SECURITY DEFINER RPCs for review (including the new Owner snapshot), reports seven private tables with RLS and intentionally no direct policies, and warns leaked-password protection is disabled. These are not marked as production-cleared. Review the findings before launch.
