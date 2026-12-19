@@ -257,3 +257,9 @@ This section supersedes earlier status statements above that said there was no A
 - Required owner action before live AI replies: add `OPENAI_API_KEY` as a Supabase Edge Function secret. Never put this key in browser config, GitHub source, or chat. Until configured, the function intentionally returns a clear 503 response.
 - GitHub Browser E2E workflow was triggered for commit `c530a4b97481107792c80802f8e216e32272ff78`; its result must be reviewed before considering this change tested.
 - Gemini fallback/provider selection, quotas/rate limiting, attachment upload/analysis, and AI-specific live response E2E tests remain pending.
+
+
+## AI provider correction — 2026-12-20
+- The active `nextgen-ai-chat` Edge Function has been updated to use Google Gemini `gemini-2.5-flash` instead of OpenAI. JWT verification and per-user conversation ownership checks remain enabled.
+- Required Supabase Edge Function secret: `GEMINI_API_KEY`. Do not store a Gemini key under `OPENAI_API_KEY`; do not place provider keys in browser code, GitHub, or chat.
+- Deployment verified: Edge Function status ACTIVE, version 3. A live authenticated AI response still needs to be tested after the owner confirms the `GEMINI_API_KEY` secret is saved.
