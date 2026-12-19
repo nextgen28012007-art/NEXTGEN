@@ -1,94 +1,30 @@
 <!doctype html>
-<html lang="en">
-<head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width,initial-scale=1">
-  <meta name="theme-color" content="#071c24">
-  <title>Account Access | NEXTGEN</title>
-  <link rel="stylesheet" href="user.css">
-  <link rel="stylesheet" href="auth.css">
-  <script src="auth.js" defer></script>
-</head>
-<body>
-  <main class="user-shell auth-shell">
-    <header class="user-top">
-      <a class="brand" href="../index.html">NEXTGEN <span>✦</span></a>
-      <a class="back" href="index.html">← User Dashboard</a>
-    </header>
-
-    <section class="auth-layout" aria-labelledby="auth-title">
-      <aside class="auth-intro">
-        <span class="eyebrow">ONE ACCOUNT · EVERY MODULE</span>
-        <h1 id="auth-title">Your NEXTGEN journey starts here.</h1>
-        <p>Access AI, tools, learning, business, design and your personal workspace with one account.</p>
-        <div class="auth-benefits">
-          <div><span class="benefit-icon">✦</span><span><strong>One connected workspace</strong><small>Your NEXTGEN modules in one place.</small></span></div>
-          <div><span class="benefit-icon">⌁</span><span><strong>Account security</strong><small>Email verification will be required.</small></span></div>
-          <div><span class="benefit-icon">◈</span><span><strong>You stay in control</strong><small>Profile and privacy settings in your User Panel.</small></span></div>
-        </div>
-      </aside>
-
-      <section class="auth-card panel">
-        <div class="auth-heading">
-          <span class="tag">USER PANEL</span>
-          <h2 id="form-title">Create your account</h2>
-          <p class="muted" id="form-subtitle">Join NEXTGEN with one secure account.</p>
-        </div>
-
-        <div class="auth-tabs" role="tablist" aria-label="Account access">
-          <button type="button" class="auth-tab" id="register-tab" role="tab" aria-selected="true" aria-controls="register-panel">Create account</button>
-          <button type="button" class="auth-tab" id="login-tab" role="tab" aria-selected="false" aria-controls="login-panel">Sign in</button>
-        </div>
-
-        <section id="register-panel" role="tabpanel" aria-labelledby="register-tab">
-          <form id="register-form" novalidate>
-            <div class="field"><label for="full-name">Full name</label><input id="full-name" name="name" type="text" autocomplete="name" placeholder="Your full name" required minlength="2"></div>
-            <div class="field"><label for="register-email">Email address</label><input id="register-email" name="email" type="email" autocomplete="email" placeholder="you@example.com" required></div>
-            <div class="field"><label for="phone">Phone number <span class="optional">Optional</span></label><input id="phone" name="phone" type="tel" autocomplete="tel" placeholder="+880 1XXXXXXXXX"></div>
-            <div class="field"><label for="register-password">Password</label><input id="register-password" name="password" type="password" autocomplete="new-password" placeholder="At least 8 characters" required minlength="8"><small class="field-help">Use at least 8 characters. Avoid reusing another account's password.</small></div>
-            <div class="field"><label for="confirm-password">Confirm password</label><input id="confirm-password" name="confirmPassword" type="password" autocomplete="new-password" placeholder="Enter the password again" required minlength="8"></div>
-            <label class="terms-check"><input id="terms" type="checkbox" required><span>I agree to the <a href="../terms.html">Terms</a> and <a href="../privacy.html">Privacy Policy</a>.</span></label>
-            <button class="auth-submit" type="submit">Continue to email verification <span>→</span></button>
-          </form>
-        </section>
-
-        <section id="login-panel" role="tabpanel" aria-labelledby="login-tab" hidden>
-          <form id="login-form" novalidate>
-            <div class="field"><label for="login-email">Email address</label><input id="login-email" type="email" autocomplete="email" placeholder="you@example.com" required></div>
-            <div class="field"><label for="login-password">Password</label><input id="login-password" type="password" autocomplete="current-password" placeholder="Enter your password" required></div>
-            <button class="text-link" id="forgot-link" type="button">Forgot password?</button>
-            <button class="auth-submit" type="submit">Sign in <span>→</span></button>
-          </form>
-        </section>
-
-        <section id="forgot-panel" hidden>
-          <h3>Reset your password</h3>
-          <p class="muted">Enter your account email. The real reset email service will be connected with the backend.</p>
-          <form id="forgot-form" novalidate>
-            <div class="field"><label for="forgot-email">Email address</label><input id="forgot-email" type="email" autocomplete="email" placeholder="you@example.com" required></div>
-            <button class="auth-submit" type="submit">Preview reset request <span>→</span></button>
-            <button class="text-link" id="back-login" type="button">← Back to sign in</button>
-          </form>
-        </section>
-
-        <section id="verify-panel" hidden>
-          <div class="verify-symbol">✉</div>
-          <h3>Verify your email</h3>
-          <p class="muted">A verification code will be sent to <strong id="verify-email-label">your email address</strong> when backend email delivery is connected.</p>
-          <form id="verify-form" novalidate>
-            <div class="field"><label for="verify-code">6-digit verification code</label><input id="verify-code" inputmode="numeric" autocomplete="one-time-code" maxlength="6" pattern="[0-9]{6}" placeholder="000000" required></div>
-            <button class="auth-submit" type="submit">Preview verification <span>→</span></button>
-            <button class="text-link" id="back-register" type="button">← Back to registration</button>
-          </form>
-        </section>
-
-        <p class="auth-footnote">Already have an account? <button type="button" class="inline-link" id="switch-login">Sign in</button></p>
-      </section>
-    </section>
-
-    <div class="notice auth-notice"><strong>Frontend preview only:</strong> Do not enter a real password or verification code. The initial MySQL schema is prepared in the repository, but this page is not connected to a backend or live database. No account is created, no data is saved, and no email or SMS is sent.</div>
-    <footer class="footer"><span>© 2026 NEXTGEN</span><span>Account access · User Panel only</span></footer>
-  </main>
-  <div class="toast" id="toast" role="status" aria-live="polite"></div>
-</body>
-</html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#071c24">
+<title>Account Access | NEXTGEN</title><link rel="stylesheet" href="user.css"><link rel="stylesheet" href="auth.css">
+<script src="../admin/config.js"></script><script type="module" src="auth.js"></script>
+</head><body><main class="user-shell auth-shell">
+<header class="user-top"><a class="brand" href="../index.html">NEXTGEN <span>✦</span></a><a class="back" href="index.html">← User Dashboard</a></header>
+<section class="auth-layout" aria-labelledby="auth-title">
+<aside class="auth-intro"><span class="eyebrow">ONE ACCOUNT · EVERY MODULE</span><h1 id="auth-title">Your NEXTGEN journey starts here.</h1><p>Access AI, tools, learning, business, design and your personal workspace with one account.</p><div class="auth-benefits">
+<div><span class="benefit-icon">✦</span><span><strong>One connected workspace</strong><small>Your NEXTGEN modules in one place.</small></span></div>
+<div><span class="benefit-icon">⌁</span><span><strong>Account security</strong><small>Email verification and secure sessions.</small></span></div>
+<div><span class="benefit-icon">◈</span><span><strong>You stay in control</strong><small>Profile and privacy settings in your User Panel.</small></span></div>
+</div></aside>
+<section class="auth-card panel"><div class="auth-heading"><span class="tag">USER PANEL</span><h2 id="form-title">Create your account</h2><p class="muted" id="form-subtitle">Join NEXTGEN with one secure account.</p></div>
+<div class="auth-tabs" id="auth-tabs" role="tablist" aria-label="Account access"><button type="button" class="auth-tab" id="register-tab" role="tab" aria-selected="true">Create account</button><button type="button" class="auth-tab" id="login-tab" role="tab" aria-selected="false">Sign in</button></div>
+<section id="register-panel"><form id="register-form">
+<div class="field"><label for="full-name">Full name</label><input id="full-name" type="text" autocomplete="name" required minlength="2" maxlength="80"></div>
+<div class="field"><label for="register-email">Email address</label><input id="register-email" type="email" autocomplete="email" required></div>
+<div class="field"><label for="register-password">Password</label><input id="register-password" type="password" autocomplete="new-password" required minlength="8"><small class="field-help">At least 8 characters.</small></div>
+<div class="field"><label for="confirm-password">Confirm password</label><input id="confirm-password" type="password" autocomplete="new-password" required minlength="8"></div>
+<label class="terms-check"><input id="terms" type="checkbox" required><span>I agree to the platform Terms and Privacy Policy.</span></label>
+<button class="auth-submit" type="submit">Create account <span>→</span></button></form></section>
+<section id="login-panel" hidden><form id="login-form"><div class="field"><label for="login-email">Email address</label><input id="login-email" type="email" autocomplete="username" required></div><div class="field"><label for="login-password">Password</label><input id="login-password" type="password" autocomplete="current-password" required></div><button class="text-link" id="forgot-link" type="button">Forgot password?</button><button class="auth-submit" type="submit">Sign in <span>→</span></button></form></section>
+<section id="forgot-panel" hidden><h3>Reset your password</h3><p class="muted">We will send a secure reset link to your email if the account can receive recovery mail.</p><form id="forgot-form"><div class="field"><label for="forgot-email">Email address</label><input id="forgot-email" type="email" autocomplete="email" required></div><button class="auth-submit" type="submit">Send reset link <span>→</span></button><button class="text-link" id="back-login" type="button">← Back to sign in</button></form></section>
+<section id="verify-panel" hidden><div class="verify-symbol">✉</div><h3>Check your email</h3><p class="muted">A confirmation link has been requested for <strong id="verify-email-label"></strong>. Open that link on this site to activate your account.</p><button class="auth-submit" id="resend-verification" type="button">Resend confirmation email</button><button class="text-link" id="verify-back-login" type="button">← Back to sign in</button></section>
+<section id="new-password-panel" hidden><h3>Choose a new password</h3><form id="new-password-form"><div class="field"><label for="new-password">New password</label><input id="new-password" type="password" minlength="8" autocomplete="new-password" required></div><div class="field"><label for="new-password-confirm">Confirm new password</label><input id="new-password-confirm" type="password" minlength="8" autocomplete="new-password" required></div><button class="auth-submit" type="submit">Update password <span>→</span></button></form></section>
+<p class="auth-footnote" id="auth-footnote">Already have an account? <button type="button" class="inline-link" id="switch-login">Sign in</button></p>
+<p class="notice" id="auth-message" role="status" aria-live="polite">Authentication is provided by Supabase. Confirmation and recovery email delivery must be enabled in the Supabase project.</p>
+</section></section>
+<footer class="footer"><span>© 2026 NEXTGEN</span><span>Account access · User Panel only</span></footer></main><div class="toast" id="toast" role="status" aria-live="polite"></div></body></html>
