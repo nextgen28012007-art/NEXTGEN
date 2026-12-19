@@ -92,3 +92,11 @@ Nine tables were created with RLS enabled. Anonymous table access is revoked; au
 A rollback-only SQL RLS test confirmed a different authenticated user can see community content, but cannot see another user's reports, design projects, education enrollment/progress/quiz records or developer snippets. The test records were rolled back and do not remain in the database. The source files for these four modules no longer use browser localStorage/sessionStorage as their persistence layer.
 
 Still pending: real-browser multi-account end-to-end testing, import of any pre-existing browser-local content (not accessed during this work), Community moderation queue and abuse controls, Education course administration/content, Design asset uploads/version history, and Developer cloud project workspace/sandbox execution. Therefore these four cloud-persistence integrations are implemented and SQL-tested, but are not yet browser-certified or production-ready.
+
+
+## AI and Payment follow-up — 2026-12-19
+AI chat history and the initial payment data model are now connected to the active Supabase project. AI conversations/messages are RLS-protected and scoped to the authenticated owner. The AI page stores and reloads user messages, but the AI provider/backend is not connected, so it does not generate answers yet.
+
+Payment plans and account-scoped payment request history are now represented in Supabase. The Pro and Business prices are deliberately unset. Payment request rows cannot be updated by browser users; a database trigger validates configured plan price/currency on insert. No gateway, checkout, webhook, paid-status update, refund or subscription activation is enabled.
+
+SQL checks confirmed the new tables have RLS enabled, anonymous AI reads are denied, payment request UPDATE privilege is absent, and an authenticated rollback-only AI conversation/message test passed. Browser end-to-end tests and a complete payment trigger/gateway verification remain outstanding. Do not mark AI or Payment production-ready.
