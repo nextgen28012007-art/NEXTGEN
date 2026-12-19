@@ -47,16 +47,17 @@ Authorization requirements for the future backend:
 
 The current `admin/roles.html` page is a frontend policy preview only. These permissions become enforceable only after authentication, database roles/permissions and server-side authorization are implemented.
 
-## Proposed implementation stack
-- Application: Laravel (PHP), subject to compatibility checks on the existing hosting plan.
-- Database: MySQL.
-- Frontend: semantic HTML, CSS, JavaScript; Tailwind may be introduced consistently.
-- API: versioned REST endpoints.
-- Source control: GitHub private repository.
-- AI: server-side provider adapters. Never send provider keys to browser code.
+## Active implementation stack
+- Primary database: Supabase PostgreSQL (project ref `pmxplsuezcyxcvypvkmt`, Singapore).
+- Authentication: Supabase Auth; email/password, verification and recovery must be configured and tested before launch.
+- Frontend: semantic HTML, CSS and JavaScript. Browser code may use only the Supabase publishable key.
+- Trusted API: Supabase Edge Functions and narrowly scoped PostgreSQL RPCs; a separate PHP/Laravel service may be added if the eventual hosting plan requires it.
+- Source control: GitHub.
+- AI: server-side provider adapters. Never send provider keys or the Supabase service-role key to browser code.
+- Legacy MySQL/Firebase files are migration history/reference only; they are not the active platform database or authentication design.
 
 ## Security baseline
-- Store secrets only in server environment variables or a hosting secret manager.
+- Store secrets only in server environment variables or a hosting secret manager. Never place the Supabase service-role key in browser code or GitHub.
 - Never commit .env or real API keys.
 - Hash passwords with Laravel's supported password hashing.
 - Validate requests and authorize every protected resource.
@@ -83,7 +84,7 @@ The current `admin/roles.html` page is a frontend policy preview only. These per
 ## Core data model (initial)
 users, roles, permissions, user_profiles, ai_conversations, ai_messages, ai_usage_logs, files, tool_usage_logs, stores, products, inventory, orders, order_items, customers, courses, lessons, enrollments, exams, questions, exam_attempts, designs, templates, developer_projects, community_posts, comments, groups, group_members, plans, subscriptions, payments, notifications, audit_logs.
 
-The initial MySQL identity schema is stored in `database/mysql/001_identity_schema.sql`. It defines users, roles, permissions, email verification tokens, password reset tokens, sessions and authentication audit logs. It is a schema foundation only; server-side Laravel/API integration, hosting database credentials, email delivery, migrations/upgrade strategy and production security tests are still required.
+The live Supabase project currently contains `public.user_profiles` and private role, permission, role-assignment, permission-grant, business-workspace, business-membership and audit-log tables. RLS is enabled on the private tables and user profiles. The private schema is not directly accessible to browser roles. A signup trigger creates profile rows, and the `public.assign_platform_role(uuid,text,text)` RPC enforces Owner/Super Admin delegation limits. No Auth user or Owner assignment exists yet. Legacy MySQL schema files are retained only as historical scaffolding and must not be imported as the active database.
 
 ## Delivery sequence
 1. Foundation: hosting compatibility review, Laravel skeleton, database connection, environment config, authentication, roles, bilingual layout, dashboard and admin shell.
