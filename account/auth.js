@@ -77,6 +77,9 @@
       business: "../business/index.html",
       ai: "../ai/chat.html",
       payments: "../payments/",
+      "community-moderation": "../admin/community-moderation.html",
+      "owner-admin": "../admin/index.html",
+      "role-management": "../admin/roles.html",
       "": "index.html"
     };
     return allowed[requested] || "index.html";
