@@ -46,7 +46,7 @@ Last reviewed: 2026-12-19 (Supabase foundation update)
 - PDF/QR/barcode libraries are loaded from pinned jsDelivr package versions when those tools are used. Those tools therefore require an internet connection to load the library; selected files are processed in the browser and are not uploaded by this page.
 - The JavaScript source passed a syntax compilation check after commit. Full browser interaction, device compatibility and file-format testing are still outstanding; do not describe the Tools module as production-certified.
 
-## Database foundation committed
+## Legacy MySQL database foundation committed (not active)
 - `database/mysql/001_identity_schema.sql`: MySQL identity schema for users, roles, permissions, email verification tokens, password reset tokens, sessions and authentication audit logs.
 - `database/README.md`: import instructions and security requirements.
 - The schema is in GitHub only. It has not been imported into hosting MySQL and no live connection has been tested.
@@ -61,9 +61,10 @@ Last reviewed: 2026-12-19 (Supabase foundation update)
 - AI chat and module cards are not production-connected workflows.
 
 ## Remaining work — ordered
-1. Wait for the hosting details from the user's friend; confirm provider/control panel and PHP/MySQL versions, SSH/Composer availability, document-root configuration and outbound email support.
-2. Create a live MySQL database and restricted database user in the hosting panel; import the committed schema and verify table creation.
-3. Select the compatible backend deployment approach (Laravel if hosting supports it; otherwise agree on a secure compatible alternative before implementation).
+1. Complete Supabase Auth configuration, registration, verification and password recovery tests.
+2. Register and verify the intended Owner account, then perform the controlled one-time Owner bootstrap.
+3. Connect the frontend to Supabase using only the project URL and publishable key; keep the service-role key server-side.
+4. Obtain the hosting details from the user's friend and decide whether additional PHP/Laravel services are needed.
 4. Implement server-side registration, login, email verification, password reset, secure sessions, role/permission checks, CSRF protection, rate limits and audit logging.
 5. Connect the User Panel auth forms to the API and test the complete flows without exposing secrets.
 6. Build and test module workflows, beginning with the agreed delivery sequence in the architecture document.
@@ -95,8 +96,8 @@ A feature is complete only when its real workflow, backend validation, authoriza
 - These are interactive frontend previews, not production-ready multi-user services. Browser interaction and accessibility testing remains required.
 
 
-## Firebase + PHP/MySQL hybrid foundation — 2026-12-19
-- Decision: retain PHP/MySQL as the authoritative platform database and add Firebase Authentication, Storage and (planned) Cloud Messaging. Firestore is restricted to private per-user preferences and push-token documents; core platform records stay in MySQL.
+## Legacy Firebase + PHP/MySQL experiment — 2026-12-19 (superseded)
+- This was an abandoned experiment. Its PHP/MySQL + Firebase architecture is superseded by the active Supabase PostgreSQL/Auth direction documented below. Do not configure Firebase or import the legacy MySQL identity schema for the current platform.
 - Added Firebase CLI config and restrictive Firestore/Storage rules under `firebase/`. Default Firestore access is denied outside the explicitly scoped user documents. Storage uploads are scoped to the authenticated user's UID and limited by size/type.
 - Added `database/mysql/003_firebase_identity.sql` for explicit Firebase UID-to-NEXTGEN account links and device-token hashes. Import after migrations 001 and 002.
 - Added Kreait Firebase Admin SDK dependency declaration in `server/composer.json` and server-side ID-token verification in `server/src/firebase_auth.php`.
