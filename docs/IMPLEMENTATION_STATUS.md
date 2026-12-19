@@ -33,11 +33,12 @@ Last reviewed: 2026-12-19 (Supabase foundation update)
 - JavaScript source passed a syntax compilation check. Full browser interaction, accessibility, mobile-device and content review remain outstanding.
 
 ## NEXTGEN Business workspace
-- `business/index.html`, `business/business.css` and `business/business.js` now provide a dedicated interactive local workspace, separate from the User Panel and Admin Panel.
-- Implemented browser-local flows: store profile/settings and slug preview; product catalogue with price and stock adjustments; order creation with stock deduction and customer record creation; order status updates with stock restoration on cancellation; customer directory; printable invoice generation; sales/order/stock summaries; and service-provider profile.
-- Data is stored in the current browser's localStorage only. It is not synchronized to a server, protected by account authentication, shared with moderators, or backed up. The proposed public store link is a preview only.
-- Business tenancy, server-side validation, database persistence, real customer storefront, delivery integrations, payment collection, and secure Owner/Super Admin/Admin/own-business Moderator authorization remain unimplemented and require the backend/hosting phase.
-- JavaScript source passed a syntax compilation check. Full browser workflow, cross-device and security testing remain outstanding.
+- Business UI is now connected to the active Supabase project using the public publishable key and signed-in Supabase session; it no longer uses browser localStorage as its Business data store.
+- Implemented cloud workspace create/select; store profile; product create/edit/delete; customer edit/delete; order create/list/status; service profile; printable invoices; and operational sales/stock reports.
+- Order creation uses the stock-locking RPC. Order status transitions use a guarded RPC; pre-shipment cancellation restores stock atomically and writes an audit event. Direct client writes to order/order-item tables remain blocked.
+- SQL rollback tests passed for stock deduction/restoration, cross-user row isolation, service profile write, and rejection of cancellation after shipment. All temporary records were rolled back. JavaScript syntax compilation passed.
+- Remaining: browser end-to-end login/workflow testing, second-account and real Moderator membership/revocation testing, concurrency/load tests, workspace member management, public storefront, payments, delivery, notifications and persistent invoice storage. Security Advisor still reports 7 informational private-schema notices, 7 authenticated SECURITY DEFINER warnings and leaked-password protection disabled.
+- Business core is connected but is not production-ready or 100% complete. See `docs/BUSINESS_TEST_REPORT.md` for test evidence and release blockers.
 
 ## NEXTGEN Tools workspace
 - The Tools catalog now lists all 42 planned utilities across PDF, Image, Text, Calculator and Other Utilities.
