@@ -173,3 +173,12 @@ This section supersedes earlier status statements above that said there was no A
 - Notification inbox is ready for backend-generated records; this frontend does not create arbitrary notifications. Actual email sending and event generation are not connected yet.
 - Privacy toggles currently save preferences only; discovery/personalization features must check these preferences before using them. Data export and account deletion are not implemented.
 - Workspace stores metadata only. File uploads, AI conversation history, course progress and business store data remain module-specific future integrations.
+
+
+### Security review notes after User Panel controls — 2026-12-19
+- Latest Supabase Security Advisor run still reports the pre-existing 7 informational notices for intentionally policy-less private-schema tables, 3 guarded SECURITY DEFINER RPC warnings (platform role assignment, permission assignment and Owner snapshot), and the Auth leaked-password protection warning.
+- No new Advisor finding was returned for the four User Panel tables.
+- Auth leaked-password protection still needs to be enabled in Supabase Dashboard → Authentication → Settings / Password Security before production.
+- The SECURITY DEFINER functions remain intentionally exposed only to authenticated users and perform internal authorization checks, but need an independent review before production.
+- The User Panel's MFA, password change, global sign-out, privacy settings, notification settings and workspace CRUD are implemented in code but not yet browser-tested with separate test accounts. Cross-user isolation must be verified before production.
+- Notification inbox rows are server-generated only; actual event producers and outbound email delivery are not implemented.
