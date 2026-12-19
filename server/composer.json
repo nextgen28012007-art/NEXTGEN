@@ -1,0 +1,7 @@
+{
+  "name": "nextgen/platform-api",
+  "description": "NEXTGEN PHP API with Firebase ID token verification",
+  "type": "project",
+  "require": {"php": "^8.2", "kreait/firebase-php": "^7.0"},
+  "config": {"sort-packages": true, "allow-plugins": {}}
+}
