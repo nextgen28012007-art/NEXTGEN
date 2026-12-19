@@ -4,7 +4,21 @@ export const email = process.env.NEXTGEN_E2E_EMAIL || "";
 export const password = process.env.NEXTGEN_E2E_PASSWORD || "";
 export const hasCredentials = Boolean(email && password);
 
-export async function signIn(page: Page, next = "index.html") {
+// Fail before opening Chromium when GitHub Actions secrets are misconfigured.
+// Never include credential values in assertion output or logs.
+function assertE2ECredentials() {
+  if (!hasCredentials) {
+    throw new Error("E2E credentials are missing. Configure NEXTGEN_E2E_EMAIL and NEXTGEN_E2E_PASSWORD in GitHub Actions secrets.");
+  }
+  if (!/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(email)) {
+    throw new Error("NEXTGEN_E2E_EMAIL is not a valid email address. Update that GitHub Actions secret; do not put a secret name or password in it.");
+  }
+  if (password.trim().length < 8) {
+    throw new Error("NEXTGEN_E2E_PASSWORD is missing or too short. Update that GitHub Actions secret.");
+  }
+}
+
+export async function signIn(page: Page, next = "index.html") {\n  assertE2ECredentials();
   const diagnostics: string[] = [];
   const authRequests = new Map<string, number>();
 
