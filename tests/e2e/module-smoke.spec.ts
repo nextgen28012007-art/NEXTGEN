@@ -20,6 +20,12 @@ test.describe("Signed-in module smoke tests", () => {
     await expect(page.getByRole("heading", { name: "NEXTGEN Design" })).toBeVisible();
     await expect(page.locator("#artboard")).toBeVisible();
   });
+  test("Business workspace opens", async ({ page }) => {
+    await signIn(page);
+    await page.goto("/business/");
+    await expect(page.getByRole("heading", { name: "NEXTGEN Business" })).toBeVisible();
+    await expect(page.locator("#modeStatus")).toBeVisible();
+  });
   test("Developer workspace opens", async ({ page }) => {
     await signIn(page);
     await page.goto("/developer/");
