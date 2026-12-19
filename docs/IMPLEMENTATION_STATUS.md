@@ -1,6 +1,6 @@
 # NEXTGEN Implementation Status
 
-Last reviewed: 2026-12-19
+Last reviewed: 2026-12-19 (Supabase foundation update)
 
 ## Agreed product decisions
 - Brand: NEXTGEN; theme: Modern Teal; languages: Bengali and English.
@@ -104,3 +104,28 @@ A feature is complete only when its real workflow, backend validation, authoriza
 - Added setup and credential-handling instructions in `firebase/README.md`, `server/README.md`, and `server/.env.example`.
 - Not yet complete: no Firebase project has been created in the user's Google account; no service-account credential has been installed on hosting; Composer dependencies have not been installed; SQL migrations have not been run; frontend registration/login is not connected; secure account linking, FCM delivery, upload metadata, and integration tests remain outstanding.
 - Never commit Firebase service-account JSON, database credentials, or private API keys. Keep service credentials outside Git and outside the public web root.
+
+
+## Supabase PostgreSQL foundation — 2026-12-19
+- Active project: `NEXTGEN`, ref `pmxplsuezcyxcvypvkmt`, Singapore region, PostgreSQL 17; project status was verified Active/Healthy.
+- Applied schema: `public.user_profiles`; private `roles`, `permissions`, `user_role_assignments`, `user_permission_grants`, `business_workspaces`, `business_memberships`, `audit_logs`.
+- Seeded roles: member, owner, super_admin, admin, moderator. Seeded permission codes include users, roles, business workspace/catalog/order, community moderation, payment and audit permissions.
+- RLS is enabled on all seven private tables and on `public.user_profiles`. Private schema USAGE is denied to anon/authenticated; private table privileges are restricted to service_role.
+- Default privileges for future public-schema tables, sequences and functions were hardened so anon/authenticated do not receive broad automatic access.
+- Signup trigger `private.handle_new_user()` creates a profile row for each new Auth user.
+- RPC `public.assign_platform_role(uuid,text,text)` is callable only by authenticated users and performs server-side Owner/Super Admin checks. Owner can assign Super Admin/Admin/Moderator/Member; Super Admin requires explicit `roles.assign` and is limited to Moderator/Member. Owner role cannot be granted or revoked through this RPC.
+- Active role and permission grants have unique partial indexes to prevent duplicate active assignments.
+- Verification confirmed: signup trigger exists; RPC exists; anon cannot execute it; authenticated can execute it; active Owner count is currently zero; Auth user count is currently zero.
+- Supabase Security Advisor still reports seven informational `rls_enabled_no_policy` notices because private tables intentionally have no direct client policies. It also reports the authenticated SECURITY DEFINER RPC; this is intentional and constrained by `auth.uid()`, explicit role checks and EXECUTE grants. It requires a further independent security review before production.
+- No user has registered in Supabase Auth yet. Therefore Owner bootstrap cannot safely be completed, and email verification/reset delivery cannot be tested.
+- No frontend Auth forms are connected to Supabase yet. No API key or service-role secret has been committed.
+- Legacy MySQL/Firebase hybrid notes above are historical; Supabase PostgreSQL is now the active database direction. Do not follow earlier instructions to import the MySQL schema or create a Firebase project.
+
+## Remaining user-dependent steps
+1. Register the intended Owner account through the eventual NEXTGEN signup flow (do not send passwords or OTPs in chat).
+2. Confirm the Auth user exists and its email is verified; then perform the controlled one-time Owner bootstrap using the Auth user UUID through a trusted server-side operation.
+3. Configure and test Supabase Auth email delivery and password recovery.
+4. Add the Supabase project URL and publishable key to the frontend's public configuration; never expose the service-role key.
+5. Connect User Panel and Admin Panel separately and test role-based routes and business tenant isolation.
+6. Build the remaining module APIs, storage policies, AI provider integrations, payment gateway verification and automated tests.
+7. Obtain the friend's hosting provider/runtime details before any deployment.
