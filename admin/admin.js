@@ -24,14 +24,7 @@ function showSetup() {
   app.innerHTML = `<section class="auth"><div class="card"><span class="eyebrow">NEXTGEN OWNER CONSOLE</span><h1>Connect Supabase</h1><p>Paste the project's public publishable key into <code>admin/config.js</code>. Never use a service-role or secret key in browser files.</p><div class="notice">Project URL is already configured. The publishable key is still missing, so the live dashboard is safely locked until it is added.</div><a href="https://supabase.com/dashboard/project/pmxplsuezcyxcvypvkmt/settings/api">Open Supabase API settings →</a></div></section>`;
 }
 function showLogin() {
-  app.innerHTML = `<section class="auth"><form class="card" id="loginForm"><span class="eyebrow">SECURE OWNER ACCESS</span><h1>Sign in</h1><p>Use the verified NEXTGEN Owner account. Only the Owner can open this console.</p><div class="field"><label for="email">Email</label><input id="email" type="email" autocomplete="username" required></div><div class="field"><label for="password">Password</label><input id="password" type="password" autocomplete="current-password" required></div><button type="submit">Sign in securely</button><p id="loginError" class="error" role="alert"></p><p class="muted">User Panel remains separate: <a href="../account/">Open User Panel</a></p></form></section>`;
-  $("#loginForm").addEventListener("submit", async e => {
-    e.preventDefault();
-    $("#loginError").textContent = "";
-    const {error} = await supabase.auth.signInWithPassword({email:$("#email").value.trim(),password:$("#password").value});
-    if (error) { $("#loginError").textContent = error.message; return; }
-    await loadOwnerConsole();
-  });
+  app.innerHTML = `<section class="auth"><div class="card"><span class="eyebrow">SECURE OWNER ACCESS</span><h1>Sign in securely</h1><p>Use the shared NEXTGEN sign-in flow. Authenticator verification is handled before privileged access is granted.</p><a class="primary" href="../account/auth.html?next=owner-admin">Continue to secure sign in →</a><p class="muted">User Panel remains separate: <a href="../account/">Open User Panel</a></p></div></section>`;
 }
 function renderDashboard(data) {
   const s = data.stats || {};
@@ -56,8 +49,8 @@ async function loadOwnerConsole() {
   app.innerHTML='<section class="auth"><div class="card"><h2>Checking Owner access…</h2><p class="muted">Verifying your session and server-side role.</p></div></section>';
   const {data,error} = await supabase.rpc("owner_admin_snapshot");
   if (error) {
-    await supabase.auth.signOut();
-    app.innerHTML=`<section class="auth"><div class="card"><span class="eyebrow">ACCESS DENIED</span><h1>Owner access required</h1><p class="error">${esc(error.message)}</p><p class="muted">This account is not authorized for the Owner console.</p><button id="backLogin">Return to sign in</button></div></section>`;
+    const mfaRequired = /MFA|authenticator|AAL2/i.test(error.message || "");
+    app.innerHTML=`<section class="auth"><div class="card"><span class="eyebrow">PRIVILEGED ACCESS CHECK</span><h1>${mfaRequired ? "Authenticator verification required" : "Owner access denied"}</h1><p class="error">${esc(error.message)}</p><p class="muted">${mfaRequired ? "Set up an authenticator in Security, then return through secure sign-in to verify your code." : "Only the active Owner account can open this console."}</p><p><a href="../account/security.html">Open Security settings →</a></p><p><a href="../account/auth.html?next=owner-admin">Verify and continue →</a></p><button id="backLogin">Return to sign in</button></div></section>`;
     $("#backLogin").addEventListener("click",showLogin);
     return;
   }
