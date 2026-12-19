@@ -201,3 +201,5 @@ This section supersedes earlier status statements above that said there was no A
 - Database verification: RLS enabled; anonymous SELECT denied; authenticated SELECT available subject to RLS; active Owner helper returned true for the known Owner UID and false for a non-owner UID. No real account requests existed during the test.
 - Supabase Security Issues still report the existing three guarded public SECURITY DEFINER RPCs and disabled leaked-password protection; no claim of a clean security report.
 - Not browser-tested: Owner login, request queue rendering, status updates, and user-side visibility. Actual account deactivation and permanent deletion are not implemented; no account was deactivated or deleted.
+
+- Added SQL source file `database/supabase/20261219_owner_account_request_review.sql` for the Owner review policy/helper/audit trigger. Owner UI now checks that a review update actually affected a row and limits review notes to 1,000 characters.
