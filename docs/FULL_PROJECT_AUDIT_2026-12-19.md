@@ -77,3 +77,18 @@ For each module, completion requires schema + RLS, real frontend integration, va
 ## Audit limitations
 
 This is a repository and live-schema audit, not a full browser-driven penetration test or production certification. No production records were changed during this audit. The localStorage findings are source-code findings; no user's browser-local content was read or migrated.
+
+
+## Follow-up implementation update — 2026-12-19
+
+The four LocalStorage-backed modules identified in this audit have now been connected to the active Supabase project:
+- Community: posts, comments, reactions and reports.
+- Education: enrollments, lesson progress and quiz attempts.
+- Design: project snapshots stored as JSONB.
+- Developer: HTML/CSS/JavaScript snippets.
+
+Nine tables were created with RLS enabled. Anonymous table access is revoked; authenticated access is granted and row policies scope private module data to `auth.uid()`. Community posts/comments/reactions are readable by signed-in community members; reports remain reporter-private. Users can only create/update/delete their own content where allowed.
+
+A rollback-only SQL RLS test confirmed a different authenticated user can see community content, but cannot see another user's reports, design projects, education enrollment/progress/quiz records or developer snippets. The test records were rolled back and do not remain in the database. The source files for these four modules no longer use browser localStorage/sessionStorage as their persistence layer.
+
+Still pending: real-browser multi-account end-to-end testing, import of any pre-existing browser-local content (not accessed during this work), Community moderation queue and abuse controls, Education course administration/content, Design asset uploads/version history, and Developer cloud project workspace/sandbox execution. Therefore these four cloud-persistence integrations are implemented and SQL-tested, but are not yet browser-certified or production-ready.
