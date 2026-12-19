@@ -214,3 +214,16 @@ This section supersedes earlier status statements above that said there was no A
 - GitHub migration sources: `database/supabase/20261219_business_workspace_catalog_orders.sql` and `database/supabase/20261219_business_workspace_list.sql`.
 - Not complete: `business/business.js` still uses browser localStorage. The UI must be migrated to Supabase before these backend features are available to users. Browser authentication, multi-tenant isolation, stock contention and order workflows remain untested. No live store or customer/order data has been created.
 - Security Advisor now flags the three new authenticated SECURITY DEFINER Business RPCs for independent review, in addition to the pre-existing guarded admin RPCs. Do not treat this as production-cleared.
+
+
+## Supabase module cloud-storage integration — 2026-12-19
+- Added and applied `20261219_nextgen_module_cloud_storage.sql` to the active Supabase project.
+- Added 9 RLS-enabled tables: community posts, comments, reactions, reports; design projects; education enrollments, lesson progress and quiz attempts; developer snippets.
+- Updated Community frontend to use Supabase Auth and persist posts, comments, likes and reports in PostgreSQL.
+- Updated Education frontend to persist enrollment, lesson completion and quiz attempts in PostgreSQL.
+- Updated Design frontend to persist project snapshots in PostgreSQL JSONB.
+- Updated Developer frontend to persist code snippets in PostgreSQL.
+- Removed module-owned localStorage persistence from these four JavaScript files. They require a signed-in NEXTGEN account to save cloud data.
+- SQL inventory verified all nine tables exist, RLS is enabled and policies are present. A rollback-only authenticated SQL test confirmed private design, education and developer rows are invisible to a different user; community posts are intentionally readable to authenticated community members.
+- Browser-based end-to-end tests with real accounts/devices are still pending. Existing data previously stored only in a user's browser has not been imported; no browser-local data was read or deleted.
+- Remaining module gaps: Community moderator queue/notifications/rate limiting; Education course content remains sample data and needs a real course-management workflow; Design uploads/assets and project update/version history; Developer cloud multi-file projects and secure server-side execution remain future work.
