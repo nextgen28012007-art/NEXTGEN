@@ -14,15 +14,9 @@ if(!ready()){
  say("Authentication could not initialize. "+detail+" Check the network/CDN and admin/config.js.",true);
 }else{
  try{
+  // Keep the Supabase SDK's native fetch and AbortSignal handling intact.
   sb=createClient(cfg.url,cfg.publishableKey,{
-   auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true},
-   global:{fetch:async(input,init={})=>{
-    const controller=new AbortController();
-    const timeout=setTimeout(()=>controller.abort(),12000);
-    try{return await fetch(input,{...init,signal:controller.signal})}
-    catch(error){if(controller.signal.aborted)throw new Error("Supabase network request timed out after 12 seconds. Check the browser connection and Supabase project availability.");throw error}
-    finally{clearTimeout(timeout)}
-   }}
+   auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}
   });
   document.documentElement.dataset.authBoot="ready";
  const redirect=()=>location.origin+location.pathname;
@@ -34,7 +28,33 @@ if(!ready()){
  $("back-login").onclick=()=>panel("login");$("verify-back-login").onclick=()=>panel("login");
  $("register-form").onsubmit=async e=>{e.preventDefault();const b=e.submitter;if(!$("register-form").reportValidity())return;const password=$("register-password").value;if(password!==$("confirm-password").value){say("Passwords do not match.",true);return}pendingEmail=$("register-email").value.trim().toLowerCase();busy(b,true,"Creating account…");const {data,error}=await sb.auth.signUp({email:pendingEmail,password,options:{emailRedirectTo:redirect(),data:{display_name:$("full-name").value.trim()}}});busy(b,false);if(error){say(error.message,true);return}if(data.session){say("Account created and signed in. Opening your User Panel…");location.href=afterAuth;return}if(data.user){$("verify-email-label").textContent=pendingEmail;panel("verify");say("Account request accepted. Open the confirmation email to finish registration.");return}say("Registration request submitted. Check your email.",false)};
  $("resend-verification").onclick=async()=>{if(!pendingEmail){say("Enter your email again by returning to registration.",true);return}const {error}=await sb.auth.resend({type:"signup",email:pendingEmail,options:{emailRedirectTo:redirect()}});say(error?error.message:"If the account is pending confirmation, a new email has been requested.",!!error)};
- $("login-form").onsubmit=async e=>{e.preventDefault();const b=e.submitter||$("login-form").querySelector('button[type="submit"]');if(!$("login-form").reportValidity())return;busy(b,true,"Signing in…");try{const {error}=await sb.auth.signInWithPassword({email:$("login-email").value.trim().toLowerCase(),password:$("login-password").value});if(error){say(error.message,true);return}const{data:{user},error:userError}=await sb.auth.getUser();if(userError)throw userError;if(user){const activity=await sb.from("account_activity").insert({user_id:user.id,action_code:"account.signin",details:{source:"user_panel"}});if(activity.error)console.warn("Account activity logging failed:",activity.error.message)}location.href=afterAuth}catch(error){say(error?.message||"Sign-in failed because the authentication request could not complete.",true)}finally{busy(b,false)}};
+ $("login-form").onsubmit=async e=>{
+  e.preventDefault();
+  const b=e.submitter||$("login-form").querySelector('button[type="submit"]');
+  if(!$("login-form").reportValidity())return;
+  busy(b,true,"Signing in…");
+  try{
+   const {data,error}=await sb.auth.signInWithPassword({
+    email:$("login-email").value.trim().toLowerCase(),
+    password:$("login-password").value
+   });
+   if(error)throw error;
+   if(!data?.session||!data?.user)throw new Error("Supabase did not return an active session. Please try signing in again.");
+   // Do not block successful authentication on optional activity logging.
+   sb.from("account_activity").insert({
+    user_id:data.user.id,
+    action_code:"account.signin",
+    details:{source:"user_panel"}
+   }).then(({error:activityError})=>{
+    if(activityError)console.warn("Account activity logging failed:",activityError.message);
+   }).catch(error=>console.warn("Account activity logging failed:",error?.message||error));
+   location.replace(afterAuth);
+  }catch(error){
+   say(error?.message||"Sign-in failed because the authentication request could not complete.",true);
+  }finally{
+   busy(b,false);
+  }
+ };
  $("forgot-form").onsubmit=async e=>{e.preventDefault();const b=e.submitter;if(!$("forgot-form").reportValidity())return;busy(b,true,"Sending…");const {error}=await sb.auth.resetPasswordForEmail($("forgot-email").value.trim().toLowerCase(),{redirectTo:redirect()});busy(b,false);if(error){say(error.message,true);return}say("If that email belongs to an account, a password recovery link has been requested.")};
  $("new-password-form").onsubmit=async e=>{e.preventDefault();const b=e.submitter;if(!$("new-password-form").reportValidity())return;const p=$("new-password").value;if(p!==$("new-password-confirm").value){say("Passwords do not match.",true);return}busy(b,true,"Updating…");const {error}=await sb.auth.updateUser({password:p});busy(b,false);if(error){say(error.message,true);return}await sb.auth.signOut();history.replaceState(null,"",location.pathname);panel("login");say("Password updated. Sign in with your new password.")};
  }catch(error){
