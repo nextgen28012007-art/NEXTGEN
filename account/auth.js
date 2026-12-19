@@ -1,64 +1,266 @@
-// Load the pinned official UMD build before this module (see auth.html).
-// Avoid runtime ESM imports: browser/CDN module resolution was the shared auth boot failure point.
-const createClient = window.supabase?.createClient;
-const sdkLoadError = window.__NEXTGEN_SUPABASE_SDK_ERROR || null;
-const $=id=>document.getElementById(id), cfg=window.NEXTGEN_SUPABASE_CONFIG||{};
-const message=$("auth-message");let sb=null,pendingEmail="";
-function say(text,isError=false){message.textContent=text;message.classList.toggle("error",isError);message.classList.toggle("success",!isError)}
-function panel(name){for(const key of ["register","login","forgot","verify","new-password"])$(key+"-panel").hidden=key!==name;$("auth-tabs").hidden=["forgot","verify","new-password"].includes(name);$("auth-footnote").hidden=["forgot","verify","new-password"].includes(name);$("register-tab").setAttribute("aria-selected",String(name==="register"));$("login-tab").setAttribute("aria-selected",String(name==="login"));const t={register:["Create your account","Join NEXTGEN with one secure account."],login:["Welcome back","Sign in to continue to your workspace."],forgot:["Reset your password","Request a secure password reset."],verify:["Verify your email","Check your inbox for a confirmation link."],"new-password":["Choose a new password","Set a new password for your NEXTGEN account."]};$("form-title").textContent=t[name][0];$("form-subtitle").textContent=t[name][1]}
-function ready(){return typeof createClient==="function"&&cfg.url&&cfg.publishableKey&&!cfg.publishableKey.includes("PASTE_")}
-function busy(button,on,label){if(!button)return;if(on){button.disabled=true;button.dataset.old=button.textContent;button.textContent=label||"Please wait…"}else{button.disabled=false;if(button.dataset.old){button.textContent=button.dataset.old;delete button.dataset.old}}}
-if(!ready()){
- document.documentElement.dataset.authBoot="error";
- const detail=sdkLoadError?.message||"Supabase public configuration is missing.";
- say("Authentication could not initialize. "+detail+" Check the network/CDN and admin/config.js.",true);
-}else{
- try{
-  // Keep the Supabase SDK's native fetch and AbortSignal handling intact.
-  sb=createClient(cfg.url,cfg.publishableKey,{
-   auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}
-  });
-  document.documentElement.dataset.authBoot="ready";
- const redirect=()=>location.origin+location.pathname;
- const nextTarget=new URLSearchParams(location.search).get("next");
- const afterAuth=nextTarget==="business"?"../business/index.html":nextTarget==="ai"?"../ai/chat.html":nextTarget==="payments"?"../payments/":"index.html";
- sb.auth.onAuthStateChange(async(event,session)=>{if(event==="PASSWORD_RECOVERY"){panel("new-password");say("Recovery link verified. Choose a new password.");return}if(event==="SIGNED_IN"&&session?.user){location.href=afterAuth}});
- (async()=>{const {data:{session}}=await sb.auth.getSession();if(session){location.href=afterAuth;return}const params=new URLSearchParams(location.hash.slice(1));if(params.get("type")==="recovery"){panel("new-password");say("Recovery link received. Choose a new password.")}else if(params.get("error_description"))say(params.get("error_description"),true)})();
- $("register-tab").onclick=()=>panel("register");$("login-tab").onclick=()=>panel("login");$("switch-login").onclick=()=>panel("login");$("forgot-link").onclick=()=>{panel("forgot");$("forgot-email").value=$("login-email").value};
- $("back-login").onclick=()=>panel("login");$("verify-back-login").onclick=()=>panel("login");
- $("register-form").onsubmit=async e=>{e.preventDefault();const b=e.submitter;if(!$("register-form").reportValidity())return;const password=$("register-password").value;if(password!==$("confirm-password").value){say("Passwords do not match.",true);return}pendingEmail=$("register-email").value.trim().toLowerCase();busy(b,true,"Creating account…");const {data,error}=await sb.auth.signUp({email:pendingEmail,password,options:{emailRedirectTo:redirect(),data:{display_name:$("full-name").value.trim()}}});busy(b,false);if(error){say(error.message,true);return}if(data.session){say("Account created and signed in. Opening your User Panel…");location.href=afterAuth;return}if(data.user){$("verify-email-label").textContent=pendingEmail;panel("verify");say("Account request accepted. Open the confirmation email to finish registration.");return}say("Registration request submitted. Check your email.",false)};
- $("resend-verification").onclick=async()=>{if(!pendingEmail){say("Enter your email again by returning to registration.",true);return}const {error}=await sb.auth.resend({type:"signup",email:pendingEmail,options:{emailRedirectTo:redirect()}});say(error?error.message:"If the account is pending confirmation, a new email has been requested.",!!error)};
- $("login-form").onsubmit=async e=>{
-  e.preventDefault();
-  const b=e.submitter||$("login-form").querySelector('button[type="submit"]');
-  if(!$("login-form").reportValidity())return;
-  busy(b,true,"Signing in…");
-  try{
-   const {data,error}=await sb.auth.signInWithPassword({
-    email:$("login-email").value.trim().toLowerCase(),
-    password:$("login-password").value
-   });
-   if(error)throw error;
-   if(!data?.session||!data?.user)throw new Error("Supabase did not return an active session. Please try signing in again.");
-   // Do not block successful authentication on optional activity logging.
-   sb.from("account_activity").insert({
-    user_id:data.user.id,
-    action_code:"account.signin",
-    details:{source:"user_panel"}
-   }).then(({error:activityError})=>{
-    if(activityError)console.warn("Account activity logging failed:",activityError.message);
-   }).catch(error=>console.warn("Account activity logging failed:",error?.message||error));
-   location.replace(afterAuth);
-  }catch(error){
-   say(error?.message||"Sign-in failed because the authentication request could not complete.",true);
-  }finally{
-   busy(b,false);
+/* NEXTGEN Account Access
+ * Single Supabase client, explicit auth state, bounded requests, and non-blocking audit events.
+ */
+(() => {
+  "use strict";
+
+  const $ = (id) => document.getElementById(id);
+  const config = window.NEXTGEN_SUPABASE_CONFIG || {};
+  const sdk = window.supabase;
+  const message = $("auth-message");
+  const panels = ["register", "login", "forgot", "verify", "new-password"];
+  let client = null;
+  let pendingEmail = "";
+
+  const setStage = (stage) => {
+    document.documentElement.dataset.authStage = stage;
+  };
+
+  function showMessage(text, kind = "info") {
+    if (!message) return;
+    message.textContent = text;
+    message.classList.toggle("error", kind === "error");
+    message.classList.toggle("success", kind === "success");
+    message.classList.toggle("notice", kind === "info");
+    message.dataset.kind = kind;
   }
- };
- $("forgot-form").onsubmit=async e=>{e.preventDefault();const b=e.submitter;if(!$("forgot-form").reportValidity())return;busy(b,true,"Sending…");const {error}=await sb.auth.resetPasswordForEmail($("forgot-email").value.trim().toLowerCase(),{redirectTo:redirect()});busy(b,false);if(error){say(error.message,true);return}say("If that email belongs to an account, a password recovery link has been requested.")};
- $("new-password-form").onsubmit=async e=>{e.preventDefault();const b=e.submitter;if(!$("new-password-form").reportValidity())return;const p=$("new-password").value;if(p!==$("new-password-confirm").value){say("Passwords do not match.",true);return}busy(b,true,"Updating…");const {error}=await sb.auth.updateUser({password:p});busy(b,false);if(error){say(error.message,true);return}await sb.auth.signOut();history.replaceState(null,"",location.pathname);panel("login");say("Password updated. Sign in with your new password.")};
- }catch(error){
-  document.documentElement.dataset.authBoot="error";
-  say("Authentication initialization failed: "+(error?.message||String(error)),true);
- }
-}
+
+  function setBusy(button, busy, label = "Please wait…") {
+    if (!button) return;
+    if (busy) {
+      if (!button.dataset.originalText) button.dataset.originalText = button.textContent;
+      button.disabled = true;
+      button.textContent = label;
+      return;
+    }
+    button.disabled = false;
+    if (button.dataset.originalText) {
+      button.textContent = button.dataset.originalText;
+      delete button.dataset.originalText;
+    }
+  }
+
+  function showPanel(name) {
+    panels.forEach((panel) => {
+      const element = $(panel + "-panel");
+      if (element) element.hidden = panel !== name;
+    });
+    const secondary = ["forgot", "verify", "new-password"].includes(name);
+    $("auth-tabs").hidden = secondary;
+    $("auth-footnote").hidden = secondary;
+    $("register-tab").setAttribute("aria-selected", String(name === "register"));
+    $("login-tab").setAttribute("aria-selected", String(name === "login"));
+    const headings = {
+      register: ["Create your account", "Join NEXTGEN with one secure account."],
+      login: ["Welcome back", "Sign in to continue to your workspace."],
+      forgot: ["Reset your password", "Request a secure password reset."],
+      verify: ["Verify your email", "Check your inbox for a confirmation link."],
+      "new-password": ["Choose a new password", "Set a new password for your NEXTGEN account."]
+    };
+    $("form-title").textContent = headings[name][0];
+    $("form-subtitle").textContent = headings[name][1];
+  }
+
+  function withTimeout(promise, label, milliseconds = 20000) {
+    let timer;
+    const timeout = new Promise((_, reject) => {
+      timer = window.setTimeout(() => reject(new Error(
+        label + " timed out. Check the connection to Supabase and try again."
+      )), milliseconds);
+    });
+    return Promise.race([promise, timeout]).finally(() => window.clearTimeout(timer));
+  }
+
+  function destination() {
+    const requested = new URLSearchParams(location.search).get("next");
+    const allowed = {
+      business: "../business/index.html",
+      ai: "../ai/chat.html",
+      payments: "../payments/",
+      "": "index.html"
+    };
+    return allowed[requested] || "index.html";
+  }
+
+  function callbackUrl() {
+    return location.origin + location.pathname;
+  }
+
+  function requireClient() {
+    if (!client) throw new Error("Authentication is not ready. Refresh this page and try again.");
+    return client;
+  }
+
+  async function runForm(formId, label, operation) {
+    const form = $(formId);
+    form.addEventListener("submit", async (event) => {
+      event.preventDefault();
+      if (!form.reportValidity()) return;
+      const button = event.submitter || form.querySelector('button[type="submit"]');
+      setBusy(button, true, label);
+      setStage(formId + ":pending");
+      try {
+        await operation();
+      } catch (error) {
+        showMessage(error?.message || "The request could not be completed. Please try again.", "error");
+        setStage(formId + ":error");
+      } finally {
+        setBusy(button, false);
+      }
+    });
+  }
+
+  async function initialize() {
+    if (typeof sdk?.createClient !== "function") {
+      throw new Error(window.__NEXTGEN_SUPABASE_SDK_ERROR || "The official Supabase browser SDK did not load.");
+    }
+    if (!config.url || !config.publishableKey || config.publishableKey.includes("PASTE_")) {
+      throw new Error("Supabase URL or publishable key is missing in admin/config.js.");
+    }
+
+    client = sdk.createClient(config.url, config.publishableKey, {
+      auth: {
+        persistSession: true,
+        autoRefreshToken: true,
+        detectSessionInUrl: true,
+        flowType: "pkce"
+      }
+    });
+
+    client.auth.onAuthStateChange((event) => {
+      if (event === "PASSWORD_RECOVERY") {
+        showPanel("new-password");
+        showMessage("Recovery link verified. Choose a new password.", "success");
+      }
+    });
+
+    document.documentElement.dataset.authBoot = "ready";
+    setStage("ready");
+
+    const sessionResult = await withTimeout(client.auth.getSession(), "Session check", 12000);
+    if (sessionResult.error) throw sessionResult.error;
+    if (sessionResult.data?.session) {
+      location.replace(destination());
+      return;
+    }
+
+    const hash = new URLSearchParams(location.hash.slice(1));
+    if (hash.get("type") === "recovery") {
+      showPanel("new-password");
+      showMessage("Recovery link received. Choose a new password.", "success");
+    } else if (hash.get("error_description")) {
+      showMessage(hash.get("error_description"), "error");
+    }
+
+    $("register-tab").addEventListener("click", () => showPanel("register"));
+    $("login-tab").addEventListener("click", () => showPanel("login"));
+    $("switch-login").addEventListener("click", () => showPanel("login"));
+    $("forgot-link").addEventListener("click", () => {
+      showPanel("forgot");
+      $("forgot-email").value = $("login-email").value;
+    });
+    $("back-login").addEventListener("click", () => showPanel("login"));
+    $("verify-back-login").addEventListener("click", () => showPanel("login"));
+
+    await runForm("login-form", "Signing in…", async () => {
+      setStage("login:request");
+      showMessage("Connecting securely to NEXTGEN…", "info");
+      const email = $("login-email").value.trim().toLowerCase();
+      const password = $("login-password").value;
+      const result = await withTimeout(
+        requireClient().auth.signInWithPassword({ email, password }),
+        "Sign-in request",
+        20000
+      );
+      if (result.error) throw result.error;
+      if (!result.data?.session || !result.data?.user) {
+        throw new Error("Supabase did not return a valid session. Please sign in again.");
+      }
+
+      setStage("login:success");
+      showMessage("Signed in successfully. Opening your NEXTGEN workspace…", "success");
+
+      // Activity is optional audit data. It must never block account access.
+      requireClient().from("account_activity").insert({
+        user_id: result.data.user.id,
+        action_code: "account.signin",
+        details: { source: "user_panel" }
+      }).then(({ error }) => {
+        if (error) console.warn("NEXTGEN activity event was not saved:", error.message);
+      }).catch((error) => console.warn("NEXTGEN activity event was not saved:", error?.message || error));
+
+      location.replace(destination());
+    });
+
+    await runForm("register-form", "Creating account…", async () => {
+      const password = $("register-password").value;
+      if (password !== $("confirm-password").value) throw new Error("Passwords do not match.");
+      pendingEmail = $("register-email").value.trim().toLowerCase();
+      const result = await withTimeout(requireClient().auth.signUp({
+        email: pendingEmail,
+        password,
+        options: {
+          emailRedirectTo: callbackUrl(),
+          data: { display_name: $("full-name").value.trim() }
+        }
+      }), "Registration request");
+      if (result.error) throw result.error;
+      if (result.data?.session) {
+        showMessage("Account created. Opening your User Panel…", "success");
+        location.replace(destination());
+        return;
+      }
+      $("verify-email-label").textContent = pendingEmail;
+      showPanel("verify");
+      showMessage("Registration received. Open the confirmation email to activate your account.", "success");
+    });
+
+    $("resend-verification").addEventListener("click", async () => {
+      if (!pendingEmail) {
+        showMessage("Return to registration and enter your email address first.", "error");
+        return;
+      }
+      const button = $("resend-verification");
+      setBusy(button, true, "Sending…");
+      try {
+        const result = await withTimeout(requireClient().auth.resend({
+          type: "signup",
+          email: pendingEmail,
+          options: { emailRedirectTo: callbackUrl() }
+        }), "Confirmation email request");
+        if (result.error) throw result.error;
+        showMessage("If the account is awaiting confirmation, a new email has been requested.", "success");
+      } catch (error) {
+        showMessage(error?.message || "Could not request a confirmation email.", "error");
+      } finally {
+        setBusy(button, false);
+      }
+    });
+
+    await runForm("forgot-form", "Sending…", async () => {
+      const result = await withTimeout(requireClient().auth.resetPasswordForEmail(
+        $("forgot-email").value.trim().toLowerCase(),
+        { redirectTo: callbackUrl() }
+      ), "Password recovery request");
+      if (result.error) throw result.error;
+      showMessage("If that email belongs to an account, a recovery link has been requested.", "success");
+    });
+
+    await runForm("new-password-form", "Updating…", async () => {
+      const password = $("new-password").value;
+      if (password !== $("new-password-confirm").value) throw new Error("Passwords do not match.");
+      const result = await withTimeout(requireClient().auth.updateUser({ password }), "Password update");
+      if (result.error) throw result.error;
+      await requireClient().auth.signOut();
+      history.replaceState(null, "", location.pathname);
+      showPanel("login");
+      showMessage("Password updated. Sign in with your new password.", "success");
+    });
+  }
+
+  initialize().catch((error) => {
+    document.documentElement.dataset.authBoot = "error";
+    setStage("initialization:error");
+    showMessage("Authentication could not initialize: " + (error?.message || String(error)), "error");
+  });
+})();
