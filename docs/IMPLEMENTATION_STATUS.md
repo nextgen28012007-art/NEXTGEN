@@ -34,10 +34,10 @@ Last reviewed: 2026-12-19 (Supabase foundation update)
 
 ## NEXTGEN Business workspace
 - Business UI is now connected to the active Supabase project using the public publishable key and signed-in Supabase session; it no longer uses browser localStorage as its Business data store.
-- Implemented cloud workspace create/select; store profile; product create/edit/delete; customer edit/delete; order create/list/status; service profile; printable invoices; and operational sales/stock reports.
+- Implemented cloud workspace create/select; store profile; product create/edit/delete; customer edit/delete; order create/list/status; service profile; workspace team access management for existing confirmed accounts; printable invoices; and operational sales/stock reports.
 - Order creation uses the stock-locking RPC. Order status transitions use a guarded RPC; pre-shipment cancellation restores stock atomically and writes an audit event. Direct client writes to order/order-item tables remain blocked.
 - SQL rollback tests passed for stock deduction/restoration, cross-user row isolation, service profile write, and rejection of cancellation after shipment. All temporary records were rolled back. JavaScript syntax compilation passed.
-- Remaining: browser end-to-end login/workflow testing, second-account and real Moderator membership/revocation testing, concurrency/load tests, workspace member management, public storefront, payments, delivery, notifications and persistent invoice storage. Security Advisor still reports 7 informational private-schema notices, 7 authenticated SECURITY DEFINER warnings and leaked-password protection disabled.
+- Remaining: browser end-to-end login/workflow testing, second-account and real Moderator membership/revocation testing, concurrency/load tests, public storefront, payments, delivery, notifications and persistent invoice storage. Security Advisor still reports 7 informational private-schema notices, 9 authenticated SECURITY DEFINER warnings and leaked-password protection disabled.
 - Business core is connected but is not production-ready or 100% complete. See `docs/BUSINESS_TEST_REPORT.md` for test evidence and release blockers.
 
 ## NEXTGEN Tools workspace
