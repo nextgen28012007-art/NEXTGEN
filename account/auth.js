@@ -142,7 +142,7 @@
       setStage("mfa:challenge");
       return;
     }
-    await finishLogin(user, false);
+    await finishLogin(user, aal.data?.currentLevel === "aal2");
   }
 
   async function finishLogin(user, wasMfaVerified) {
