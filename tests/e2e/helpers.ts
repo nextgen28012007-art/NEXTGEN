@@ -9,7 +9,19 @@ export async function signIn(page: Page, next = "index.html") {
   page.on("pageerror", error => browserErrors.push(`pageerror: ${error.message}`));
   page.on("console", message => { if (message.type() === "error") browserErrors.push(`console: ${message.text()}`); });
   page.on("requestfailed", request => browserErrors.push(`request failed: ${request.url()} — ${request.failure()?.errorText || "unknown"}`));
+  page.on("response", response => {
+    if (/supabase\.co\/auth\/v1\/token|cdn\.jsdelivr\.net\/npm\/@supabase/.test(response.url()) && response.status() >= 400) {
+      browserErrors.push(`HTTP ${response.status()}: ${response.url()}`);
+    }
+  });
   await page.goto(`/account/auth.html?next=${encodeURIComponent(next)}`);
+  await page.waitForFunction(() => ["ready", "error"].includes(document.documentElement.dataset.authBoot || ""), null, { timeout: 12_000 }).catch(async error => {
+    throw new Error(`NEXTGEN auth page did not initialize. Browser diagnostics: ${browserErrors.slice(-12).join(" | ") || "no browser errors captured"}`, { cause: error });
+  });
+  if (await page.locator("html").getAttribute("data-auth-boot") === "error") {
+    const message = (await page.locator("#auth-message").textContent())?.trim() || "Auth configuration failed.";
+    throw new Error(`NEXTGEN auth initialization failed: ${message}. Browser diagnostics: ${browserErrors.slice(-12).join(" | ") || "none"}`);
+  }
   await page.getByRole("tab", { name: "Sign in" }).click();
   await page.locator("#login-email").fill(email);
   await page.locator("#login-password").fill(password);
