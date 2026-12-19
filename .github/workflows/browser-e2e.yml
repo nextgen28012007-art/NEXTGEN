@@ -47,5 +47,7 @@ jobs:
           name: nextgen-playwright-report
           path: |
             playwright-report/
-            test-results/
-          retention-days: 14
+            test-results/**/*.png
+            test-results/**/error-context.md
+          if-no-files-found: ignore
+          retention-days: 7
