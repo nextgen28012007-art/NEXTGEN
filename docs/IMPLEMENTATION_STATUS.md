@@ -18,6 +18,13 @@ Last reviewed: 2026-12-19
 - Payment and plan feature catalog (no payment processing).
 - The pages are frontend foundations/previews, not a completed production platform.
 
+## NEXTGEN Education workspace
+- `education/index.html`, `education/education.css` and `education/education.js` provide a dedicated responsive learning workspace.
+- Implemented browser-local flows: browse/search six sample courses across School, College, Diploma, University and Skills; filter by level; enroll; open course lesson lists; mark lessons complete; take multiple-choice practice quizzes; view quiz scores and per-course progress.
+- Enrollment, lesson completion and quiz scores are saved in this browser's localStorage only. They are not connected to user accounts, server storage or cross-device sync.
+- Sample course content and quizzes are demonstration material, not an official syllabus, verified teaching content or accredited assessment. AI tutoring, teacher accounts/uploads, live classes, PDF cloud library, certificates and real course administration remain unimplemented.
+- JavaScript source passed a syntax compilation check. Full browser interaction, accessibility, mobile-device and content review remain outstanding.
+
 ## NEXTGEN Business workspace
 - `business/index.html`, `business/business.css` and `business/business.js` now provide a dedicated interactive local workspace, separate from the User Panel and Admin Panel.
 - Implemented browser-local flows: store profile/settings and slug preview; product catalogue with price and stock adjustments; order creation with stock deduction and customer record creation; order status updates with stock restoration on cancellation; customer directory; printable invoice generation; sales/order/stock summaries; and service-provider profile.
