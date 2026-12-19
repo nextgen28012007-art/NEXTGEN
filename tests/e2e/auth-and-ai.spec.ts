@@ -9,12 +9,22 @@ test.describe("Authenticated account and AI chat", () => {
   });
   test("AI chat saves, reloads and deletes a cloud conversation", async ({ page }) => {
     const marker = `E2E chat ${Date.now()}`;
+    // Keep this browser test deterministic: exercise chat UI + cloud conversation
+    // persistence without depending on a paid external AI provider or CI secrets.
+    await page.route("**/functions/v1/nextgen-ai-chat", async route => {
+      if (route.request().method() !== "POST") return route.continue();
+      await route.fulfill({
+        status: 200,
+        contentType: "application/json",
+        body: JSON.stringify({ answer: "E2E mocked AI response" })
+      });
+    });
     await signIn(page, "ai");
     await expect(page.locator(".status-pill")).toContainText("Supabase cloud sync");
     await page.locator("#promptInput").fill(marker);
     await page.locator("#sendButton").click();
     await expect(page.locator("#messages")).toContainText(marker);
-    await expect(page.locator("#messages")).toContainText("no AI-generated answer has been produced");
+    await expect(page.locator("#messages")).toContainText("E2E mocked AI response");
     await expect(page.locator("#historyList")).toContainText(marker);
     await page.reload();
     const savedChat = page.locator("#historyList").getByRole("button", { name: new RegExp(marker) });
