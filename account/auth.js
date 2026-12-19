@@ -212,18 +212,6 @@
         throw new Error("Supabase did not return a valid session. Please sign in again.");
       }
 
-      setStage("login:success");
-      showMessage("Signed in successfully. Opening your NEXTGEN workspace…", "success");
-
-      // Activity is optional audit data. It must never block account access.
-      requireClient().from("account_activity").insert({
-        user_id: result.data.user.id,
-        action_code: "account.signin",
-        details: { source: "user_panel" }
-      }).then(({ error }) => {
-        if (error) console.warn("NEXTGEN activity event was not saved:", error.message);
-      }).catch((error) => console.warn("NEXTGEN activity event was not saved:", error?.message || error));
-
       await continueAfterLogin(result.data.user);
     });
 
