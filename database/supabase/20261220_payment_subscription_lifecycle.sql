@@ -109,6 +109,8 @@ declare
   v_plan public.payment_plans%rowtype;
   v_now timestamptz := now();
   v_ends_at timestamptz;
+  v_duration interval;
+  v_existing public.user_subscriptions%rowtype;
   v_subscription_id uuid;
 begin
   if auth.uid() is null or not private.is_active_owner() then
@@ -151,29 +153,47 @@ begin
       raise exception 'The submitted payment does not match an active plan price' using errcode = '22023';
     end if;
 
-    v_ends_at := case v_plan.billing_interval
-      when 'monthly' then v_now + interval '1 month'
-      when 'six_months' then v_now + interval '6 months'
-      when 'yearly' then v_now + interval '1 year'
+    v_duration := case v_plan.billing_interval
+      when 'monthly' then interval '1 month'
+      when 'six_months' then interval '6 months'
+      when 'yearly' then interval '1 year'
       else null
     end;
 
-    if v_ends_at is null then
+    if v_duration is null then
       raise exception 'The selected plan does not have a supported paid billing interval' using errcode = '22023';
     end if;
 
+    -- Serialize approvals for this user to prevent overlapping active subscriptions.
     perform 1 from auth.users where id = v_request.user_id for update;
+    select * into v_existing
+    from public.user_subscriptions
+    where user_id = v_request.user_id and status = 'active'
+    for update;
 
-    update public.user_subscriptions
-       set status = 'expired', updated_at = v_now
-     where user_id = v_request.user_id and status = 'active';
+    if found and v_existing.plan_code = v_request.plan_code and v_existing.ends_at > v_now then
+      -- Same-plan renewal preserves the remaining paid time.
+      update public.user_subscriptions
+         set payment_request_id = v_request.id,
+             amount = v_request.amount,
+             currency = v_request.currency,
+             ends_at = v_existing.ends_at + v_duration,
+             updated_at = v_now
+       where id = v_existing.id
+       returning id into v_subscription_id;
+    else
+      update public.user_subscriptions
+         set status = 'expired', updated_at = v_now
+       where user_id = v_request.user_id and status = 'active';
 
-    insert into public.user_subscriptions(
-      user_id, plan_code, payment_request_id, amount, currency, status, starts_at, ends_at
-    ) values (
-      v_request.user_id, v_request.plan_code, v_request.id,
-      v_request.amount, v_request.currency, 'active', v_now, v_ends_at
-    ) returning id into v_subscription_id;
+      v_ends_at := v_now + v_duration;
+      insert into public.user_subscriptions(
+        user_id, plan_code, payment_request_id, amount, currency, status, starts_at, ends_at
+      ) values (
+        v_request.user_id, v_request.plan_code, v_request.id,
+        v_request.amount, v_request.currency, 'active', v_now, v_ends_at
+      ) returning id into v_subscription_id;
+    end if;
 
     update public.payment_requests
        set status = 'paid',
