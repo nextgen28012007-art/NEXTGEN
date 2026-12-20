@@ -1,15 +1,14 @@
 ## Latest verification addendum — 2026-12-20
 
-- Public schema: **26/26** tables have RLS enabled; no public table was found without a policy.
-- Function boundary: **0** SECURITY DEFINER functions remain in `public`; the current catalog contains **16** private SECURITY DEFINER implementations, and **0** are executable by `anon`. Their definitions use an empty search path and apply identity/role/workspace checks appropriate to each operation.
-- Auth/roles: one Auth user and one active Owner assignment exist. No active Super Admin, Admin or platform Moderator assignment, explicit permission grant or business membership was present at audit time. There are currently **0 verified TOTP factors**, so the Owner must enroll an authenticator before privileged controls can be used.
-- Security Advisor: leaked-password protection remains disabled (WARN); seven private-schema RLS-enabled/no-policy notices remain informational and intentional because direct browser table access is not granted.
-- Performance Advisor: nine multiple-permissive-policy findings and 30 unused-index INFO findings remain. The policies were not collapsed without reviewing their distinct read/write predicates; unused indexes were not dropped because several support foreign-key maintenance and future workload.
-- Storage: no Storage buckets exist and no active frontend Storage upload flow was found. No empty bucket was created.
-- Community moderation: the authorization function requires verified MFA and either Owner or Admin/Super Admin plus explicit `community.moderate`; a business Moderator does not gain platform-wide moderation.
-- Business isolation: workspace reads are constrained to the caller's own active membership; writes require verified MFA and membership in that exact workspace. Team membership grant/revoke is restricted to the workspace owner.
-- Browser validation: GitHub Actions Run #77 on the merged main commit passed **16/16** E2E tests, including the server-side Community Moderation denial path. This is not a full penetration test or a live multi-role adversarial test.
-- Unresolved account/hosting controls: the connected tools cannot toggle leaked-password protection, inspect Edge Function secret values, or read GitHub branch protection (403 permission denial). The repository rulesets endpoint returned no rulesets. Hosting is not configured, so response headers and production Auth redirects remain unverified.
+- Production database inventory: **27 public tables and 8 private tables**; RLS is enabled on all 35.
+- Supabase Advisor no longer reports unindexed foreign keys after migration `20261220141010_add_payment_review_foreign_key_indexes`. It still reports leaked-password protection disabled.
+- Eight private-schema RLS-enabled/no-policy notices are informational and intentional: the private schema is not exposed for direct browser table access; privileged operations use reviewed server-side functions.
+- Production Auth inventory currently contains **one Auth user and zero active platform role assignments**. A historical bootstrap audit event is not sufficient evidence to grant Owner. The intended Owner account must be explicitly confirmed, then enroll TOTP before using privileged controls.
+- The deployed `nextgen-ai-chat` Edge Function is version 7. Its live source/configuration has not been verified as matching the current GitHub branch. Provider secrets and live OpenAI/Gemini fallback behavior remain unverified.
+- Cloudflare Pages preview deployments have succeeded. A separate Cloudflare Workers service is configured with `npx wrangler preview` but this repository has no Worker entry point or Wrangler configuration; that Worker build fails independently of Pages.
+- Current browser E2E run is pending. Earlier E2E attempts on superseded commits were cancelled; do not report the latest suite as passed until the current run completes.
+- Hosting response headers and production Auth redirect allowlist have not yet been verified. The repository is adding a conservative Cloudflare Pages `_headers` file; final deployed response headers still require a live check.
+- These checks are not a full penetration test or a live multi-role adversarial test.
 
 # NEXTGEN Security Hardening
 
