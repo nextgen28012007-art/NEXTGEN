@@ -34,7 +34,7 @@ function makePlanCard(plan){
   form.append(methodLabel,select,trxLabel,trx,hint,btn,formStatus);
   form.addEventListener("submit",async e=>{e.preventDefault();if(!form.reportValidity())return;btn.disabled=true;btn.textContent="Submitting…";formStatus.textContent="";
    try{
-    const{error}=await window.__NEXTGEN_SB.from("payment_requests").insert({user_id:window.__NEXTGEN_USER.id,plan_code:plan.plan_code,amount:plan.price_amount,currency:plan.currency,provider:select.value,customer_reference:trx.value.trim()});
+    const{error}=await window.__NEXTGEN_SB.from("payment_requests").insert({plan_code:plan.plan_code,amount:plan.price_amount,currency:plan.currency,provider:select.value,customer_reference:trx.value.trim()});
     if(error)throw error;
     trx.value="";
     btn.disabled=false;btn.textContent="Submit another transaction ID";
