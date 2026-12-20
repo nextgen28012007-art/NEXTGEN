@@ -12,6 +12,7 @@ The following new migration files correspond to the exact versions recorded in t
 - `20261220134309_grant_safe_payment_request_submission.sql`
 - `20261220134441_manual_payment_review_and_subscription_lifecycle.sql`
 - `20261220134459_derive_community_author_label_from_profile.sql`
+- `20261220141010_add_payment_review_foreign_key_indexes.sql`
 
 These are already applied to the production project. Do not manually re-run them against production.
 
