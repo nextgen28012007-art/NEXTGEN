@@ -29,7 +29,7 @@ PR #5: https://github.com/nextgen28012007-art/NEXTGEN/pull/5
 - Improves payment form, payment history, cancellation and network error handling.
 - Browser tests now exercise real Supabase payment submission/cancellation rather than mocking the payment REST API.
 - Added mobile-width dashboard checks and navigation/status assertions.
-- Recent Edge Function type checks passed; latest browser E2E run #273 is still in progress at https://github.com/nextgen28012007-art/NEXTGEN/actions/runs/50636087705; Chromium installation and credential preflight passed, browser tests have not completed.
+- Latest Edge Function Deno type check passed on the current branch. Browser E2E run #274 reached the authenticated sign-in test but failed because Supabase Auth rejected the configured CI credentials (HTTP 400, invalid credentials). The workflow now clears the password field before failure snapshots and excludes error-context files from uploaded artifacts. A new E2E run is queued after these security fixes; no E2E pass is claimed.
 
 ## Route audit
 27 HTML pages were scanned for relative local asset/page targets; no missing internal `href` or `src` paths were found.
@@ -37,8 +37,8 @@ PR #5: https://github.com/nextgen28012007-art/NEXTGEN/pull/5
 ## Release blockers
 1. Confirm the correct existing Auth user for the Owner role; no Owner assignment currently exists.
 2. Enroll Owner authenticator MFA and test Owner-only functions.
-3. Configure valid dedicated GitHub Actions E2E account secrets. Prior test attempts returned Supabase `Invalid login credentials`.
-4. Enable Supabase leaked-password protection.
+3. Create/use a dedicated, valid Supabase E2E test account and update GitHub Actions secrets `NEXTGEN_E2E_EMAIL` and `NEXTGEN_E2E_PASSWORD`; the last authenticated run was rejected by Supabase Auth. Never paste these secrets into chat or logs.
+4. Check Supabase plan and enable leaked-password protection under Authentication → Sign In / Providers → Email if the project is on Pro or above; Supabase documents this feature as Pro+ only. On Free, strengthen minimum password length/requirements instead.
 5. Configure and live-test OpenAI primary and Gemini fallback secrets in Supabase Edge Function settings.
 6. Create additional test accounts to verify Super Admin, Admin, business-scoped Moderator and ordinary-user isolation.
 7. Confirm production Cloudflare Pages domain/deployment and security headers; Worker and Pages deployments are separate.
