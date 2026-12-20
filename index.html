@@ -22,14 +22,13 @@
         <a class="nav-link" href="design/"><span class="nav-icon">◈</span>Design</a>
         <a class="nav-link" href="developer/"><span class="nav-icon">⌘</span>Developer</a>
         <a class="nav-link" href="community/"><span class="nav-icon">◎</span>Community</a>
-        <a class="nav-link" href="admin/"><span class="nav-icon">⚙</span>Admin Panel</a>
         <a class="nav-link" href="payments/"><span class="nav-icon">৳</span>Subscription Management</a>
         <a class="nav-link" href="account/"><span class="nav-icon">◉</span>Account &amp; Dashboard</a>
-        <a class="nav-link" href="account/">Help &amp; Support</a>
+        <a class="nav-link" href="account/help.html"><span class="nav-icon">?</span>Help &amp; Support</a>
       </nav>
       <div class="sidebar-bottom">
-        <div class="profile-mini"><div class="avatar">S</div><div><strong>Md Sourov</strong><small>Member account</small></div></div>
-        <a class="profile-link" href="#profile">My Profile <span>→</span></a>
+        <div class="profile-mini"><div class="avatar" aria-hidden="true">N</div><div><strong>Your account</strong><small>Personal workspace</small></div></div>
+        <a class="profile-link" href="account/profile.html">My Profile <span>→</span></a>
         <div class="upgrade-card"><span class="upgrade-icon">ϟ</span><strong>NEXTGEN Pro</strong><p>Unlock more features</p><button class="btn btn-primary btn-small" data-action="upgrade">Explore Plans</button></div>
       </div>
     </aside>
@@ -37,9 +36,9 @@
     <main class="main-content" id="dashboard">
       <header class="topbar">
         <button class="icon-button mobile-menu" id="menuToggle" aria-label="Toggle menu">☰</button>
-        <label class="search-box"><span>⌕</span><input id="globalSearch" type="search" placeholder="Search anything in NEXTGEN…"><kbd>Ctrl K</kbd></label>
+        <label class="search-box"><span>⌕</span><input id="globalSearch" type="search" placeholder="Find a workspace…"><kbd>Ctrl K</kbd></label>
         <div class="top-actions">
-          <button class="icon-button notification-button" id="notificationButton" aria-label="Notifications">♧<i></i></button>
+          <button class="icon-button notification-button" id="notificationButton" aria-label="Open notifications">♧<i></i></button>
           <button class="language-button" id="languageButton"><span>◎</span><b>EN</b><span>⌄</span></button>
           <button class="icon-button" id="themeButton" aria-label="Toggle appearance">☼</button>
         </div>
@@ -70,19 +69,13 @@
         <a class="module-card module-developer" href="developer/"><span class="module-icon">⌘</span><strong>NEXTGEN<br>Developer</strong></a>
         <a class="module-card module-community" href="community/"><span class="module-icon">◎</span><strong>NEXTGEN<br>Community</strong></a>
         <a class="module-card module-fun" href="account/"><span class="module-icon">◉</span><strong>Account &amp;<br>Dashboard</strong></a>
-        <a class="module-card module-tools" href="admin/"><span class="module-icon">⚙</span><strong>Admin<br>Panel</strong></a>
         <a class="module-card module-business" href="payments/"><span class="module-icon">৳</span><strong>Subscription<br>Management</strong></a>
       </section>
 
       <section class="dashboard-grid">
         <article class="panel overview-panel">
-          <div class="panel-heading"><h3><span class="heading-icon">▥</span>Platform Overview <small>(illustrative UI)</small></h3><span class="select-label">Last 30 Days⌄</span></div>
-          <div class="stats-row">
-            <div class="stat"><span class="stat-symbol">♟</span><div><strong>Preview</strong><small>Sample status</small></div></div>
-            <div class="stat"><span class="stat-symbol yellow">ϟ</span><div><strong>—</strong><small>Not connected</small></div></div>
-            <div class="stat"><span class="stat-symbol blue">➤</span><div><strong>—</strong><small>Backend pending</small></div></div>
-          </div>
-          <div class="chart-wrap"><div class="chart-grid"></div><svg viewBox="0 0 560 125" role="img" aria-label="Illustrative upward activity trend"><defs><linearGradient id="chartFill" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="#13b8a6" stop-opacity=".34"/><stop offset="1" stop-color="#13b8a6" stop-opacity="0"/></linearGradient></defs><path d="M0 108 L45 78 L88 84 L145 54 L202 75 L260 42 L315 66 L370 35 L425 25 L480 8 L560 2 L560 125 L0 125Z" fill="url(#chartFill)"/><path d="M0 108 L45 78 L88 84 L145 54 L202 75 L260 42 L315 66 L370 35 L425 25 L480 8 L560 2" fill="none" stroke="#13d8ce" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/><g fill="#13d8ce"><circle cx="45" cy="78" r="5"/><circle cx="88" cy="84" r="5"/><circle cx="145" cy="54" r="5"/><circle cx="202" cy="75" r="5"/><circle cx="260" cy="42" r="5"/><circle cx="315" cy="66" r="5"/><circle cx="370" cy="35" r="5"/><circle cx="425" cy="25" r="5"/><circle cx="480" cy="8" r="5"/></g></svg><span class="growth-pill">↑ +12.5%</span></div>
+          <div class="panel-heading"><h3><span class="heading-icon">▥</span>Workspace Status</h3></div>
+          <div class="workspace-status-copy"><strong>Your workspace, in one place.</strong><p>Account services and activity summaries will appear here as they become available.</p><a href="account/">Open account settings →</a></div>
         </article>
 
         <article class="panel quick-panel">
@@ -96,10 +89,10 @@
         </article>
 
         <article class="panel updates-panel">
-          <div class="panel-heading"><h3><span class="heading-icon">⚑</span>Latest Updates</h3><a href="#updates">View All →</a></div>
-          <div class="update-item"><span class="update-icon">✦</span><div><strong><b class="new-tag">NEW</b> NEXTGEN AI Preview</strong><p>Explore the new AI workspace.</p></div><time>Today</time></div>
+          <div class="panel-heading"><h3><span class="heading-icon">⚑</span>Platform Updates</h3></div>
+          <div class="update-item"><span class="update-icon">✦</span><div><strong><b class="new-tag">NEW</b> NEXTGEN AI Preview</strong><p>Explore the new AI workspace.</p></div><time>Preview</time></div>
           <div class="update-item"><span class="update-icon crown">♛</span><div><strong><b class="new-tag">INFO</b> Feature roadmap</strong><p>More platform features are planned.</p></div><time>Today</time></div>
-          <div class="update-item"><span class="update-icon info">i</span><div><strong>Project status</strong><p>Frontend foundation in progress.</p></div><time>Now</time></div>
+          <div class="update-item"><span class="update-icon info">i</span><div><strong>Project status</strong><p>Frontend foundation in progress.</p></div><time>Status</time></div>
         </article>
 
         <article class="panel assistant-panel">

@@ -11,7 +11,7 @@
 
   const actionMessages = {
     tools: "Open the NEXTGEN Tools workspace.",
-    resources: "The learning and resource library is part of the NEXTGEN roadmap.",
+    resources: "Explore the NEXTGEN Education workspace.",
     account: "Account preview is available from the dashboard module links.",
     vision: "AI Vision will be available after an AI provider is securely configured.",
     research: "Research tools are planned for the NEXTGEN AI workspace.",
@@ -26,12 +26,14 @@
       const action = button.dataset.action;
       if (action === "chat") {
         window.location.href = "ai/chat.html";
-      } else if (action === "tools") { window.location.href = "tools/"; } else if (action === "account") { window.location.href = "account/"; } else { notify(actionMessages[action] || "This feature is a frontend preview."); }
+      } else if (action === "tools") { window.location.href = "tools/"; } else if (action === "account") { window.location.href = "account/"; } else if (action === "resources") { window.location.href = "education/"; } else { notify(actionMessages[action] || "This feature is a frontend preview."); }
     });
   });
 
   document.getElementById("menuToggle").addEventListener("click", () => {
-    document.getElementById("sidebar").classList.toggle("open");
+    const sidebar = document.getElementById("sidebar");
+    const isOpen = sidebar.classList.toggle("open");
+    document.getElementById("menuToggle").setAttribute("aria-expanded", String(isOpen));
   });
 
   document.querySelectorAll(".nav-link").forEach((link) => {
@@ -43,7 +45,7 @@
     });
   });
 
-  document.getElementById("notificationButton").addEventListener("click", () => notify("You're all caught up — no new notifications."));
+  document.getElementById("notificationButton").addEventListener("click", () => { window.location.href = "account/notifications.html"; });
   document.getElementById("themeButton").addEventListener("click", () => document.body.classList.toggle("light-mode"));
   document.getElementById("languageButton").addEventListener("click", () => notify("বাংলা ভাষার ইন্টারফেস পরবর্তী ধাপে যুক্ত করা হবে।"));
 
