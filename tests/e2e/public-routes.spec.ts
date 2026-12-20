@@ -30,7 +30,25 @@ test("public dashboard remains usable at common mobile width", async ({ page }) 
   await expect(page.locator("#menuToggle")).toBeVisible();
   const dimensions = await page.evaluate(() => ({
     viewport: document.documentElement.clientWidth,
-    content: document.documentElement.scrollWidth
+    content: document.documentElement.scrollWidth,
+    overflowing: [...document.querySelectorAll("body *")]
+      .filter((element) => {
+        const rect = element.getBoundingClientRect();
+        const style = getComputedStyle(element);
+        return style.display !== "none" && style.visibility !== "hidden" &&
+          rect.width > 0 && rect.right > document.documentElement.clientWidth + 1;
+      })
+      .slice(0, 12)
+      .map((element) => ({
+        tag: element.tagName.toLowerCase(),
+        id: element.id,
+        className: typeof element.className === "string" ? element.className : "",
+        right: Math.round(element.getBoundingClientRect().right),
+        width: Math.round(element.getBoundingClientRect().width)
+      }))
   }));
-  expect(dimensions.content).toBeLessThanOrEqual(dimensions.viewport + 1);
+  expect(
+    dimensions.content,
+    `Horizontal overflow: ${JSON.stringify(dimensions.overflowing)}`
+  ).toBeLessThanOrEqual(dimensions.viewport + 1);
 });
