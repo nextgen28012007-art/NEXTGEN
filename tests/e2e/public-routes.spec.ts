@@ -13,3 +13,24 @@ for (const [route, expected] of routes) {
     await expect(page.locator("body")).toContainText(expected);
   });
 }
+
+test("public dashboard has honest status and keeps Owner controls separate", async ({ page }) => {
+  await page.goto("/");
+  await expect(page.getByRole("heading", { name: "Workspace Status" })).toBeVisible();
+  await expect(page.getByRole("link", { name: "My Profile" })).toHaveAttribute("href", "account/profile.html");
+  await expect(page.getByRole("link", { name: /Admin Panel/ })).toHaveCount(0);
+  await expect(page.locator("body")).not.toContainText("Md Sourov");
+  await expect(page.locator("body")).not.toContainText("Platform Overview (illustrative UI)");
+});
+
+test("public dashboard remains usable at common mobile width", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/");
+  await expect(page.getByRole("heading", { name: "Workspace Status" })).toBeVisible();
+  await expect(page.locator("#menuToggle")).toBeVisible();
+  const dimensions = await page.evaluate(() => ({
+    viewport: document.documentElement.clientWidth,
+    content: document.documentElement.scrollWidth
+  }));
+  expect(dimensions.content).toBeLessThanOrEqual(dimensions.viewport + 1);
+});
