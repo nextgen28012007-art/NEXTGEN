@@ -36,7 +36,7 @@ The User Panel and Admin Panel are separate experiences and separate route group
 
 ## Verified identity and authorization foundation
 - `public.user_profiles` plus private roles, permissions, role assignments, permission grants, business workspaces/memberships and audit logs.
-- RLS enabled on all seven private tables and on `public.user_profiles`; direct browser access to the private schema is denied.
+- RLS enabled on all eight private tables and all 27 public tables; direct browser access to the private schema is denied.
 - Signup trigger creates a profile for each new Auth user.
 - The current Supabase project has one Auth user and one profile, but no active platform role assignments. An earlier Owner bootstrap audit event targets a different account and must not be reused. Owner-only operations remain blocked until the intended Owner account is confirmed and securely bootstrapped.
 - `assign_platform_role` enforces Owner/Super Admin delegation limits; Owner cannot be assigned or revoked through the ordinary role RPC.
@@ -79,7 +79,7 @@ The User Panel and Admin Panel are separate experiences and separate route group
 
 ## Current release status — 2026-12-20
 
-- Supabase project is active on PostgreSQL 17. Current inventory: 27 public tables and eight private tables, all with RLS enabled; one Auth user/profile; **zero active platform role assignments**; 34 recorded migrations.
+- Supabase project is active on PostgreSQL 17. Current inventory: 27 public tables and eight private tables, all with RLS enabled; one Auth user/profile; **zero active platform role assignments**; 35 recorded migrations.
 - The earlier `platform.owner_bootstrapped` audit event targets a different Auth user than the only account currently present. Do not grant Owner access to an account based on the stale event.
 - Draft PR #5 contains the dashboard polish, payment UI and User Panel billing-history code. Its database migrations are applied in production, but the code PR remains unmerged. PR #4's dashboard changes were integrated into PR #5. A previous Cloudflare Worker deployment failed; verify the actual Pages deployment before calling the new code live.
 - Browser E2E must pass against a valid dedicated CI test account. Previous authenticated tests failed with Supabase `Invalid login credentials`; never hide those failures or replace them with UI-only mocks.
