@@ -32,7 +32,7 @@ function makePlanCard(plan){
   const btn=node("button","","Submit transaction ID");btn.type="submit";
   form.append(methodLabel,select,trxLabel,trx,hint,btn);
   form.addEventListener("submit",async e=>{e.preventDefault();btn.disabled=true;btn.textContent="Submitting…";try{
-   const{error}=await window.__NEXTGEN_SB.from("payment_requests").insert({user_id:window.__NEXTGEN_USER.id,plan_code:plan.plan_code,amount:plan.price_amount,currency:plan.currency,provider:select.value,status:"pending",customer_reference:trx.value.trim()});
+   const{error}=await window.__NEXTGEN_SB.from("payment_requests").insert({user_id:window.__NEXTGEN_USER.id,plan_code:plan.plan_code,amount:plan.price_amount,currency:plan.currency,provider:select.value,customer_reference:trx.value.trim()});
    if(error)throw error;form.reset();btn.textContent="Saved · Pending Verification";await loadHistory();
   }catch(err){btn.disabled=false;btn.textContent="Submit transaction ID";const duplicate=err?.code==="23505"||/payment_requests_provider_trxid_unique/i.test(err?.message||"");alert(duplicate?"This Transaction ID has already been submitted for this payment provider. Please check the ID and receipt.":(err.message||"Could not submit payment request."))}});
   card.append(form);
@@ -43,7 +43,7 @@ async function loadHistory(){
  const{data,error}=await window.__NEXTGEN_SB.from("payment_requests").select("id,plan_code,amount,currency,provider,status,created_at").eq("user_id",window.__NEXTGEN_USER.id).order("created_at",{ascending:false}).limit(30);
  if(error)throw error;const wrap=$("paymentHistory");wrap.replaceChildren();
  if(!data?.length){wrap.append(node("article","feature","No payment requests yet."));return}
- for(const r of data){const a=node("article","feature history-card"),code=r.plan_code.replaceAll("_"," ").toUpperCase(),title=node("strong","",code+" · "+r.provider.toUpperCase()),status=node("small","", "Status: "+r.status.replaceAll("_"," ").toUpperCase()),amount=node("div","metric",money(r.amount,r.currency)),meta=node("small","",new Date(r.created_at).toLocaleString()+" · Ref "+r.id.slice(0,8));a.append(title,status,amount,meta);wrap.append(a)}
+ for(const r of data){const a=node("article","feature history-card"),code=r.plan_code.replaceAll("_"," ").toUpperCase(),title=node("strong","",code+" · "+r.provider.toUpperCase()),status=node("small","", "Status: "+(r.status==="created"?"PENDING VERIFICATION":r.status.replaceAll("_"," ").toUpperCase())),amount=node("div","metric",money(r.amount,r.currency)),meta=node("small","",new Date(r.created_at).toLocaleString()+" · Ref "+r.id.slice(0,8));a.append(title,status,amount,meta);wrap.append(a)}
 }
 async function start(){
  if(!cfg.url||!cfg.publishableKey)throw new Error("Supabase public configuration is missing.");
