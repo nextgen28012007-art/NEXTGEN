@@ -8,7 +8,7 @@ Updated 20 December 2026. This document supersedes the historical snapshots prev
 - 27 public tables and 8 private tables have RLS enabled.
 - Auth currently has one user/profile and zero active platform roles. The historical Owner bootstrap audit event refers to a different Auth user. Owner access is intentionally blocked until the intended account is confirmed and securely bootstrapped.
 - Security Advisor has one current warning: leaked-password protection is disabled. The overlapping permissive RLS warnings were removed by policy consolidation.
-- `nextgen-ai-chat` Edge Function is ACTIVE at version 7 with JWT verification.
+- `nextgen-ai-chat` Edge Function is ACTIVE at version 8 with JWT verification. Deployed source SHA: `63c1ebe57a042de9d8f45c1448abe767b89169ecbbdaa611896d2d38290d6e2a`.
 - No Storage buckets are configured.
 
 ## Verified database workflows
@@ -29,7 +29,7 @@ PR #5: https://github.com/nextgen28012007-art/NEXTGEN/pull/5
 - Improves payment form, payment history, cancellation and network error handling.
 - Browser tests now exercise real Supabase payment submission/cancellation rather than mocking the payment REST API.
 - Added mobile-width dashboard checks and navigation/status assertions.
-- Recent Edge Function type checks passed; latest browser E2E run is pending at https://github.com/nextgen28012007-art/NEXTGEN/actions/runs/50633247049.
+- Recent Edge Function type checks passed; latest browser E2E run #273 is still in progress at https://github.com/nextgen28012007-art/NEXTGEN/actions/runs/50636087705; Chromium installation and credential preflight passed, browser tests have not completed.
 
 ## Route audit
 27 HTML pages were scanned for relative local asset/page targets; no missing internal `href` or `src` paths were found.
