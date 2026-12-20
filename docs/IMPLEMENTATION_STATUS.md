@@ -1,3 +1,11 @@
+## OTP UI and authenticated browser verification — 2026-12-20 (Run #85)
+
+- Updated the signup OTP verification success path so a verified user continues through the existing post-login/MFA gate rather than being sent back to the sign-in form.
+- Added browser coverage for the OTP verification panel and its six-digit numeric code input, one-time-code autocomplete, pattern and resend control.
+- GitHub Actions Run #85 completed successfully: **17 passed, 0 failed, 0 skipped**. The run included authenticated account sign-in, User Panel pages, Owner dashboard and Role Management authorization gates, AI conversation cloud persistence, Payment page, and signed-in Community/Education/Design/Business/Developer smoke checks.
+- This browser suite validates the existing-account sign-in and OTP UI markup. It does **not** submit a real signup, deliver a real Gmail OTP, or verify a real email code end-to-end. Those still require a manual test using a fresh email address and the configured Supabase Auth email settings.
+- Run: https://github.com/nextgen28012007-art/NEXTGEN/actions/runs/50570379267
+
 ## Current verified status — 2026-12-20 (supersedes older status notes below)
 
 - Browser E2E is now green: PR #2 fixed the sign-in navigation wait, was merged to `main` as `31652211a12bf20dfaa9abf74a936d8653eacd54`, and post-merge GitHub Actions Run #77 passed **16/16** tests. The PR validation Run #76 also passed 16/16.
