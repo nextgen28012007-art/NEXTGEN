@@ -96,7 +96,7 @@ test.describe("Authenticated account and AI chat", () => {
       }
       if (request.method() === "PATCH") {
         const url = new URL(request.url());
-        const id = (url.searchParams.get("id") || "").replace(/^eq\\./, "");
+        const id = (url.searchParams.get("id") || "").replace(/^eq\./, "");
         const row = mockRequests.find(item => item.id === id);
         if (row) Object.assign(row, request.postDataJSON());
         return route.fulfill({ status: 200, headers: corsHeaders, body: JSON.stringify(row ? [{ id: row.id }] : []) });
