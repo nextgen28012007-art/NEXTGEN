@@ -4,7 +4,7 @@ Updated 20 December 2026. This document supersedes the historical snapshots prev
 
 ## Live infrastructure
 - Supabase project `pmxplsuezcyxcvypvkmt` is ACTIVE_HEALTHY on PostgreSQL 17.
-- 34 migrations are recorded in Supabase.
+- 35 migrations are recorded in Supabase.
 - 27 public tables and 8 private tables have RLS enabled.
 - Auth currently has one user/profile and zero active platform roles. The historical Owner bootstrap audit event refers to a different Auth user. Owner access is intentionally blocked until the intended account is confirmed and securely bootstrapped.
 - Security Advisor has one current warning: leaked-password protection is disabled. The overlapping permissive RLS warnings were removed by policy consolidation.
