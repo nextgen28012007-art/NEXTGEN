@@ -22,7 +22,7 @@ The following are recorded in Supabase migration history and have been applied:
 - Narrow INSERT grants for payment requests. The client no longer supplies `user_id`; the database derives it from `auth.uid()`.
 - Owner/MFA-gated payment review and subscription lifecycle, including paid activation and same-plan renewal time preservation.
 - Community author-label trigger derives the displayed author from the authenticated user's profile.
-- Payment status and account-request review triggers now create in-app notifications when the user's in-app preference is enabled (default true). A temporary payment-status test verified notification creation and cleaned up its test rows.
+- Payment status and account-request review triggers now create in-app notifications when the user's in-app preference is enabled (default true). Temporary tests verified both triggers and cleaned up all test rows. `user_notifications` is in the `supabase_realtime` publication, and the User Panel now subscribes to user-filtered INSERT events; browser verification is pending.
 
 Rollback-only tests also verified:
 - Authenticated users can submit and cancel their own payment requests.
@@ -69,7 +69,7 @@ PR #5: https://github.com/nextgen28012007-art/NEXTGEN/pull/5
 - Payment is manual TrxID submission. There is no official bKash/Nagad/Rocket merchant API or automatic provider verification. Owner must verify the provider transaction before approval.
 - AI currently supports text chat only. Real OpenAI/Gemini secrets and provider fallback have not been verified; file attachments and image analysis are not connected.
 - Education currently includes sample course/quiz content; live classes, teacher uploads and certificates are not implemented.
-- In-app notification producers now cover payment and account-request status changes. Email/push delivery and scheduled expiry notices are not complete.
+- In-app notification producers cover payment and account-request status changes, and live inbox subscription code is in place. Email/push delivery and scheduled expiry notices are not complete; realtime browser verification remains pending.
 - Help Centre FAQ articles and search are implemented; support ticket submission/tracking is not complete.
 - Account deactivation/deletion requests can be submitted and reviewed, but automated deactivation/deletion processing is not implemented.
 - Some advanced Tools and module features remain previews or planned work; do not advertise them as complete until each workflow has a backend and tests.

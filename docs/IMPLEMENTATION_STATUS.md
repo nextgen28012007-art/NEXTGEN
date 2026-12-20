@@ -4,7 +4,7 @@ Updated 20 December 2026. This document supersedes the historical snapshots prev
 
 ## Live infrastructure
 - Supabase project `pmxplsuezcyxcvypvkmt` is ACTIVE_HEALTHY on PostgreSQL 17.
-- 36 migrations are recorded in Supabase.
+- 37 migrations are recorded in Supabase.
 - 27 public tables and 8 private tables have RLS enabled.
 - Auth currently has one user/profile and zero active platform roles. The historical Owner bootstrap audit event refers to a different Auth user. Owner access is intentionally blocked until the intended account is confirmed and securely bootstrapped.
 - Security Advisor has one WARN: leaked-password protection is disabled. Eight INFO notices concern private-schema tables that intentionally have RLS enabled without direct client policies; the private schema is not exposed.
@@ -18,7 +18,7 @@ Updated 20 December 2026. This document supersedes the historical snapshots prev
 - Users may cancel only their own unreviewed payment request; they cannot set a payment to paid.
 - Owner/MFA RPC verifies payment requests and activates subscriptions; same-plan renewals preserve remaining time.
 - Community author labels are derived from the user's own profile.
-- Payment status changes now generate private in-app notices for the affected account; account-request review status changes also generate in-app notices. The payment notification trigger was verified with a temporary failed-payment test and the test rows were removed.
+- Payment status changes and account-request review status changes generate private in-app notices. Both triggers were verified with temporary tests and all test rows were removed. The `user_notifications` table is enabled in the `supabase_realtime` publication, and the User Panel subscribes to per-user INSERT events for live inbox updates.
 - Rollback-only tests verified the above workflows and removed all temporary data afterward.
 
 ## Current release branch
@@ -49,7 +49,7 @@ PR #5: https://github.com/nextgen28012007-art/NEXTGEN/pull/5
 - No official merchant API or automatic bKash/Nagad/Rocket transaction verification.
 - AI image analysis and file attachments are not implemented; live AI provider secrets are unverified.
 - Education live classes, teacher uploads and certificates are not implemented.
-- In-app notifications are now generated for payment status and account-request review changes. Email/push delivery and scheduled subscription-expiry notices remain incomplete.
+- In-app notifications are now generated for payment status and account-request review changes. Email/push delivery and scheduled subscription-expiry notices remain incomplete. The Realtime client subscription is awaiting browser E2E confirmation.
 - Help Centre FAQ articles and search/filter are implemented; support ticket submission and tracking remain incomplete.
 - Automated account deletion/deactivation processing remains incomplete.
 - Some advanced Tools/module items remain previews and must not be represented as completed.
