@@ -18,7 +18,7 @@
     tasks: "Tasks and productivity tools are planned for a future update.",
     notes: "Your notes workspace will be added in a later phase.",
     files: "Cloud file storage is not connected in this frontend preview.",
-    upgrade: "Payment and plan screens are frontend previews only until backend integration."
+    upgrade: "Open subscription plans."
   };
 
   document.querySelectorAll("[data-action]").forEach((button) => {
@@ -26,7 +26,7 @@
       const action = button.dataset.action;
       if (action === "chat") {
         window.location.href = "ai/chat.html";
-      } else if (action === "tools") { window.location.href = "tools/"; } else if (action === "account") { window.location.href = "account/"; } else if (action === "resources") { window.location.href = "education/"; } else { notify(actionMessages[action] || "This feature is a frontend preview."); }
+      } else if (action === "tools") { window.location.href = "tools/"; } else if (action === "account") { window.location.href = "account/"; } else if (action === "resources") { window.location.href = "education/"; } else if (action === "upgrade") { window.location.href = "payments/"; } else { notify(actionMessages[action] || "This feature is not available yet."); }
     });
   });
 
@@ -47,7 +47,6 @@
 
   document.getElementById("notificationButton").addEventListener("click", () => { window.location.href = "account/notifications.html"; });
   document.getElementById("themeButton").addEventListener("click", () => document.body.classList.toggle("light-mode"));
-  document.getElementById("languageButton").addEventListener("click", () => notify("বাংলা ভাষার ইন্টারফেস পরবর্তী ধাপে যুক্ত করা হবে।"));
 
   const search = document.getElementById("globalSearch");
   search.addEventListener("input", () => {
