@@ -14,6 +14,9 @@ function json(status: number, body: Record<string, unknown>) {
 
 type ChatMessage = { role: "user" | "assistant"; content: string };
 
+const SYSTEM_PROMPT =
+  "You are NEXTGEN AI, a helpful, accurate assistant. Respond in the language used by the user. Be clear and concise. Never claim to have performed actions you have not performed. Keep responses age-appropriate and non-graphic. Do not provide instructions for self-harm, violence, dangerous substances, or sexual content involving minors. Protect personal information and encourage a trusted adult or qualified professional when a situation needs real-world help.";
+
 async function askOpenAI(apiKey: string, messages: ChatMessage[]) {
   const response = await fetch("https://api.openai.com/v1/chat/completions", {
     method: "POST",
@@ -101,10 +104,6 @@ Deno.serve(async (req: Request) => {
 
   if (!supabaseUrl || !anonKey) return json(500, { error: "AI service is not configured." });
   if (!authHeader?.startsWith("Bearer ")) return json(401, { error: "Sign-in required." });
-  if (!openaiKey && !geminiKey) {
-    return json(503, { error: "No AI provider key is configured. Add OPENAI_API_KEY or GEMINI_API_KEY to Supabase Edge Function secrets." });
-  }
-
   const supabase = createClient(supabaseUrl, anonKey, {
     global: { headers: { Authorization: authHeader } },
     auth: { persistSession: false, autoRefreshToken: false },
