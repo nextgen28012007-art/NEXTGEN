@@ -130,7 +130,7 @@ begin
     raise exception 'Payment request not found' using errcode = 'P0002';
   end if;
 
-  if v_request.status not in ('pending','under_review') then
+  if v_request.status not in ('created','pending','under_review') then
     raise exception 'This payment request has already been reviewed' using errcode = '55000';
   end if;
 
@@ -159,6 +159,8 @@ begin
     if v_ends_at is null then
       raise exception 'The selected plan does not have a supported paid billing interval' using errcode = '22023';
     end if;
+
+    perform 1 from auth.users where id = v_request.user_id for update;
 
     update public.user_subscriptions
        set status = 'expired', updated_at = v_now
