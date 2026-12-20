@@ -38,6 +38,22 @@ jobs:
           done
           cat /tmp/nextgen-http.log
           exit 1
+      - name: Validate authenticated E2E credentials are configured
+        env:
+          E2E_EMAIL: ${{ secrets.NEXTGEN_E2E_EMAIL }}
+          E2E_PASSWORD: ${{ secrets.NEXTGEN_E2E_PASSWORD }}
+        run: |
+          if [ -z "$E2E_EMAIL" ] || [ -z "$E2E_PASSWORD" ]; then
+            echo "::error::Authenticated browser tests require NEXTGEN_E2E_EMAIL and NEXTGEN_E2E_PASSWORD GitHub Actions secrets."
+            exit 1
+          fi
+          case "$E2E_EMAIL" in
+            *@*.*) ;;
+            *) echo "::error::NEXTGEN_E2E_EMAIL is not a valid email address."; exit 1 ;;
+          esac
+          if [ "${#E2E_PASSWORD}" -lt 8 ]; then
+            echo "::error::NEXTGEN_E2E_PASSWORD is too short."; exit 1
+          fi
       - name: Run browser E2E tests
         run: npm run test:e2e
       - name: Upload Playwright report
