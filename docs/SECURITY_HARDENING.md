@@ -1,3 +1,16 @@
+## Latest verification addendum — 2026-12-20
+
+- Public schema: **26/26** tables have RLS enabled; no public table was found without a policy.
+- Function boundary: **0** SECURITY DEFINER functions remain in `public`; the current catalog contains **16** private SECURITY DEFINER implementations, and **0** are executable by `anon`. Their definitions use an empty search path and apply identity/role/workspace checks appropriate to each operation.
+- Auth/roles: one Auth user and one active Owner assignment exist. No active Super Admin, Admin or platform Moderator assignment, explicit permission grant or business membership was present at audit time. There are currently **0 verified TOTP factors**, so the Owner must enroll an authenticator before privileged controls can be used.
+- Security Advisor: leaked-password protection remains disabled (WARN); seven private-schema RLS-enabled/no-policy notices remain informational and intentional because direct browser table access is not granted.
+- Performance Advisor: nine multiple-permissive-policy findings and 30 unused-index INFO findings remain. The policies were not collapsed without reviewing their distinct read/write predicates; unused indexes were not dropped because several support foreign-key maintenance and future workload.
+- Storage: no Storage buckets exist and no active frontend Storage upload flow was found. No empty bucket was created.
+- Community moderation: the authorization function requires verified MFA and either Owner or Admin/Super Admin plus explicit `community.moderate`; a business Moderator does not gain platform-wide moderation.
+- Business isolation: workspace reads are constrained to the caller's own active membership; writes require verified MFA and membership in that exact workspace. Team membership grant/revoke is restricted to the workspace owner.
+- Browser validation: GitHub Actions Run #77 on the merged main commit passed **16/16** E2E tests, including the server-side Community Moderation denial path. This is not a full penetration test or a live multi-role adversarial test.
+- Unresolved account/hosting controls: the connected tools cannot toggle leaked-password protection, inspect Edge Function secret values, or read GitHub branch protection (403 permission denial). The repository rulesets endpoint returned no rulesets. Hosting is not configured, so response headers and production Auth redirects remain unverified.
+
 # NEXTGEN Security Hardening
 
 Updated: 2026-12-20  
