@@ -6,10 +6,11 @@ test.describe("Email OTP registration UI", () => {
   test("registration verification panel accepts a six-digit email code", async ({ page }) => {
     await page.goto("/account/auth.html");
     await page.waitForFunction(
-      () => ["ready", "error"].includes(document.documentElement.dataset.authBoot || ""),
+      () => document.documentElement.dataset.authBoot === "ready",
       null,
       { timeout: 15000 }
     );
+    await expect(page.locator("html")).toHaveAttribute("data-auth-boot", "ready");
     await expect(page.locator("#verify-otp-panel")).toBeAttached();
     const code = page.locator("#verify-otp-code");
     await expect(code).toHaveAttribute("inputmode", "numeric");
@@ -23,10 +24,11 @@ test.describe("Authenticated account and AI chat", () => {
   test("shared sign-in page includes an authenticator challenge form", async ({ page }) => {
     await page.goto("/account/auth.html");
     await page.waitForFunction(
-      () => ["ready", "error"].includes(document.documentElement.dataset.authBoot || ""),
+      () => document.documentElement.dataset.authBoot === "ready",
       null,
       { timeout: 15000 }
     );
+    await expect(page.locator("html")).toHaveAttribute("data-auth-boot", "ready");
     await expect(page.locator("#mfa-form")).toBeAttached();
     await expect(page.locator("#mfa-panel")).toBeHidden();
   });
