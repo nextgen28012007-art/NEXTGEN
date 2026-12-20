@@ -29,4 +29,4 @@ jobs:
         with:
           deno-version: v2.x
       - name: Type-check NEXTGEN AI Edge Function
-        run: deno check supabase/functions/nextgen-ai-chat/index.ts
+        run: deno check --config deno.json supabase/functions/nextgen-ai-chat/index.ts
