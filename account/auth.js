@@ -8,7 +8,7 @@
   const config = window.NEXTGEN_SUPABASE_CONFIG || {};
   const sdk = window.supabase;
   const message = $("auth-message");
-  const panels = ["register", "login", "forgot", "verify", "new-password", "mfa"];
+  const panels = ["register", "login", "forgot", "verify", "verify-otp", "new-password", "mfa"];
   let client = null;
   let pendingEmail = "";
   let pendingMfa = null;
@@ -46,7 +46,7 @@
       const element = $(panel + "-panel");
       if (element) element.hidden = panel !== name;
     });
-    const secondary = ["forgot", "verify", "new-password", "mfa"].includes(name);
+    const secondary = ["forgot", "verify", "verify-otp", "new-password", "mfa"].includes(name);
     $("auth-tabs").hidden = secondary;
     $("auth-footnote").hidden = secondary;
     $("register-tab").setAttribute("aria-selected", String(name === "register"));
@@ -56,6 +56,7 @@
       login: ["Welcome back", "Sign in to continue to your workspace."],
       forgot: ["Reset your password", "Request a secure password reset."],
       verify: ["Verify your email", "Check your inbox for a confirmation link."],
+      "verify-otp": ["Enter your email code", "Enter the 6-digit code sent to your email address."],
       "new-password": ["Choose a new password", "Set a new password for your NEXTGEN account."],
       mfa: ["Verify your identity", "Enter the current code from your authenticator app to continue."]
     };
@@ -255,8 +256,36 @@
         return;
       }
       $("verify-email-label").textContent = pendingEmail;
-      showPanel("verify");
-      showMessage("Registration received. Open the confirmation email to activate your account.", "success");
+      $("verify-otp-email").textContent = pendingEmail;
+      showPanel("verify-otp");
+      showMessage("A 6-digit verification code has been requested. Check your inbox and spam folder.", "success");
+    });
+
+    await runForm("verify-otp-form", "Verifying…", async () => {
+      if (!pendingEmail) throw new Error("Registration email is missing. Please register again.");
+      const token = $("verify-otp-code").value.trim();
+      if (!/^\d{6}$/.test(token)) throw new Error("Enter the 6-digit code from your email.");
+      const result = await withTimeout(requireClient().auth.verifyOtp({ email: pendingEmail, token, type: "signup" }), "Email code verification");
+      if (result.error) throw result.error;
+      if (!result.data?.user) throw new Error("Email verification could not be completed. Request a new code and try again.");
+      pendingEmail = "";
+      showPanel("login");
+      $("login-email").value = result.data.user.email || "";
+      $("login-password").value = "";
+      showMessage("Email verified successfully. Your NEXTGEN account is ready. Please sign in.", "success");
+      setStage("verify-otp:success");
+    });
+
+    $("resend-otp").addEventListener("click", async () => {
+      if (!pendingEmail) { showMessage("Registration email is missing. Please register again.", "error"); return; }
+      const button = $("resend-otp");
+      setBusy(button, true, "Sending…");
+      try {
+        const result = await withTimeout(requireClient().auth.resend({ type: "signup", email: pendingEmail }), "Verification code request");
+        if (result.error) throw result.error;
+        showMessage("If this account is awaiting verification, a new 6-digit code has been requested.", "success");
+      } catch (error) { showMessage(error?.message || "Could not request a new verification code.", "error"); }
+      finally { setBusy(button, false); }
     });
 
     $("resend-verification").addEventListener("click", async () => {
