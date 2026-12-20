@@ -76,13 +76,24 @@ test.describe("Authenticated account and AI chat", () => {
     await page.getByRole("button", { name: /Delete current cloud chat/ }).click();
     await expect(page.locator("#historyList")).not.toContainText(marker);
   });
-  test("payment plans and payment history load for the signed-in user", async ({ page }) => {
+  test("payment plans, TrxID submission and safe cancellation work for the signed-in user", async ({ page }) => {
     await signIn(page, "payments");
     await expect(page.locator("#connectionStatus")).toContainText("SUPABASE CONNECTED");
     await expect(page.locator("#plans")).toContainText("NEXTGEN Free");
     await expect(page.locator("#plans")).toContainText("NEXTGEN Pro");
     await expect(page.locator("#plans")).toContainText("NEXTGEN Business");
     await expect(page.locator(".notice")).toContainText("No payment gateway is connected");
+
+    const plan = page.locator("#plans .plan-card").filter({ hasText: "Pro · Monthly" }).first();
+    await plan.locator('select[name="provider"]').selectOption("bkash");
+    await plan.locator('input[name="trxid"]').fill(`E2E-${Date.now()}-CANCEL`);
+    await plan.getByRole("button", { name: /Submit transaction ID/ }).click();
+    await expect(plan.locator(".payment-hint").last()).toContainText("Request saved");
+    const history = page.locator("#paymentHistory .history-card").filter({ hasText: "PRO MONTHLY · BKASH" }).first();
+    await expect(history).toContainText("PENDING VERIFICATION");
+    page.once("dialog", dialog => dialog.accept());
+    await history.getByRole("button", { name: "Cancel request" }).click();
+    await expect(page.locator("#paymentHistory .history-card").filter({ hasText: "PRO MONTHLY · BKASH" }).first()).toContainText("CANCELLED");
   });
 
   test("User Panel profile, settings, notifications, security and data pages load", async ({ page }) => {
