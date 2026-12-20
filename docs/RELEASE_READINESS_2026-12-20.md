@@ -8,7 +8,7 @@ This is the current release record. It supersedes older status snapshots in this
 - Migration history: 35 recorded migrations.
 - Tables: 27 public + 8 private; RLS enabled on all 35.
 - Auth: one user/profile; zero active platform role assignments. The old `platform.owner_bootstrapped` audit event targets a different Auth user. No Owner access has been silently restored.
-- Security Advisor: one warning remains — leaked-password protection is disabled. The previously reported overlapping RLS/performance warnings no longer appear after policy consolidation.
+- Security Advisor: one WARN remains — leaked-password protection is disabled. Eight INFO notices refer to private-schema tables that intentionally have RLS enabled without direct client policies.
 - Edge Function `nextgen-ai-chat`: ACTIVE, version 8, JWT verification enabled; deployed source SHA `63c1ebe57a042de9d8f45c1448abe767b89169ecbbdaa611896d2d38290d6e2a`.
 - No Storage buckets exist; AI file upload/image analysis is not connected.
 
@@ -22,6 +22,7 @@ The following are recorded in Supabase migration history and have been applied:
 - Narrow INSERT grants for payment requests. The client no longer supplies `user_id`; the database derives it from `auth.uid()`.
 - Owner/MFA-gated payment review and subscription lifecycle, including paid activation and same-plan renewal time preservation.
 - Community author-label trigger derives the displayed author from the authenticated user's profile.
+- Payment status and account-request review triggers now create in-app notifications when the user's in-app preference is enabled (default true). A temporary payment-status test verified notification creation and cleaned up its test rows.
 
 Rollback-only tests also verified:
 - Authenticated users can submit and cancel their own payment requests.
@@ -41,15 +42,15 @@ PR #5: https://github.com/nextgen28012007-art/NEXTGEN/pull/5
 - Fixes payment submission identity and cancellation handling.
 - Uses real Supabase payment submission/cancellation in browser E2E rather than mocking the payment REST API.
 - Adds mobile-width dashboard checks and honest status/authorization assertions.
-- Edge Function TypeScript/Deno check has passed on recent branch commits.
-- Browser E2E run #274 reached the authenticated sign-in test but failed because Supabase Auth rejected the configured CI credentials (HTTP 400, invalid credentials). The workflow now clears the password field before failure snapshots and excludes error-context files from uploaded artifacts. A new E2E run is queued after these security fixes. No E2E pass is claimed.
+- Edge Function Deno type check run #33 passed for the current branch update.
+- Browser E2E run #277 is in progress and includes the Help Center FAQ search/filter test; no browser pass is claimed. The earlier authenticated sign-in test failed because Supabase Auth rejected the configured CI credentials (HTTP 400, invalid credentials). The workflow now clears the password field before failure snapshots and excludes error-context files from uploaded artifacts.
 
 ## UI and route audit
 
 - 27 HTML pages were scanned for relative local `href` and `src` targets; zero missing internal paths were found.
 - Root dashboard no longer shows fake activity metrics or a hard-coded personal name.
 - Owner/Admin navigation is kept separate from the general User Panel.
-- Unavailable FAQ and language controls are marked unavailable rather than pretending to work.
+- Help Center now contains searchable FAQ articles and topic filters, with Playwright coverage. Support ticket tracking is still unavailable.
 - Payment plan exploration routes to the real Subscription Management page.
 
 ## Remaining release blockers
@@ -68,8 +69,8 @@ PR #5: https://github.com/nextgen28012007-art/NEXTGEN/pull/5
 - Payment is manual TrxID submission. There is no official bKash/Nagad/Rocket merchant API or automatic provider verification. Owner must verify the provider transaction before approval.
 - AI currently supports text chat only. Real OpenAI/Gemini secrets and provider fallback have not been verified; file attachments and image analysis are not connected.
 - Education currently includes sample course/quiz content; live classes, teacher uploads and certificates are not implemented.
-- Notification preferences are saved, but email/in-app notification producers and delivery are not complete.
-- Help Centre FAQ articles/ticket tracking are not complete.
+- In-app notification producers now cover payment and account-request status changes. Email/push delivery and scheduled expiry notices are not complete.
+- Help Centre FAQ articles and search are implemented; support ticket submission/tracking is not complete.
 - Account deactivation/deletion requests can be submitted and reviewed, but automated deactivation/deletion processing is not implemented.
 - Some advanced Tools and module features remain previews or planned work; do not advertise them as complete until each workflow has a backend and tests.
 

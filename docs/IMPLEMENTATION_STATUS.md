@@ -4,10 +4,10 @@ Updated 20 December 2026. This document supersedes the historical snapshots prev
 
 ## Live infrastructure
 - Supabase project `pmxplsuezcyxcvypvkmt` is ACTIVE_HEALTHY on PostgreSQL 17.
-- 35 migrations are recorded in Supabase.
+- 36 migrations are recorded in Supabase.
 - 27 public tables and 8 private tables have RLS enabled.
 - Auth currently has one user/profile and zero active platform roles. The historical Owner bootstrap audit event refers to a different Auth user. Owner access is intentionally blocked until the intended account is confirmed and securely bootstrapped.
-- Security Advisor has one current warning: leaked-password protection is disabled. The overlapping permissive RLS warnings were removed by policy consolidation.
+- Security Advisor has one WARN: leaked-password protection is disabled. Eight INFO notices concern private-schema tables that intentionally have RLS enabled without direct client policies; the private schema is not exposed.
 - `nextgen-ai-chat` Edge Function is ACTIVE at version 8 with JWT verification. Deployed source SHA: `63c1ebe57a042de9d8f45c1448abe767b89169ecbbdaa611896d2d38290d6e2a`.
 - No Storage buckets are configured.
 
@@ -18,6 +18,7 @@ Updated 20 December 2026. This document supersedes the historical snapshots prev
 - Users may cancel only their own unreviewed payment request; they cannot set a payment to paid.
 - Owner/MFA RPC verifies payment requests and activates subscriptions; same-plan renewals preserve remaining time.
 - Community author labels are derived from the user's own profile.
+- Payment status changes now generate private in-app notices for the affected account; account-request review status changes also generate in-app notices. The payment notification trigger was verified with a temporary failed-payment test and the test rows were removed.
 - Rollback-only tests verified the above workflows and removed all temporary data afterward.
 
 ## Current release branch
@@ -29,7 +30,7 @@ PR #5: https://github.com/nextgen28012007-art/NEXTGEN/pull/5
 - Improves payment form, payment history, cancellation and network error handling.
 - Browser tests now exercise real Supabase payment submission/cancellation rather than mocking the payment REST API.
 - Added mobile-width dashboard checks and navigation/status assertions.
-- Latest Edge Function Deno type check passed on the current branch. Browser E2E run #274 reached the authenticated sign-in test but failed because Supabase Auth rejected the configured CI credentials (HTTP 400, invalid credentials). The workflow now clears the password field before failure snapshots and excludes error-context files from uploaded artifacts. A new E2E run is queued after these security fixes; no E2E pass is claimed.
+- Edge Function Deno type check run #33 passed for the Help Center/notification branch update. Browser E2E run #277 is still running; no browser pass is claimed. It includes Help Center FAQ search/category coverage. Earlier authenticated E2E sign-in failed because Supabase Auth rejected the configured CI credentials (HTTP 400, invalid credentials). The workflow now clears the password field before failure snapshots and excludes error-context files from uploaded artifacts.
 
 ## Route audit
 27 HTML pages were scanned for relative local asset/page targets; no missing internal `href` or `src` paths were found.
@@ -48,7 +49,9 @@ PR #5: https://github.com/nextgen28012007-art/NEXTGEN/pull/5
 - No official merchant API or automatic bKash/Nagad/Rocket transaction verification.
 - AI image analysis and file attachments are not implemented; live AI provider secrets are unverified.
 - Education live classes, teacher uploads and certificates are not implemented.
-- Notification delivery producers, FAQ/ticketing and automated account deletion/deactivation processing are incomplete.
+- In-app notifications are now generated for payment status and account-request review changes. Email/push delivery and scheduled subscription-expiry notices remain incomplete.
+- Help Centre FAQ articles and search/filter are implemented; support ticket submission and tracking remain incomplete.
+- Automated account deletion/deactivation processing remains incomplete.
 - Some advanced Tools/module items remain previews and must not be represented as completed.
 
 A zero-bug guarantee is impossible. Release readiness means all known issues are fixed, critical workflows are tested, security gates pass and remaining limitations are disclosed.
