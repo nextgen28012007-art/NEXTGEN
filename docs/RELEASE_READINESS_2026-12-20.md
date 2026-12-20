@@ -5,7 +5,7 @@ This is the current release record. It supersedes older status snapshots in this
 ## Current production database
 
 - Supabase project: `pmxplsuezcyxcvypvkmt`; PostgreSQL 17; ACTIVE_HEALTHY.
-- Migration history: 34 recorded migrations.
+- Migration history: 35 recorded migrations.
 - Tables: 27 public + 8 private; RLS enabled on all 35.
 - Auth: one user/profile; zero active platform role assignments. The old `platform.owner_bootstrapped` audit event targets a different Auth user. No Owner access has been silently restored.
 - Security Advisor: one warning remains — leaked-password protection is disabled. The previously reported overlapping RLS/performance warnings no longer appear after policy consolidation.
