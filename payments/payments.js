@@ -1,5 +1,5 @@
 import { createClient } from "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm";
-const cfg=window.NEXTGEN_SUPABASE_CONFIG||{},$=id=>document.getElementById(id);
+const cfg=window.NEXTGEN_SUPABASE_CONFIG||{},$=id=>document.getElementById(id);\nfunction notify(message){const t=$("toast");if(!t)return;t.textContent=message;t.classList.add("show");window.setTimeout(()=>t.classList.remove("show"),2800)}
 const money=(amount,currency="BDT")=>new Intl.NumberFormat("en-BD",{style:"currency",currency,maximumFractionDigits:0}).format(amount);
 const planOrder=["free","pro_monthly","pro_6_months","pro_yearly","business_monthly","business_6_months","business_yearly"];
 const planBenefits={
@@ -53,7 +53,30 @@ async function loadHistory(){
  const{data,error}=await window.__NEXTGEN_SB.from("payment_requests").select("id,plan_code,amount,currency,provider,status,created_at").eq("user_id",window.__NEXTGEN_USER.id).order("created_at",{ascending:false}).limit(30);
  if(error)throw error;const wrap=$("paymentHistory");wrap.replaceChildren();
  if(!data?.length){wrap.append(node("article","feature","No payment requests yet."));return}
- for(const r of data){const a=node("article","feature history-card"),code=r.plan_code.replaceAll("_"," ").toUpperCase(),title=node("strong","",code+" · "+r.provider.toUpperCase()),status=node("small","", "Status: "+(r.status==="created"?"PENDING VERIFICATION":r.status.replaceAll("_"," ").toUpperCase())),amount=node("div","metric",money(r.amount,r.currency)),meta=node("small","",new Date(r.created_at).toLocaleString()+" · Ref "+r.id.slice(0,8));a.append(title,status,amount,meta);wrap.append(a)}
+ for(const r of data){
+  const a=node("article","feature history-card"),code=r.plan_code.replaceAll("_"," ").toUpperCase();
+  const title=node("strong","",code+" · "+r.provider.toUpperCase());
+  const labels={created:"PENDING VERIFICATION",pending:"PENDING VERIFICATION",under_review:"UNDER REVIEW",paid:"PAID · SUBSCRIPTION ACTIVE",failed:"REJECTED",cancelled:"CANCELLED",refunded:"REFUNDED"};
+  const status=node("small","","Status: "+(labels[r.status]||r.status.replaceAll("_"," ").toUpperCase()));
+  const amount=node("div","metric",money(r.amount,r.currency));
+  const meta=node("small","",new Date(r.created_at).toLocaleString()+" · Ref "+r.id.slice(0,8));
+  a.append(title,status,amount,meta);
+  if(["created","pending"].includes(r.status)){
+   const cancel=node("button","secondary","Cancel request");cancel.type="button";
+   cancel.addEventListener("click",async()=>{
+    if(!confirm("Cancel this unreviewed payment request? The request will remain in your history."))return;
+    cancel.disabled=true;cancel.textContent="Cancelling…";
+    try{
+     const{data:updated,error}=await window.__NEXTGEN_SB.from("payment_requests").update({status:"cancelled"}).eq("id",r.id).eq("user_id",window.__NEXTGEN_USER.id).select("id").maybeSingle();
+     if(error)throw error;
+     if(!updated)throw new Error("This request can no longer be cancelled. Refresh to see its latest status.");
+     await loadHistory();notify("Payment request cancelled.");
+    }catch(error){cancel.disabled=false;cancel.textContent="Cancel request";notify(error?.message||"Could not cancel the payment request.");}
+   });
+   a.append(cancel);
+  }
+  wrap.append(a);
+ }
 }
 async function start(){
  if(!cfg.url||!cfg.publishableKey)throw new Error("Supabase public configuration is missing.");
