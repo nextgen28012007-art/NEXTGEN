@@ -1,4 +1,4 @@
-import { createClient } from "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm";
+import { createClient } from "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.1/+esm";
 const cfg=window.NEXTGEN_SUPABASE_CONFIG||{}, sb=createClient(cfg.url,cfg.publishableKey);
 const $=id=>document.getElementById(id); let user=null, posts=[], filter="all", authorLabel="Community Member";
 const toast=m=>{const t=$("toast");t.textContent=m;t.style.display="block";setTimeout(()=>t.style.display="none",2200)};
