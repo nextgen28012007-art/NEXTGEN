@@ -4,6 +4,14 @@
   const modalTitle = document.getElementById("modalTitle");
   const modalText = document.getElementById("modalText");
   let toastTimer;
+  const demoSteps = [
+    ["NEXTGEN Dashboard", "এক জায়গা থেকে NEXTGEN-এর বিভিন্ন মডিউল, দ্রুত অ্যাক্সেস এবং অ্যাকাউন্ট অংশে যেতে পারবে।"],
+    ["NEXTGEN AI", "AI Chat খুলে প্রশ্ন করতে পারবে। AI সেবা ব্যবহারের জন্য প্রয়োজনীয় provider/backend configuration লাগবে।"],
+    ["Tools & Business", "Tools এবং Business workspace আলাদা মডিউল হিসেবে সাজানো আছে। প্রতিটি মডিউলের ফিচার ধাপে ধাপে চালু হচ্ছে।"],
+    ["Education, Design & Developer", "শেখা, ডিজাইন এবং ডেভেলপার-সংক্রান্ত workspace-গুলো এখান থেকে খোলা যাবে।"],
+    ["Account & Payments", "Account অংশে সাইন-ইন ও প্রোফাইল ব্যবস্থাপনা, আর Payments অংশে বর্তমানে manual payment reference flow রয়েছে।"]
+  ];
+  let demoStep = 0;
 
   function notify(message) {
     toast.textContent = message;
@@ -36,13 +44,30 @@
       if (action === "chat") {
         window.location.href = "ai/chat.html";
       } else if (action === "demo") {
-        openModal("NEXTGEN Platform Preview", "This is an early interactive dashboard design. The module pages, account system and AI services will be developed in separate steps.");
+        demoStep = 0;
+        modalOkay.textContent = "Next";
+        openModal(demoSteps[demoStep][0], demoSteps[demoStep][1]);
       } else if (action === "tools") { window.location.href = "tools/"; } else if (action === "account") { window.location.href = "account/"; } else { notify(actionMessages[action] || "This feature is a frontend preview."); }
     });
   });
 
   document.getElementById("modalClose").addEventListener("click", () => { modal.hidden = true; });
-  document.getElementById("modalOkay").addEventListener("click", () => { modal.hidden = true; });
+  document.getElementById("modalOkay").addEventListener("click", () => {
+    if (!modal.hidden && modalOkay.textContent === "Next") {
+      demoStep += 1;
+      if (demoStep < demoSteps.length) {
+        modalTitle.textContent = demoSteps[demoStep][0];
+        modalText.textContent = demoSteps[demoStep][1];
+      } else {
+        modalTitle.textContent = "Demo complete";
+        modalText.textContent = "এটাই NEXTGEN-এর বর্তমান platform walkthrough। কিছু অংশ এখনও preview বা development পর্যায়ে আছে।";
+        modalOkay.textContent = "Finish";
+      }
+    } else {
+      modal.hidden = true;
+      modalOkay.textContent = "Got it";
+    }
+  });
   modal.addEventListener("click", (event) => { if (event.target === modal) modal.hidden = true; });
 
   document.getElementById("menuToggle").addEventListener("click", () => {
