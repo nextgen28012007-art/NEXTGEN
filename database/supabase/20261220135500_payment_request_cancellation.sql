@@ -1,7 +1,5 @@
 -- Allow users to cancel only their own unreviewed payment requests.
 -- Transaction records remain available in history and cannot be deleted by users.
-begin;
-
 grant update(status) on public.payment_requests to authenticated;
 
 drop policy if exists "Users cancel own unreviewed payment requests" on public.payment_requests;
@@ -16,4 +14,3 @@ create policy "Users cancel own unreviewed payment requests"
     and status = 'cancelled'
   );
 
-commit;
