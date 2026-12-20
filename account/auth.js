@@ -250,6 +250,16 @@
         }
       }), "Registration request");
       if (result.error) throw result.error;
+      // Supabase deliberately returns an empty identities array for an email
+      // that already belongs to an account. Do not show a false OTP-success
+      // state for repeated sign-ups: guide the user to sign in or recover access.
+      if (Array.isArray(result.data?.user?.identities) && result.data.user.identities.length === 0) {
+        $("login-email").value = pendingEmail;
+        pendingEmail = "";
+        showPanel("login");
+        showMessage("An account may already exist with this email. Sign in, or use Forgot password if you cannot access it.", "error");
+        return;
+      }
       if (result.data?.session) {
         showMessage("Account created. Opening your User Panel…", "success");
         location.replace(destination());
@@ -257,7 +267,7 @@
       }
       $("verify-otp-email").textContent = pendingEmail;
       showPanel("verify-otp");
-      showMessage("A 6-digit verification code has been requested. Check your inbox and spam folder.", "success");
+      showMessage("Supabase accepted the verification request. Email delivery is not confirmed yet; check your inbox and spam folder.", "info");
     });
 
     await runForm("verify-otp-form", "Verifying…", async () => {
