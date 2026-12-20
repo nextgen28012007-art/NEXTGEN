@@ -196,7 +196,7 @@
       $("forgot-email").value = $("login-email").value;
     });
     $("back-login").addEventListener("click", () => showPanel("login"));
-    $("verify-back-login").addEventListener("click", () => showPanel("login"));
+    $("verify-otp-back-login").addEventListener("click", () => showPanel("login"));
 
     await runForm("login-form", "Signing in…", async () => {
       setStage("login:request");
@@ -286,28 +286,6 @@
         showMessage("If this account is awaiting verification, a new 6-digit code has been requested.", "success");
       } catch (error) { showMessage(error?.message || "Could not request a new verification code.", "error"); }
       finally { setBusy(button, false); }
-    });
-
-    $("resend-verification").addEventListener("click", async () => {
-      if (!pendingEmail) {
-        showMessage("Return to registration and enter your email address first.", "error");
-        return;
-      }
-      const button = $("resend-verification");
-      setBusy(button, true, "Sending…");
-      try {
-        const result = await withTimeout(requireClient().auth.resend({
-          type: "signup",
-          email: pendingEmail,
-          options: { emailRedirectTo: callbackUrl() }
-        }), "Confirmation email request");
-        if (result.error) throw result.error;
-        showMessage("If the account is awaiting confirmation, a new email has been requested.", "success");
-      } catch (error) {
-        showMessage(error?.message || "Could not request a confirmation email.", "error");
-      } finally {
-        setBusy(button, false);
-      }
     });
 
     await runForm("forgot-form", "Sending…", async () => {
