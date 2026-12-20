@@ -79,9 +79,8 @@ The User Panel and Admin Panel are separate experiences and separate route group
 
 ## Current release status — 2026-12-20
 
-- Supabase project is active on PostgreSQL 17. Current inventory: 26 public tables with RLS enabled, seven private tables with RLS enabled, one Auth user/profile, and **zero active platform role assignments**.
+- Supabase project is active on PostgreSQL 17. Current inventory: 27 public tables and eight private tables, all with RLS enabled; one Auth user/profile; **zero active platform role assignments**; 34 recorded migrations.
 - The earlier `platform.owner_bootstrapped` audit event targets a different Auth user than the only account currently present. Do not grant Owner access to an account based on the stale event.
-- Draft PR #5 contains manual payment review, subscription activation/renewal and User Panel billing history. It is not merged and its SQL migration is not applied to production.
-- Draft PR #4 contains dashboard UX improvements. The Cloudflare Pages branch preview was reported successful for its earlier commit, but a separate Cloudflare Worker deployment failed. Verify the exact Pages/Worker deployment before calling the site live.
+- Draft PR #5 contains the dashboard polish, payment UI and User Panel billing-history code. Its database migrations are applied in production, but the code PR remains unmerged. PR #4's dashboard changes were integrated into PR #5. A previous Cloudflare Worker deployment failed; verify the actual Pages deployment before calling the new code live.
 - Browser E2E must pass against a valid dedicated CI test account. Previous authenticated tests failed with Supabase `Invalid login credentials`; never hide those failures or replace them with UI-only mocks.
 - Do not publish production changes until authentication, role isolation, payment lifecycle, module workflows, security review and deployment checks pass.
