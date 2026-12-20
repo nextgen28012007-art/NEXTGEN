@@ -1,3 +1,16 @@
+## Current project state override — 2026-12-20
+
+This section supersedes earlier checklist statements below that said there was no Auth user or active Owner; those describe the pre-bootstrap state.
+
+- Supabase project is Active. There is currently 1 Auth user and exactly 1 active Owner assignment.
+- The Owner account currently has no verified TOTP factor. Enroll and verify an authenticator from NEXTGEN User Panel → Security before using Owner dashboard, role changes or other MFA-gated operations.
+- There are no active Super Admin, Admin or platform Moderator assignments, no explicit permission grants and no business memberships at this audit.
+- All 26 public tables have RLS and policies. Private tables intentionally have no direct client policies and are accessed through guarded functions.
+- Edge Function `nextgen-ai-chat` is ACTIVE at version 4 with JWT verification enabled. The connected tools cannot inspect whether `OPENAI_API_KEY` or `GEMINI_API_KEY` are present; set them in Edge Function Secrets and test live AI responses.
+- Auth leaked-password protection remains disabled and must be enabled in the Supabase Dashboard.
+- No Storage buckets exist; no active file-upload feature currently requires one.
+- The final hosting provider/domain is not configured, so production Auth redirect URLs, CSP/HSTS and other host-level security headers remain pending.
+
 # Supabase setup checklist for NEXTGEN
 
 Project: NEXTGEN  
