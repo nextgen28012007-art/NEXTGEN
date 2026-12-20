@@ -42,7 +42,7 @@ PR #5: https://github.com/nextgen28012007-art/NEXTGEN/pull/5
 - Uses real Supabase payment submission/cancellation in browser E2E rather than mocking the payment REST API.
 - Adds mobile-width dashboard checks and honest status/authorization assertions.
 - Edge Function TypeScript/Deno check has passed on recent branch commits.
-- Current browser E2E run #273: https://github.com/nextgen28012007-art/NEXTGEN/actions/runs/50636087705. Chromium setup and E2E credential preflight passed; browser test step remains in progress. Do not claim E2E pass until final conclusion is success.
+- Browser E2E run #274 reached the authenticated sign-in test but failed because Supabase Auth rejected the configured CI credentials (HTTP 400, invalid credentials). The workflow now clears the password field before failure snapshots and excludes error-context files from uploaded artifacts. A new E2E run is queued after these security fixes. No E2E pass is claimed.
 
 ## UI and route audit
 
@@ -56,8 +56,8 @@ PR #5: https://github.com/nextgen28012007-art/NEXTGEN/pull/5
 
 1. **Owner identity:** confirm which existing Auth account should receive Owner access. Current production has zero active role assignments. Do not assign privileged access based on an old audit event.
 2. **Owner MFA:** after the correct Owner is confirmed, enroll and verify an authenticator (AAL2), then test Owner dashboard, role delegation, payment review and audit logging.
-3. **CI account:** browser E2E needs valid GitHub Actions secrets `NEXTGEN_E2E_EMAIL` and `NEXTGEN_E2E_PASSWORD` for a dedicated Supabase test account. Never paste the values into chat or screenshots. Previous runs failed at sign-in with `Invalid login credentials`.
-4. **Auth security:** enable Supabase leaked-password protection and review email confirmation, SMTP delivery, OTP expiry, CAPTCHA/bot protection and Auth rate limits.
+3. **CI account:** browser E2E needs valid GitHub Actions secrets `NEXTGEN_E2E_EMAIL` and `NEXTGEN_E2E_PASSWORD` for a dedicated Supabase test account. Last run reached sign-in but Supabase Auth rejected the configured credentials (HTTP 400). Never paste secrets into chat, screenshots or logs. The workflow now excludes Playwright error-context files from artifacts and clears the password field before failure snapshots.
+4. **Auth security:** Supabase documents leaked-password protection as Pro plan and above. If this project is on Pro+, enable it at Authentication → Sign In / Providers → Email. If on Free, configure a strong minimum password length and character requirements; also review email confirmation, SMTP delivery, OTP expiry, CAPTCHA/bot protection and Auth rate limits.
 5. **AI provider:** set and verify `OPENAI_API_KEY` and `GEMINI_API_KEY` in Supabase Edge Function secrets. Secret values are not readable through the connected tools; live provider/fallback behavior is not yet verified.
 6. **Multi-account authorization:** test Owner, Super Admin, Admin, workspace-scoped Moderator and ordinary user accounts, including permission revocation and cross-workspace isolation. Only one Auth user currently exists, so this cannot be fully exercised yet.
 7. **Hosting:** confirm the production Cloudflare Pages project/domain and verify its deployment. A Cloudflare Worker deployment is separate from Pages; a previous Worker deployment failed. Add and verify CSP, HSTS, frame protection, MIME sniffing protection, Referrer-Policy, Permissions-Policy and Auth redirect allow-list.
