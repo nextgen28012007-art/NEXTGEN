@@ -57,19 +57,19 @@ function renderRequest(request) {
     ["Submitted", new Date(request.created_at).toLocaleString()],
     ["Request ID", request.id]
   ].forEach(([label, value]) => {
-    const item = el("div", "panel");
+    const item = el("div", "card");
     item.append(el("small", "muted", label), el("strong", "", value));
     details.append(item);
   });
   card.append(heading, details);
   if (["created", "pending", "under_review"].includes(request.status)) {
-    const noteLabel = el("label", "", "Review note (optional)");
+    const noteLabel = el("div", "field");
     const note = el("textarea");
     note.rows = 2;
     note.maxLength = 1000;
     note.placeholder = "Add a short note for the audit record…";
-    noteLabel.append(note);
-    const actions = el("div", "actions");
+    noteLabel.append(el("label", "", "Review note (optional)"), note);
+    const actions = el("div", "inline-actions");
     const approve = el("button", "primary", "Approve & activate subscription");
     const reject = el("button", "secondary", "Reject request");
     approve.type = reject.type = "button";
