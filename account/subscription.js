@@ -2,6 +2,7 @@ import { createClient } from "https://cdn.jsdelivr.net/npm/@supabase/supabase-js
 const cfg=window.NEXTGEN_SUPABASE_CONFIG||{};
 const $=id=>document.getElementById(id);
 const money=(amount,currency)=>new Intl.NumberFormat("en-BD",{style:"currency",currency:currency||"BDT",maximumFractionDigits:2}).format(Number(amount));
+function notify(message){const t=$("toast");if(!t)return;t.textContent=message;t.classList.add("show");window.setTimeout(()=>t.classList.remove("show"),2800)}
 function showError(message){$("current-plan").textContent="Unavailable";$("current-plan-status").textContent=message;$("billing-history").textContent="Could not load billing history."}
 async function start(){
  if(!cfg.url||!cfg.publishableKey)throw new Error("Account service configuration is missing.");
@@ -31,6 +32,21 @@ async function start(){
   const date=document.createElement("small");date.className="muted";date.textContent=new Date(row.created_at).toLocaleString()+" · Ref "+row.id.slice(0,8);
   item.append(title,status,amount,date);
   if(row.reviewer_note){const note=document.createElement("p");note.className="muted";note.textContent="Owner note: "+row.reviewer_note;item.append(note)}
+  if(["created","pending"].includes(row.status)){
+   const cancel=document.createElement("button");cancel.type="button";cancel.className="secondary";cancel.textContent="Cancel request";
+   cancel.addEventListener("click",async()=>{
+    if(!confirm("Cancel this unreviewed payment request? It will remain in your payment history."))return;
+    cancel.disabled=true;cancel.textContent="Cancelling…";
+    try{
+     const{data:updated,error}=await sb.from("payment_requests").update({status:"cancelled"}).eq("id",row.id).eq("user_id",user.id).select("id").maybeSingle();
+     if(error)throw error;
+     if(!updated)throw new Error("This request can no longer be cancelled. Refresh to check its latest status.");
+     notify("Payment request cancelled.");
+     await start();
+    }catch(error){cancel.disabled=false;cancel.textContent="Cancel request";notify(error?.message||"Could not cancel the payment request.");}
+   });
+   item.append(cancel);
+  }
   root.append(item);
  });
 }
