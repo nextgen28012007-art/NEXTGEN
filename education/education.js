@@ -1,4 +1,4 @@
-import { createClient } from "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm";
+import { createClient } from "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.1/+esm";
 const cfg=window.NEXTGEN_SUPABASE_CONFIG||{},sb=createClient(cfg.url,cfg.publishableKey);
 const courses=[
 {id:"math8",title:"Mathematics — Class 8",level:"School",subject:"Mathematics",icon:"∑",desc:"Build confidence with numbers, algebra, geometry and problem solving.",lessons:["Number systems and operations","Algebraic expressions","Linear equations","Geometry basics"],quiz:[["What is 12 × 8?",["84","96","108"],1],["If x + 5 = 12, x = ?",["5","7","17"],1]]},
