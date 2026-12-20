@@ -93,19 +93,20 @@ async function review(id, decision, note, button) {
   button.disabled = true;
   const oldText = button.textContent;
   button.textContent = "Saving…";
-  const { data, error } = await supabase.rpc("review_payment_request", {
-    target_request_id: id,
-    decision,
-    review_note: note.trim() || null
-  });
-  if (error) {
+  try {
+    const { error } = await supabase.rpc("review_payment_request", {
+      target_request_id: id,
+      decision,
+      review_note: note.trim() || null
+    });
+    if (error) throw error;
+    notify(decision === "approve" ? "Payment approved. Subscription activated." : "Payment request rejected.");
+    await loadQueue();
+  } catch (error) {
     button.disabled = false;
     button.textContent = oldText;
-    notify(error.message || "Could not update payment request.", "error");
-    return;
+    notify(error?.message || "Could not update payment request. Check the connection and refresh.", "error");
   }
-  notify(decision === "approve" ? "Payment approved. Subscription activated." : "Payment request rejected.");
-  await loadQueue();
 }
 async function loadQueue() {
   const { data, error } = await supabase.rpc("list_payment_requests", { p_limit: 100 });
