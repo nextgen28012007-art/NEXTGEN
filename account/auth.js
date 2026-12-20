@@ -269,11 +269,9 @@
       if (result.error) throw result.error;
       if (!result.data?.user) throw new Error("Email verification could not be completed. Request a new code and try again.");
       pendingEmail = "";
-      showPanel("login");
-      $("login-email").value = result.data.user.email || "";
-      $("login-password").value = "";
-      showMessage("Email verified successfully. Your NEXTGEN account is ready. Please sign in.", "success");
-      setStage("verify-otp:success");
+      $("verify-otp-code").value = "";
+      showMessage("Email verified successfully. Opening your NEXTGEN workspace…", "success");
+      await continueAfterLogin(result.data.user);
     });
 
     $("resend-otp").addEventListener("click", async () => {
