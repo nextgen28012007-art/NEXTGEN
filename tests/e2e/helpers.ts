@@ -79,6 +79,8 @@ export async function signIn(page: Page, next = "index.html") {
     const text = await message.count()
       ? ((await message.textContent())?.trim() || "Empty message.")
       : "Auth page was replaced without reaching the expected destination.";
+    // Clear credentials before Playwright captures an automatic failure snapshot.
+    await page.locator("#login-password").fill("").catch(() => {});
     const mfa = stage === "mfa:challenge"
       ? " An authenticator challenge is active; this E2E account needs a verified MFA test flow."
       : "";
