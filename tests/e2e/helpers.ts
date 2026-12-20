@@ -28,13 +28,13 @@ export async function signIn(page: Page, next = "index.html") {
     if (message.type() === "error") diagnostics.push("console: " + message.text());
   });
   page.on("request", request => {
-    if (/\/auth\/v1\/token/.test(request.url())) {
+    if (request.url().includes("/auth/v1/token")) {
       authRequests.set(request.url(), Date.now());
       diagnostics.push("auth request started: " + request.method());
     }
   });
   page.on("response", response => {
-    if (/\/auth\/v1\/token/.test(response.url())) {
+    if (response.url().includes("/auth/v1/token")) {
       const started = authRequests.get(response.url());
       diagnostics.push("auth response: HTTP " + response.status() +
         (started ? " in " + (Date.now() - started) + "ms" : ""));
@@ -62,28 +62,32 @@ export async function signIn(page: Page, next = "index.html") {
   await page.getByRole("tab", { name: "Sign in" }).click();
   await page.locator("#login-email").fill(email);
   await page.locator("#login-password").fill(password);
-  await page.locator("#login-form button[type=submit]").click();
 
-  await expect.poll(async () => {
-    if (!page.url().includes("/account/auth.html")) return "redirected";
-    const stage = await page.locator("html").getAttribute("data-auth-stage");
-    const text = (await page.locator("#auth-message").textContent())?.trim() || "";
-    if (stage === "login:success") return "success-pending-navigation";
-    if (stage === "login:request" || stage === "login-form:pending") return "pending";
-    if (stage === "login-form:error" || text.includes("timed out") ||
-        text.includes("Invalid") || text.includes("not confirmed")) return "error: " + text;
-    return "pending";
-  }, { timeout: 30000 }).not.toBe("pending").catch(async error => {
-    const stage = await page.locator("html").getAttribute("data-auth-stage");
+  // Register the navigation wait before submitting so a fast redirect cannot
+  // be missed by a later poll of the document that has already been replaced.
+  const navigation = page.waitForURL(
+    url => !url.pathname.endsWith("/account/auth.html"),
+    { timeout: 30000 }
+  ).then(() => true).catch(() => false);
+
+  await page.locator("#login-form button[type=submit]").click();
+  const redirected = await navigation;
+
+  if (!redirected) {
+    const stage = await page.locator("html").getAttribute("data-auth-stage").catch(() => null);
     const message = page.locator("#auth-message");
-    const text = await message.count() ? ((await message.textContent())?.trim() || "Empty message.") : "Auth message element is missing.";
+    const text = await message.count()
+      ? ((await message.textContent())?.trim() || "Empty message.")
+      : "Auth page was replaced without reaching the expected destination.";
+    const mfa = stage === "mfa:challenge"
+      ? " An authenticator challenge is active; this E2E account needs a verified MFA test flow."
+      : "";
     throw new Error(
-      "NEXTGEN sign-in did not finish. Stage: " + stage +
-      ". Message: " + text + ". Network/browser diagnostics: " +
-      (diagnostics.slice(-15).join(" | ") || "none captured"),
-      { cause: error }
+      "NEXTGEN sign-in did not navigate. Stage: " + stage +
+      ". Message: " + text + "." + mfa +
+      " Network/browser diagnostics: " + (diagnostics.slice(-15).join(" | ") || "none captured")
     );
-  });
+  }
 
   await expect(page).not.toHaveURL(/account\/auth\.html/, { timeout: 5000 });
 }
