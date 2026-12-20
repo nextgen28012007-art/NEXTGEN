@@ -26,7 +26,7 @@ async function askOpenAI(apiKey: string, messages: ChatMessage[]) {
       messages: [
         {
           role: "system",
-          content: "You are NEXTGEN AI, a helpful, accurate assistant. Respond in the language used by the user. Be clear and concise. Never claim to have performed actions you have not performed.",
+          content: SYSTEM_PROMPT,
         },
         ...messages,
       ],
@@ -63,7 +63,7 @@ async function askGemini(apiKey: string, messages: ChatMessage[]) {
       headers: { "x-goog-api-key": apiKey, "Content-Type": "application/json" },
       body: JSON.stringify({
         systemInstruction: {
-          parts: [{ text: "You are NEXTGEN AI, a helpful, accurate assistant. Respond in the language used by the user. Be clear and concise. Never claim to have performed actions you have not performed." }],
+          parts: [{ text: SYSTEM_PROMPT }],
         },
         contents,
         generationConfig: { temperature: 0.7, maxOutputTokens: 1200 },
@@ -144,9 +144,37 @@ Deno.serve(async (req: Request) => {
   const messages = history.reverse().map((item) => ({
     role: item.role === "assistant" ? "assistant" as const : "user" as const,
     content: String(item.content ?? ""),
-  }));
+  })).filter((item) => item.content.trim().length > 0);
+
+  while (messages.length && messages[0].role !== "user") messages.shift();
   if (messages[messages.length - 1]?.role !== "user") {
     return json(409, { error: "The latest message is not awaiting an AI response." });
+  }
+  if (messages[messages.length - 1].content.length > 8000) {
+    return json(413, { error: "Messages are limited to 8,000 characters." });
+  }
+
+  let totalChars = messages.reduce((sum, item) => sum + item.content.length, 0);
+  while (messages.length > 1 && totalChars > 24000) {
+    const removed = messages.shift();
+    totalChars -= removed?.content.length ?? 0;
+    while (messages.length && messages[0].role !== "user") {
+      const leading = messages.shift();
+      totalChars -= leading?.content.length ?? 0;
+    }
+  }
+
+  if (!openaiKey && !geminiKey) {
+    return json(503, { error: "AI service is not ready yet. Provider configuration is required." });
+  }
+
+  const { error: limitError } = await supabase.rpc("consume_ai_request");
+  if (limitError) {
+    if (limitError.code === "P0001" || /rate limit/i.test(limitError.message || "")) {
+      return json(429, { error: "You have reached the AI request limit. Please wait about one minute and try again." });
+    }
+    console.error("Could not verify AI request limit:", limitError.message);
+    return json(503, { error: "AI service is temporarily unavailable. Please try again shortly." });
   }
 
   let completion: { answer: string; model: string; provider: string } | null = null;
