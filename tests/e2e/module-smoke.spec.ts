@@ -2,6 +2,56 @@ import { test, expect } from "@playwright/test";
 import { hasCredentials, signIn } from "./helpers";
 test.describe("Signed-in module smoke tests", () => {
   test.skip(!hasCredentials, "Set NEXTGEN_E2E_EMAIL and NEXTGEN_E2E_PASSWORD to run authenticated E2E.");
+  test("Community post can be published and deleted by its author", async ({ page }) => {
+    await signIn(page);
+    await page.goto("/community/");
+    const marker = `E2E community ${Date.now()}`;
+    await page.locator("#postText").fill(marker);
+    await page.locator("#publish").click();
+    const post = page.locator("#feed .post").filter({ hasText: marker });
+    await expect(post).toBeVisible();
+    page.once("dialog", dialog => dialog.accept());
+    await post.getByRole("button", { name: "Delete" }).click();
+    await expect(page.locator("#feed")).not.toContainText(marker);
+  });
+
+  test("Education level filters show the matching sample course", async ({ page }) => {
+    await signIn(page);
+    await page.goto("/education/");
+    await page.locator('#levelFilters button[data-level="Diploma"]').click();
+    await expect(page.locator("#courseGrid .course")).toHaveCount(1);
+    await expect(page.locator("#courseGrid")).toContainText("Computer Fundamentals");
+  });
+
+  test("Design project can be saved and deleted in cloud storage", async ({ page }) => {
+    await signIn(page);
+    await page.goto("/design/");
+    const name = `E2E Design ${Date.now()}`;
+    page.once("dialog", dialog => dialog.accept(name));
+    await page.locator("#saveDesign").click();
+    await expect(page.locator("#projectList")).toContainText(name);
+    const project = page.locator("#projectList .project-item").filter({ hasText: name });
+    page.once("dialog", dialog => dialog.accept());
+    await project.locator('button[title="Delete project"]').click();
+    await expect(page.locator("#projectList")).not.toContainText(name);
+  });
+
+  test("Developer snippet can be saved, loaded and deleted from cloud library", async ({ page }) => {
+    await signIn(page);
+    await page.goto("/developer/");
+    await page.locator('[data-tab="snippets"]').click();
+    const name = `E2E Snippet ${Date.now()}`;
+    await page.locator("#snippetName").fill(name);
+    await page.locator("#saveSnippet").click();
+    await expect(page.locator("#snippetList")).toContainText(name);
+    const snippet = page.locator("#snippetList .snippet").filter({ hasText: name });
+    await snippet.getByRole("button", { name: "Load" }).click();
+    await expect(page.locator("#runStatus")).toContainText("Preview refreshed");
+    page.once("dialog", dialog => dialog.accept());
+    await snippet.getByRole("button", { name: "Delete" }).click();
+    await expect(page.locator("#snippetList")).not.toContainText(name);
+  });
+
   test("Community opens and loads its feed", async ({ page }) => {
     await signIn(page);
     await page.goto("/community/");
