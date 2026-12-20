@@ -49,3 +49,38 @@ Run #206: https://github.com/nextgen28012007-art/NEXTGEN/actions/runs/5062937094
 ## Launch rule
 
 Do not merge unfinished draft PRs or publish to production while a required security, authentication, payment, or deployment gate remains unresolved. A passing browser suite is not a penetration test or production certification.
+
+## Additional hardening work in PR #5
+
+The following changes are present in the PR branch but are **not applied to production**:
+
+- `20261220133000_payment_subscription_lifecycle.sql`: Owner/MFA-reviewed payment approval and subscription activation/renewal.
+- `20261220134000_consolidate_rls_policies.sql`: removes overlapping Business, Community Reports and Account Requests policies while preserving workspace MFA gates and Owner checks.
+- `20261220135000_community_identity_guard.sql`: derives Community post/comment author labels from the signed-in user's own profile, preventing a client-supplied label from impersonating another account.
+- `20261220135500_payment_request_cancellation.sql`: allows users to cancel only their own unreviewed requests; column-level privileges prevent users from marking payments paid.
+- `20261220141000_ai_chat_rate_limit.sql`: enforces 10 AI requests per account per minute in the database.
+- Payment form and billing history support safe cancellation; network/history refresh errors no longer falsely report a successful insert as a failed payment.
+- Supabase JS imports used by the updated modules are pinned to version 2.120.1.
+- `.github/workflows/edge-function-check.yml` runs Deno type checking for the AI Edge Function.
+
+## Additional rollback-only validation
+
+- RLS consolidation test returned zero duplicate permissive-policy groups for the reviewed tables.
+- Business write access was denied at AAL1 and allowed at AAL2 for a temporary workspace owner.
+- Account-request cancellation by the user and Owner review passed; attempts to forge review metadata were denied.
+- Community trigger replaced spoofed post/comment author labels with the profile label.
+- Payment request insert/cancel passed; a user could not self-approve by setting status to paid.
+- AI rate-limit test allowed ten requests in the one-minute window and blocked the eleventh.
+- All temporary users' role grants, workspace rows, posts, requests, products and rate-limit counters were rolled back.
+- Deno type check initially exposed missing npm type resolution in the Supabase Edge Runtime declaration. The branch now includes `deno.json` with automatic npm resolution; the rerun is in progress.
+- Browser E2E remains pending. Do not treat the suite as passed until the latest run completes with authenticated tests enabled.
+
+## Features still intentionally unavailable or incomplete
+
+- AI Writing/Learning/Developer/Business/Image navigation entries remain planned previews; the chat backend currently supports general text chat only.
+- AI file attachments and image analysis are not connected; there is no private Storage bucket.
+- Education uses sample course/quiz content. Teacher uploads, live classes, certificates and cloud file library are not connected.
+- PDF password protection/unlock and background removal are explicitly marked as requiring a secure server-side provider.
+- Email/in-app notification delivery producers are not fully connected.
+- Deactivation/deletion requests can be submitted and reviewed, but account deactivation and permanent deletion processing are not implemented.
+- bKash/Nagad/Rocket payments are manual TrxID review only; no official merchant gateway or automatic verification is connected.
