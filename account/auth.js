@@ -255,7 +255,6 @@
         location.replace(destination());
         return;
       }
-      $("verify-email-label").textContent = pendingEmail;
       $("verify-otp-email").textContent = pendingEmail;
       showPanel("verify-otp");
       showMessage("A 6-digit verification code has been requested. Check your inbox and spam folder.", "success");
