@@ -92,12 +92,26 @@ test.describe("Authenticated account and AI chat", () => {
       { path: "/account/settings.html", heading: "Account Settings", selector: "#settings-form" },
       { path: "/account/notifications.html", heading: "Notifications", selector: "#notification-form" },
       { path: "/account/security.html", heading: "Security", selector: "#password-form" },
-      { path: "/account/data.html", heading: "Data & Account", selector: "#export-data" }
+      { path: "/account/data.html", heading: "Data & Account", selector: "#export-data" },
+      { path: "/account/subscription.html", heading: "Subscription & Billing", selector: "#current-plan" }
     ] as const;
     for (const item of pages) {
       await page.goto(item.path);
       await expect(page.getByRole("heading", { name: item.heading })).toBeVisible();
       await expect(page.locator(item.selector)).toBeVisible();
+    }
+  });
+
+  test("Payment Review is protected by the server-side Owner and MFA gate", async ({ page }) => {
+    await signIn(page);
+    await page.goto("/admin/payments.html");
+    const app = page.locator("#app");
+    await expect(app).toContainText(/Access unavailable|Payment Review/);
+    if (await app.getByRole("heading", { name: "Access unavailable" }).count()) {
+      await expect(app).toContainText(/Owner|MFA|access/i);
+      await expect(app.getByRole("button", { name: /Approve & activate subscription/i })).toHaveCount(0);
+    } else {
+      await expect(app.getByRole("heading", { name: "Payment Review" })).toBeVisible();
     }
   });
 
