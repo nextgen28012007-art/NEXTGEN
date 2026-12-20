@@ -9,7 +9,7 @@ This is the current release record. It supersedes older status snapshots in this
 - Tables: 27 public + 8 private; RLS enabled on all 35.
 - Auth: one user/profile; zero active platform role assignments. The old `platform.owner_bootstrapped` audit event targets a different Auth user. No Owner access has been silently restored.
 - Security Advisor: one warning remains — leaked-password protection is disabled. The previously reported overlapping RLS/performance warnings no longer appear after policy consolidation.
-- Edge Function `nextgen-ai-chat`: ACTIVE, version 7, JWT verification enabled.
+- Edge Function `nextgen-ai-chat`: ACTIVE, version 8, JWT verification enabled; deployed source SHA `63c1ebe57a042de9d8f45c1448abe767b89169ecbbdaa611896d2d38290d6e2a`.
 - No Storage buckets exist; AI file upload/image analysis is not connected.
 
 ## Production database changes applied and verified
@@ -42,7 +42,7 @@ PR #5: https://github.com/nextgen28012007-art/NEXTGEN/pull/5
 - Uses real Supabase payment submission/cancellation in browser E2E rather than mocking the payment REST API.
 - Adds mobile-width dashboard checks and honest status/authorization assertions.
 - Edge Function TypeScript/Deno check has passed on recent branch commits.
-- Latest browser E2E run: https://github.com/nextgen28012007-art/NEXTGEN/actions/runs/50633247049 (check its final conclusion before merge).
+- Current browser E2E run #273: https://github.com/nextgen28012007-art/NEXTGEN/actions/runs/50636087705. Chromium setup and E2E credential preflight passed; browser test step remains in progress. Do not claim E2E pass until final conclusion is success.
 
 ## UI and route audit
 
