@@ -6,7 +6,7 @@ Updated 20 December 2026. This document supersedes the historical snapshots prev
 - Supabase project `pmxplsuezcyxcvypvkmt` is ACTIVE_HEALTHY on PostgreSQL 17.
 - 37 migrations are recorded in Supabase.
 - 27 public tables and 8 private tables have RLS enabled.
-- Auth currently has one user/profile and zero active platform roles. The historical Owner bootstrap audit event refers to a different Auth user. Owner access is intentionally blocked until the intended account is confirmed and securely bootstrapped.
+- Supabase Auth currently has one Auth user and zero active platform role assignments. No `public.profiles` relation is present in the live schema, so a profile row must not be claimed. The historical Owner bootstrap audit event refers to a different Auth user. Owner access is intentionally blocked until the intended account is confirmed and securely bootstrapped.
 - Security Advisor has one WARN: leaked-password protection is disabled. Eight INFO notices concern private-schema tables that intentionally have RLS enabled without direct client policies; the private schema is not exposed.
 - `nextgen-ai-chat` Edge Function is ACTIVE at version 8 with JWT verification. Deployed source SHA: `63c1ebe57a042de9d8f45c1448abe767b89169ecbbdaa611896d2d38290d6e2a`.
 - No Storage buckets are configured.
@@ -30,7 +30,7 @@ PR #5: https://github.com/nextgen28012007-art/NEXTGEN/pull/5
 - Improves payment form, payment history, cancellation and network error handling.
 - Browser tests now exercise real Supabase payment submission/cancellation rather than mocking the payment REST API.
 - Added mobile-width dashboard checks and navigation/status assertions.
-- Edge Function Deno type check run #33 passed for the Help Center/notification branch update. Browser E2E run #277 is still running; no browser pass is claimed. It includes Help Center FAQ search/category coverage. Earlier authenticated E2E sign-in failed because Supabase Auth rejected the configured CI credentials (HTTP 400, invalid credentials). The workflow now clears the password field before failure snapshots and excludes error-context files from uploaded artifacts.
+- Edge Function Deno type check run #37 passed for branch head `595a59de97f06807981f2a403d89732440d2c280`. Browser E2E run #281 (GitHub Actions run ID `50639576470`) is currently in progress; setup, dependency installation, Chromium installation, static-site startup and CI-secret presence validation have passed. The authenticated browser test step has not completed, so no E2E pass is claimed and no report artifact is available yet. Earlier authenticated sign-in failed because Supabase Auth rejected the configured CI credentials (HTTP 400, invalid credentials). The workflow now clears the password field before failure snapshots and uploads only the Playwright report and PNG screenshots.
 
 ## Route audit
 27 HTML pages were scanned for relative local asset/page targets; no missing internal `href` or `src` paths were found.
