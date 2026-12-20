@@ -77,6 +77,32 @@ test.describe("Authenticated account and AI chat", () => {
     await expect(page.locator("#historyList")).not.toContainText(marker);
   });
   test("payment plans, TrxID submission and safe cancellation work for the signed-in user", async ({ page }) => {
+    const mockRequests: Array<Record<string, any>> = [];
+    const corsHeaders = {
+      "access-control-allow-origin": "*",
+      "access-control-allow-methods": "GET, POST, PATCH, OPTIONS",
+      "access-control-allow-headers": "*",
+      "content-type": "application/json"
+    };
+    await page.route("**/rest/v1/payment_requests*", async route => {
+      const request = route.request();
+      if (request.method() === "OPTIONS") return route.fulfill({ status: 204, headers: corsHeaders });
+      if (request.method() === "GET") return route.fulfill({ status: 200, headers: corsHeaders, body: JSON.stringify(mockRequests) });
+      if (request.method() === "POST") {
+        const body = request.postDataJSON();
+        const payload = Array.isArray(body) ? body[0] : body;
+        mockRequests.unshift({ id: "e2e-payment-request", ...payload, status: "created", created_at: new Date().toISOString() });
+        return route.fulfill({ status: 201, headers: corsHeaders, body: "[]" });
+      }
+      if (request.method() === "PATCH") {
+        const url = new URL(request.url());
+        const id = (url.searchParams.get("id") || "").replace(/^eq\\./, "");
+        const row = mockRequests.find(item => item.id === id);
+        if (row) Object.assign(row, request.postDataJSON());
+        return route.fulfill({ status: 200, headers: corsHeaders, body: JSON.stringify(row ? [{ id: row.id }] : []) });
+      }
+      return route.continue();
+    });
     await signIn(page, "payments");
     await expect(page.locator("#connectionStatus")).toContainText("SUPABASE CONNECTED");
     await expect(page.locator("#plans")).toContainText("NEXTGEN Free");
