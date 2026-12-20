@@ -47,6 +47,7 @@ test.describe("Signed-in module smoke tests", () => {
     const snippet = page.locator("#snippetList .snippet").filter({ hasText: name });
     await snippet.getByRole("button", { name: "Load" }).click();
     await expect(page.locator("#runStatus")).toContainText("Preview refreshed");
+    await page.locator('[data-tab="snippets"]').click();
     page.once("dialog", dialog => dialog.accept());
     await snippet.getByRole("button", { name: "Delete" }).click();
     await expect(page.locator("#snippetList")).not.toContainText(name);
