@@ -9,6 +9,8 @@ alter table public.payment_requests
   add column if not exists reviewed_at timestamptz,
   add column if not exists reviewer_note text;
 
+grant insert (customer_reference) on public.payment_requests to authenticated;
+
 alter table public.payment_requests
   drop constraint if exists payment_requests_reviewer_note_check;
 alter table public.payment_requests
@@ -113,7 +115,7 @@ begin
     raise exception 'MFA-verified Owner access required' using errcode = '42501';
   end if;
 
-  if decision not in ('approve','reject') then
+  if decision is null or decision not in ('approve','reject') then
     raise exception 'Decision must be approve or reject' using errcode = '22023';
   end if;
 
