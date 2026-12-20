@@ -10,7 +10,7 @@ function assertE2ECredentials() {
   if (!hasCredentials) {
     throw new Error("E2E credentials are missing. Configure NEXTGEN_E2E_EMAIL and NEXTGEN_E2E_PASSWORD in GitHub Actions secrets.");
   }
-  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+  if (!/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(email)) {
     throw new Error("NEXTGEN_E2E_EMAIL is not a valid email address. Update that GitHub Actions secret; do not put a secret name or password in it.");
   }
   if (password.trim().length < 8) {
@@ -28,20 +28,20 @@ export async function signIn(page: Page, next = "index.html") {
     if (message.type() === "error") diagnostics.push("console: " + message.text());
   });
   page.on("request", request => {
-    if (/\/auth\/v1\/token/.test(request.url())) {
+    if (/\\/auth\\/v1\\/token/.test(request.url())) {
       authRequests.set(request.url(), Date.now());
       diagnostics.push("auth request started: " + request.method());
     }
   });
   page.on("response", response => {
-    if (/\/auth\/v1\/token/.test(response.url())) {
+    if (/\\/auth\\/v1\\/token/.test(response.url())) {
       const started = authRequests.get(response.url());
       diagnostics.push("auth response: HTTP " + response.status() +
         (started ? " in " + (Date.now() - started) + "ms" : ""));
     }
   });
   page.on("requestfailed", request => {
-    if (/supabase\.co|jsdelivr\.net|unpkg\.com/.test(request.url())) {
+    if (/supabase\\.co|jsdelivr\\.net|unpkg\\.com/.test(request.url())) {
       diagnostics.push("request failed: " + request.url() + " — " +
         (request.failure()?.errorText || "unknown"));
     }
@@ -62,28 +62,33 @@ export async function signIn(page: Page, next = "index.html") {
   await page.getByRole("tab", { name: "Sign in" }).click();
   await page.locator("#login-email").fill(email);
   await page.locator("#login-password").fill(password);
+
+  // Start observing navigation before submitting. The old poll inspected the
+  // auth document after it had been replaced, producing a null stage and a
+  // false failure even though the protected destination had loaded.
+  const navigation = page.waitForURL(
+    url => !url.pathname.endsWith("/account/auth.html"),
+    { timeout: 30000 }
+  ).then(() => true).catch(() => false);
+
   await page.locator("#login-form button[type=submit]").click();
+  const redirected = await navigation;
 
-  await expect.poll(async () => {
-    if (!page.url().includes("/account/auth.html")) return "redirected";
-    const stage = await page.locator("html").getAttribute("data-auth-stage");
-    const text = (await page.locator("#auth-message").textContent())?.trim() || "";
-    if (stage === "login:success") return "success-pending-navigation";
-    if (stage === "login:request" || stage === "login-form:pending") return "pending";
-    if (stage === "login-form:error" || text.includes("timed out") ||
-        text.includes("Invalid") || text.includes("not confirmed")) return "error: " + text;
-    return "pending";
-  }, { timeout: 30000 }).not.toBe("pending").catch(async error => {
-    const stage = await page.locator("html").getAttribute("data-auth-stage");
+  if (!redirected) {
+    const stage = await page.locator("html").getAttribute("data-auth-stage").catch(() => null);
     const message = page.locator("#auth-message");
-    const text = await message.count() ? ((await message.textContent())?.trim() || "Empty message.") : "Auth message element is missing.";
+    const text = await message.count()
+      ? ((await message.textContent())?.trim() || "Empty message.")
+      : "Auth page was replaced without reaching the expected destination.";
+    const mfa = stage === "mfa:challenge"
+      ? " An authenticator challenge is active; this E2E account needs a verified MFA test flow."
+      : "";
     throw new Error(
-      "NEXTGEN sign-in did not finish. Stage: " + stage +
-      ". Message: " + text + ". Network/browser diagnostics: " +
-      (diagnostics.slice(-15).join(" | ") || "none captured"),
-      { cause: error }
+      "NEXTGEN sign-in did not navigate. Stage: " + stage +
+      ". Message: " + text + "." + mfa +
+      " Network/browser diagnostics: " + (diagnostics.slice(-15).join(" | ") || "none captured")
     );
-  });
+  }
 
-  await expect(page).not.toHaveURL(/account\/auth\.html/, { timeout: 5000 });
+  await expect(page).not.toHaveURL(/account\\/auth\\.html/, { timeout: 5000 });
 }
