@@ -1,8 +1,6 @@
 -- Consolidate overlapping RLS policies without broadening access.
 -- Keep workspace writes MFA-gated and remove direct write policies where the
 -- authenticated role has no table write grant (orders and order items).
-begin;
-
 -- Business tables: managers can write; all active workspace members can read.
 -- can_manage_business_workspace() is a subset of can_access_business_workspace()
 -- and requires AAL2.
@@ -108,4 +106,3 @@ create policy "Users cancel or Owner reviews account requests"
     )
   );
 
-commit;
