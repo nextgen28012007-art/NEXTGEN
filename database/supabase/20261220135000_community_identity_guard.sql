@@ -1,7 +1,5 @@
 -- Prevent community author-label impersonation.
 -- The display label is derived from the authenticated user's own profile.
-begin;
-
 create or replace function private.set_community_author_label()
 returns trigger
 language plpgsql
@@ -41,4 +39,3 @@ create trigger community_comments_set_author_label
 before insert or update of author_label, user_id on public.community_comments
 for each row execute function private.set_community_author_label();
 
-commit;
