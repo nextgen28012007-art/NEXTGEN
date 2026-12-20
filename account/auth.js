@@ -264,9 +264,11 @@
         showMessage("An account may already exist with this email. Sign in, or use Forgot password if you cannot access it.", "error");
         return;
       }
-      if (result.data?.session) {
-        showMessage("Account created. Opening your User Panel…", "success");
-        location.replace(destination());
+      if (result.data?.session && result.data?.user) {
+        // A signup that returns a session is already authenticated. Use the
+        // same post-auth checks as sign-in (including MFA) before entering
+        // the User Panel; never ask the new user to sign in a second time.
+        await continueAfterLogin(result.data.user);
         return;
       }
       $("verify-otp-email").textContent = pendingEmail;
