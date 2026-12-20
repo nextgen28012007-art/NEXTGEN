@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#071c24"><title>NEXTGEN Workspace</title>
+<link rel="stylesheet" href="workspace.css">
+<script src="../admin/config.js"></script>
+<script type="module" src="workspace.js"></script>
+</head>
+<body>
+<main class="shell">
+<header class="topbar"><a class="brand" href="../index.html">NEXTGEN <span>✦</span></a><a class="back" href="../index.html">← Dashboard</a></header>
+<section class="intro"><span class="eyebrow">YOUR PRIVATE WORKSPACE</span><h1>Tasks &amp; Notes</h1><p>Keep your tasks and notes saved to your NEXTGEN account. Your data stays private to your signed-in account.</p><div id="status" class="status" role="status">Connecting to your account…</div></section>
+<section class="workspace">
+<article class="panel">
+<div class="panel-head"><div><h2>My Tasks</h2><p>Create tasks and track completion.</p></div></div>
+<form id="taskForm" class="create-form"><input id="taskTitle" maxlength="140" required placeholder="What do you need to do?"><button type="submit">Add task</button></form>
+<div id="taskList" class="item-list"><p class="empty">Loading tasks…</p></div>
+</article>
+<article class="panel">
+<div class="panel-head"><div><h2>My Notes</h2><p>Write notes and keep them in your account.</p></div></div>
+<form id="noteForm" class="note-form"><input id="noteTitle" maxlength="140" required placeholder="Note title"><textarea id="noteBody" maxlength="2000" rows="4" placeholder="Write your note…" required></textarea><button type="submit">Save note</button></form>
+<div id="noteList" class="item-list"><p class="empty">Loading notes…</p></div>
+</article>
+</section>
+<footer>© 2026 NEXTGEN · Cloud-saved personal workspace</footer>
+</main>
+<div id="toast" class="toast" role="status" aria-live="polite"></div>
+</body></html>
