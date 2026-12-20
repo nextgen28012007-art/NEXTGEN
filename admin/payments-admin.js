@@ -65,13 +65,16 @@ function renderRequest(request) {
   if (["created", "pending", "under_review"].includes(request.status)) {
     const noteLabel = el("div", "field");
     const note = el("textarea");
+    note.id = "review-note-" + request.id;
     note.rows = 2;
     note.maxLength = 1000;
     note.placeholder = "Add a short note for the audit record…";
-    noteLabel.append(el("label", "", "Review note (optional)"), note);
+    const noteTitle = el("label", "", "Review note (optional)");
+    noteTitle.htmlFor = note.id;
+    noteLabel.append(noteTitle, note);
     const actions = el("div", "inline-actions");
     const approve = el("button", "primary", "Approve & activate subscription");
-    const reject = el("button", "secondary", "Reject request");
+    const reject = el("button", "danger", "Reject request");
     approve.type = reject.type = "button";
     approve.addEventListener("click", () => review(request.id, "approve", note.value, approve));
     reject.addEventListener("click", () => review(request.id, "reject", note.value, reject));
