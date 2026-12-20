@@ -1,11 +1,58 @@
 import { createClient } from "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm";
 const cfg=window.NEXTGEN_SUPABASE_CONFIG||{},$=id=>document.getElementById(id);
-const money=(amount,currency)=>new Intl.NumberFormat("en-BD",{style:"currency",currency}).format(amount);
+const money=(amount,currency="BDT")=>new Intl.NumberFormat("en-BD",{style:"currency",currency,maximumFractionDigits:0}).format(amount);
+const planOrder=["free","pro_monthly","pro_6_months","pro_yearly","business_monthly","business_6_months","business_yearly"];
+const planBenefits={
+ free:["Basic AI Chat access","Personal Notes & Tasks","Starter tools and learning access","NEXTGEN account and profile"],
+ pro:["Expanded AI Chat access","AI Vision and advanced Research","AI writing and content assistance","Advanced Code Studio capabilities","Higher workspace storage allowance","Priority AI processing"],
+ business:["All Pro plan benefits","Business dashboard and workspace","Store, product and inventory management","Order and customer management","Business reports and team workspace","Employee roles and business AI assistance"]
+};
+const termLabel={free:"Lifetime access",monthly:"Billed monthly",six_months:"6-month subscription",yearly:"12-month subscription"};
+const savings={pro_6_months:"Save 10% vs monthly",pro_yearly:"Save 20% vs monthly",business_6_months:"Save 10% vs monthly",business_yearly:"Save 20% vs monthly"};
 function node(tag,cls,text){const n=document.createElement(tag);if(cls)n.className=cls;if(text!==undefined)n.textContent=text;return n}
-function makePlanCard(plan){const a=node("article","feature"),h=node("h3","",plan.display_name),d=node("p","",plan.description),price=node("div","metric",plan.price_amount===null?"Price not configured":plan.price_amount===0?"Free":money(plan.price_amount,plan.currency));a.append(h,d,price);
-if(plan.price_amount>0){const form=node("form","payment-submit"),label1=node("label","","Payment method"),select=node("select");select.required=true;select.name="provider";for(const [v,t] of [["bkash","bKash"],["nagad","Nagad"],["rocket","Rocket"]]){const o=node("option","",t);o.value=v;select.append(o)}
-const receiver=node("p","muted","Payment receiver: 01516557048 (same number for bKash, Nagad and Rocket). Before sending, confirm the recipient name in your payment app.");const label2=node("label","","Transaction ID / TrxID"),trx=node("input");trx.required=true;trx.minLength=4;trx.maxLength=120;trx.autocomplete="off";trx.name="trxid";trx.placeholder="Enter the TrxID from your payment receipt";const btn=node("button","primary","Submit for review");btn.type="submit";if(plan.price_amount===null){select.disabled=true;trx.disabled=true;btn.disabled=true}
-form.append(label1,select,receiver,label2,trx,btn);form.addEventListener("submit",async e=>{e.preventDefault();btn.disabled=true;btn.textContent="Submitting…";try{const {error}=await window.__NEXTGEN_SB.from("payment_requests").insert({user_id:window.__NEXTGEN_USER.id,plan_code:plan.plan_code,amount:plan.price_amount,currency:plan.currency,provider:select.value,status:"created",customer_reference:trx.value.trim()});if(error)throw error;form.reset();btn.textContent="Submitted";await loadHistory()}catch(err){btn.disabled=false;btn.textContent="Submit for review";alert(err.message||"Could not submit payment request.")}});a.append(form)}else a.append(node("p","muted",plan.price_amount===0?"No payment required.":"Price must be configured by the platform Owner before checkout."));return a}
-async function loadHistory(){const{data,error}=await window.__NEXTGEN_SB.from("payment_requests").select("id,plan_code,amount,currency,provider,status,created_at").eq("user_id",window.__NEXTGEN_USER.id).order("created_at",{ascending:false}).limit(30);if(error)throw error;const wrap=$("paymentHistory");wrap.replaceChildren();if(!data?.length){wrap.append(node("article","feature","No payment requests yet."));return}for(const r of data){const a=node("article","feature"),title=node("h3","",r.plan_code.toUpperCase()+" · "+r.provider.toUpperCase()),status=node("p","",r.status.toUpperCase()),amount=node("div","metric",money(r.amount,r.currency)),meta=node("small","",new Date(r.created_at).toLocaleString()+" · Ref "+r.id.slice(0,8));a.append(title,status,amount,meta);wrap.append(a)}}
-async function start(){if(!cfg.url||!cfg.publishableKey)throw new Error("Supabase public configuration is missing.");const sb=createClient(cfg.url,cfg.publishableKey,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}});const{data:{user},error:authError}=await sb.auth.getUser();if(authError||!user){location.href="../account/auth.html?next=payments";return}window.__NEXTGEN_SB=sb;window.__NEXTGEN_USER=user;$("connectionStatus").textContent="SUPABASE CONNECTED · SIGNED IN";const{data:plans,error}=await sb.from("payment_plans").select("plan_code,display_name,description,price_amount,currency,billing_interval").eq("is_active",true).order("plan_code");if(error)throw error;const wrap=$("plans");wrap.replaceChildren();for(const p of plans||[])wrap.append(makePlanCard(p));await loadHistory()}
-start().catch(e=>{$("connectionStatus").textContent="CONNECTION ERROR";$("plans").replaceChildren(node("article","feature",e.message||"Could not load plans."))});
+function makePlanCard(plan){
+ const code=plan.plan_code,group=code.startsWith("business")?"business":code.startsWith("pro")?"pro":"free";
+ const card=node("article","plan-card"+(code==="pro_monthly"?" recommended":""));
+ const top=node("div","plan-top"),name=node("h3","plan-name",plan.display_name.replace("NEXTGEN ",""));
+ top.append(name);if(code==="pro_monthly")top.append(node("span","plan-tag","POPULAR"));
+ if(code==="free")top.append(node("span","plan-tag","STARTER"));
+ const desc=node("p","plan-desc",plan.description);
+ const price=node("div","plan-price",plan.price_amount===0?"৳0":money(plan.price_amount,plan.currency));
+ price.append(node("span","plan-period"," / "+(plan.billing_interval==="monthly"?"month":plan.billing_interval==="six_months"?"6 months":plan.billing_interval==="yearly"?"year":"forever")));
+ const save=node("div","plan-save",savings[code]||"No payment required");
+ const divider=node("div","plan-divider"),list=node("ul","plan-features");
+ (planBenefits[group]||[]).forEach(item=>list.append(node("li","",item)));
+ card.append(top,desc,price,save,divider,list);
+ if(Number(plan.price_amount)>0){
+  const form=node("form","payment-submit"),methodLabel=node("label","", "Payment method");
+  const select=node("select");select.required=true;select.name="provider";
+  for(const [v,t] of [["bkash","bKash"],["nagad","Nagad"],["rocket","Rocket"]]){const o=node("option","",t);o.value=v;select.append(o)}
+  const trxLabel=node("label","","Transaction ID / TrxID"),trx=node("input");trx.required=true;trx.minLength=4;trx.maxLength=120;trx.autocomplete="off";trx.name="trxid";trx.placeholder="Enter TrxID from your receipt";
+  const hint=node("p","payment-hint","Submit your transaction reference for manual verification. Do not enter your PIN or OTP.");
+  const btn=node("button","","Submit payment for review");btn.type="submit";
+  form.append(methodLabel,select,trxLabel,trx,hint,btn);
+  form.addEventListener("submit",async e=>{e.preventDefault();btn.disabled=true;btn.textContent="Submitting…";try{
+   const{error}=await window.__NEXTGEN_SB.from("payment_requests").insert({user_id:window.__NEXTGEN_USER.id,plan_code:plan.plan_code,amount:plan.price_amount,currency:plan.currency,provider:select.value,status:"created",customer_reference:trx.value.trim()});
+   if(error)throw error;form.reset();btn.textContent="Submitted for review";await loadHistory();
+  }catch(err){btn.disabled=false;btn.textContent="Submit payment for review";alert(err.message||"Could not submit payment request.")}});
+  card.append(form);
+ }else card.append(node("div","plan-action","No payment required · Starter access"));
+ return card;
+}
+async function loadHistory(){
+ const{data,error}=await window.__NEXTGEN_SB.from("payment_requests").select("id,plan_code,amount,currency,provider,status,created_at").eq("user_id",window.__NEXTGEN_USER.id).order("created_at",{ascending:false}).limit(30);
+ if(error)throw error;const wrap=$("paymentHistory");wrap.replaceChildren();
+ if(!data?.length){wrap.append(node("article","feature","No payment requests yet."));return}
+ for(const r of data){const a=node("article","feature history-card"),code=r.plan_code.replaceAll("_"," ").toUpperCase(),title=node("strong","",code+" · "+r.provider.toUpperCase()),status=node("small","", "Status: "+r.status.replaceAll("_"," ").toUpperCase()),amount=node("div","metric",money(r.amount,r.currency)),meta=node("small","",new Date(r.created_at).toLocaleString()+" · Ref "+r.id.slice(0,8));a.append(title,status,amount,meta);wrap.append(a)}
+}
+async function start(){
+ if(!cfg.url||!cfg.publishableKey)throw new Error("Supabase public configuration is missing.");
+ const sb=createClient(cfg.url,cfg.publishableKey,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}});
+ const{data:{user},error:authError}=await sb.auth.getUser();if(authError||!user){location.href="../account/auth.html?next=payments";return}
+ window.__NEXTGEN_SB=sb;window.__NEXTGEN_USER=user;$("connectionStatus").textContent="SUPABASE CONNECTED · SIGNED IN";
+ const{data:plans,error}=await sb.from("payment_plans").select("plan_code,display_name,description,price_amount,currency,billing_interval").eq("is_active",true);
+ if(error)throw error;const wrap=$("plans");wrap.replaceChildren();
+ const sorted=(plans||[]).sort((a,b)=>planOrder.indexOf(a.plan_code)-planOrder.indexOf(b.plan_code));
+ for(const p of sorted)wrap.append(makePlanCard(p));await loadHistory();
+}
+start().catch(e=>{$("connectionStatus").textContent="CONNECTION ERROR";$("plans").replaceChildren(node("article","plan-card",e.message||"Could not load plans."))});
