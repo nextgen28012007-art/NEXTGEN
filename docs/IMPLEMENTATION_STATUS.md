@@ -1,3 +1,27 @@
+## Current verified status — 2026-12-20 (supersedes older status notes below)
+
+- Browser E2E is now green: PR #2 fixed the sign-in navigation wait, was merged to `main` as `31652211a12bf20dfaa9abf74a936d8653eacd54`, and post-merge GitHub Actions Run #77 passed **16/16** tests. The PR validation Run #76 also passed 16/16.
+- Supabase currently has 1 Auth user and 1 active Owner role assignment. No active Super Admin, Admin or platform Moderator assignments, explicit permission grants, or business memberships were present at this audit. The Owner has **0 verified TOTP factors**, so privileged operations remain blocked until authenticator enrollment is completed.
+- All 26/26 exposed public tables have RLS enabled and policies. There are 0 public tables without RLS, 0 public tables without policies, 0 SECURITY DEFINER functions in the public schema, and 0 private SECURITY DEFINER functions executable by `anon`. Private-schema no-policy notices are intentional because browser roles have no direct table access.
+- Supabase Security Advisor still reports leaked-password protection disabled and 7 informational private-schema RLS/no-policy findings. Performance Advisor reports 9 overlapping permissive-policy findings and 30 unused-index INFO findings; these were not changed blindly because they require workload and authorization review.
+- `nextgen-ai-chat` is ACTIVE at version 4 with JWT verification enabled. Edge Function secret values cannot be inspected through the connected tools. Configure `OPENAI_API_KEY` (primary) and `GEMINI_API_KEY` (fallback), then run a live authenticated AI test. Historical 503 logs came from older function deployments; they do not prove the current v4 provider configuration works.
+- No Supabase Storage buckets exist and the current frontend scan did not find an active Storage upload flow. Do not create a bucket until an actual upload feature, ownership model, size/MIME limits and object policies are defined.
+- GitHub repository rulesets currently return an empty list. Branch-protection settings could not be read because the connected GitHub integration lacks the required permission; the main branch protection state is therefore **unverified**.
+- Hosting and production deployment are still deferred. No final domain/provider was configured, so host-level CSP/HSTS/security headers and final Auth redirect URLs cannot yet be verified.
+
+### Remaining release blockers
+1. Owner completes TOTP enrollment in User Panel → Security.
+2. Owner enables Supabase Auth leaked-password protection and reviews email confirmation, SMTP, OTP expiry, CAPTCHA/bot protection and Auth rate limits.
+3. Add the OpenAI and Gemini Edge Function secrets in Supabase Dashboard and verify a real authenticated AI response plus fallback behavior.
+4. Run live role tests using separate Owner, Super Admin, Admin, business Moderator and ordinary-user accounts; verify cross-workspace isolation and permission revocation. Do not create privileged assignments without the intended account IDs and explicit permission plan.
+5. Enable and verify GitHub main-branch protection with required passing checks.
+6. Confirm final hosting/domain, configure security response headers and exact Supabase Auth redirect allow-list, then perform backup/restore, dependency, accessibility, mobile and independent security checks.
+7. Payment gateway, webhook signature verification, subscription lifecycle, notification delivery and any future file-upload storage remain separate feature milestones.
+
+A green 16/16 browser suite confirms the tested browser workflows only; it is not a penetration test or a production-readiness certificate.
+
+---
+
 # NEXTGEN Implementation Status
 
 Last reviewed: 2026-12-19 (Supabase foundation update)
