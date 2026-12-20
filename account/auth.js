@@ -8,9 +8,10 @@
   const config = window.NEXTGEN_SUPABASE_CONFIG || {};
   const sdk = window.supabase;
   const message = $("auth-message");
-  const panels = ["register", "login", "forgot", "verify", "verify-otp", "new-password", "mfa"];
+  const panels = ["register", "login", "forgot", "verify", "verify-otp", "recovery-otp", "new-password", "mfa"];
   let client = null;
   let pendingEmail = "";
+  let pendingRecoveryEmail = "";
   let pendingMfa = null;
 
   const setStage = (stage) => {
@@ -46,7 +47,7 @@
       const element = $(panel + "-panel");
       if (element) element.hidden = panel !== name;
     });
-    const secondary = ["forgot", "verify", "verify-otp", "new-password", "mfa"].includes(name);
+    const secondary = ["forgot", "verify", "verify-otp", "recovery-otp", "new-password", "mfa"].includes(name);
     $("auth-tabs").hidden = secondary;
     $("auth-footnote").hidden = secondary;
     $("register-tab").setAttribute("aria-selected", String(name === "register"));
@@ -57,6 +58,7 @@
       forgot: ["Reset your password", "Request a secure password reset."],
       verify: ["Verify your email", "Check your inbox for a confirmation link."],
       "verify-otp": ["Enter your email code", "Enter the 6-digit code sent to your email address."],
+      "recovery-otp": ["Verify password reset", "Enter the 6-digit recovery code sent to your email."],
       "new-password": ["Choose a new password", "Set a new password for your NEXTGEN account."],
       mfa: ["Verify your identity", "Enter the current code from your authenticator app to continue."]
     };
@@ -197,6 +199,7 @@
     });
     $("back-login").addEventListener("click", () => showPanel("login"));
     $("verify-otp-back-login").addEventListener("click", () => showPanel("login"));
+    $("recovery-otp-back-login").addEventListener("click", () => showPanel("login"));
 
     await runForm("login-form", "Signing in…", async () => {
       setStage("login:request");
@@ -301,7 +304,23 @@
         { redirectTo: callbackUrl() }
       ), "Password recovery request");
       if (result.error) throw result.error;
-      showMessage("If that email belongs to an account, a recovery link has been requested.", "success");
+      pendingRecoveryEmail = $("forgot-email").value.trim().toLowerCase();
+      $("recovery-otp-email").textContent = pendingRecoveryEmail;
+      $("recovery-otp-code").value = "";
+      showPanel("recovery-otp");
+      showMessage("If that email belongs to an account, a 6-digit recovery code has been requested. Check your inbox and spam folder.", "success");
+    });
+
+    await runForm("recovery-otp-form", "Verifying…", async () => {
+      if (!pendingRecoveryEmail) throw new Error("Recovery email is missing. Request a new password reset code.");
+      const token = $("recovery-otp-code").value.trim();
+      if (!/^\d{6}$/.test(token)) throw new Error("Enter the 6-digit recovery code from your email.");
+      const result = await withTimeout(requireClient().auth.verifyOtp({ email: pendingRecoveryEmail, token, type: "recovery" }), "Recovery code verification");
+      if (result.error) throw result.error;
+      if (!result.data?.session || !result.data?.user) throw new Error("The recovery code could not be verified. Request a new code and try again.");
+      showPanel("new-password");
+      showMessage("Recovery code verified. Choose a new password.", "success");
+      $("new-password").focus();
     });
 
     await runForm("new-password-form", "Updating…", async () => {
@@ -310,6 +329,8 @@
       const result = await withTimeout(requireClient().auth.updateUser({ password }), "Password update");
       if (result.error) throw result.error;
       await requireClient().auth.signOut();
+      pendingRecoveryEmail = "";
+      $("recovery-otp-code").value = "";
       history.replaceState(null, "", location.pathname);
       showPanel("login");
       showMessage("Password updated. Sign in with your new password.", "success");
