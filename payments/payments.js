@@ -28,13 +28,13 @@ function makePlanCard(plan){
   const select=node("select");select.required=true;select.name="provider";
   for(const [v,t] of [["bkash","bKash"],["nagad","Nagad"],["rocket","Rocket"]]){const o=node("option","",t);o.value=v;select.append(o)}
   const trxLabel=node("label","","Transaction ID / TrxID"),trx=node("input");trx.required=true;trx.minLength=4;trx.maxLength=120;trx.autocomplete="off";trx.name="trxid";trx.placeholder="Enter TrxID from your receipt";
-  const hint=node("p","payment-hint","Submit your transaction reference for manual verification. Do not enter your PIN or OTP.");
-  const btn=node("button","","Submit payment for review");btn.type="submit";
+  const hint=node("p","payment-hint","Your TrxID will be saved securely as Pending Verification. Automatic provider verification will be enabled after the official merchant API is connected. Never enter your PIN or OTP.");
+  const btn=node("button","","Submit transaction ID");btn.type="submit";
   form.append(methodLabel,select,trxLabel,trx,hint,btn);
   form.addEventListener("submit",async e=>{e.preventDefault();btn.disabled=true;btn.textContent="Submitting…";try{
-   const{error}=await window.__NEXTGEN_SB.from("payment_requests").insert({user_id:window.__NEXTGEN_USER.id,plan_code:plan.plan_code,amount:plan.price_amount,currency:plan.currency,provider:select.value,status:"created",customer_reference:trx.value.trim()});
-   if(error)throw error;form.reset();btn.textContent="Submitted for review";await loadHistory();
-  }catch(err){btn.disabled=false;btn.textContent="Submit payment for review";alert(err.message||"Could not submit payment request.")}});
+   const{error}=await window.__NEXTGEN_SB.from("payment_requests").insert({user_id:window.__NEXTGEN_USER.id,plan_code:plan.plan_code,amount:plan.price_amount,currency:plan.currency,provider:select.value,status:"pending",customer_reference:trx.value.trim()});
+   if(error)throw error;form.reset();btn.textContent="Saved · Pending Verification";await loadHistory();
+  }catch(err){btn.disabled=false;btn.textContent="Submit transaction ID";const duplicate=err?.code==="23505"||/payment_requests_provider_trxid_unique/i.test(err?.message||"");alert(duplicate?"This Transaction ID has already been submitted for this payment provider. Please check the ID and receipt.":(err.message||"Could not submit payment request."))}});
   card.append(form);
  }else card.append(node("div","plan-action","No payment required · Starter access"));
  return card;
