@@ -1,6 +1,6 @@
 # Supabase SQL source of truth
 
-The active NEXTGEN database is Supabase PostgreSQL. Production currently records 34 migrations.
+The active NEXTGEN database is Supabase PostgreSQL. Production currently records 35 migrations.
 
 ## Applied migration versions
 
