@@ -2,7 +2,8 @@ import { test, expect } from "@playwright/test";
 
 const routes = [
   ["/", "NEXTGEN"],
-  ["/account/auth.html", "Your NEXTGEN journey starts here."]
+  ["/account/auth.html", "Your NEXTGEN journey starts here."],
+  ["/account/help.html", "Help Center"]
 ] as const;
 
 for (const [route, expected] of routes) {
@@ -13,6 +14,20 @@ for (const [route, expected] of routes) {
     await expect(page.locator("body")).toContainText(expected);
   });
 }
+
+test("Help Center FAQ search and category filters work", async ({ page }) => {
+  await page.goto("/account/help.html");
+  const articles=page.locator(".faq-item");
+  await expect(articles).toHaveCount(11);
+  await page.locator("#faq-search").fill("manual verification");
+  await expect(articles.filter({hasText:"How do subscription payments work?"})).toBeVisible();
+  await expect(articles.filter({hasText:"How do I create a NEXTGEN account?"})).toBeHidden();
+  await page.locator("#faq-search").fill("");
+  await page.locator('[data-filter="learning"]').click();
+  await expect(articles.filter({hasText:"Are live classes and certificates available?"})).toBeVisible();
+  await expect(articles.filter({hasText:"How do subscription payments work?"})).toBeHidden();
+  await expect(page.locator("#faq-count")).toContainText("1 of 11");
+});
 
 test("public dashboard has honest status and keeps Owner controls separate", async ({ page }) => {
   await page.goto("/");
