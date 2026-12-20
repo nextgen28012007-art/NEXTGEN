@@ -39,6 +39,11 @@ class MainActivity : Activity() {
             setTextColor(Color.WHITE)
             gravity = Gravity.CENTER
             visibility = View.GONE
+            setOnClickListener {
+                visibility = View.GONE
+                progress.visibility = View.VISIBLE
+                webView.reload()
+            }
         }
         root.addView(webView, FrameLayout.LayoutParams(-1, -1))
         root.addView(progress, FrameLayout.LayoutParams(-1, 5, Gravity.TOP))
@@ -72,7 +77,7 @@ class MainActivity : Activity() {
                 view: WebView?, request: WebResourceRequest?, error: android.webkit.WebResourceError?
             ) {
                 if (request?.isForMainFrame == true) {
-                    message.text = "Connection problem. Check your internet and tap Reload."
+                    message.text = "Connection problem. Check your internet, then tap here to retry."
                     message.visibility = View.VISIBLE
                 }
             }
