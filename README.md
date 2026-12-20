@@ -55,7 +55,7 @@ The User Panel and Admin Panel are separate experiences and separate route group
 - A working frontend or database schema does not mean the whole platform is production-ready.
 - The live database now includes cloud tables for AI conversations, Business, Community, Design, Education, Developer snippets, User Panel and payment requests. The Design/Education/Developer/Community pages persist account data through Supabase; course and sample content still needs product review.
 - The AI chat Edge Function is active with JWT verification, but actual OpenAI/Gemini secret configuration and live provider/fallback behavior are not verified. File attachments and multimodal analysis are not connected.
-- The payment subscription lifecycle is being developed in draft PR #5. Its migration is not applied to production; TrxID review remains manual and does not use an official merchant API.
+- The payment subscription lifecycle is included in draft PR #5. The production Supabase migration history confirms the payment-review/subscription lifecycle migration and related safeguards are applied; TrxID review remains manual and does not use an official merchant API.
 - Email delivery, full account lifecycle processing, notification delivery, complete role testing, independent security review and final hosting/security configuration remain outstanding.
 - The Owner dashboard's SECURITY DEFINER RPC is guarded by `auth.uid()` and an active Owner check, but Supabase Security Advisor flags authenticated SECURITY DEFINER functions for review. Do not dismiss that warning without a separate security review.
 - Private tables intentionally have RLS enabled with no direct client policies; access is through trusted, narrowly scoped functions.
