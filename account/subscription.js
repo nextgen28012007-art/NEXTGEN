@@ -7,7 +7,7 @@ async function start(){
  if(!cfg.url||!cfg.publishableKey)throw new Error("Account service configuration is missing.");
  const sb=createClient(cfg.url,cfg.publishableKey,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}});
  const {data:{user},error:authError}=await sb.auth.getUser();
- if(authError||!user){location.href="../account/auth.html?next=account%2Fsubscription.html";return}
+ if(authError||!user){location.href="../account/auth.html?next=account-subscription";return}
  const [subRes,payRes]=await Promise.all([
   sb.from("user_subscriptions").select("id,plan_code,status,amount,currency,starts_at,ends_at,payment_plans(display_name)").eq("user_id",user.id).eq("status","active").gt("ends_at",new Date().toISOString()).order("ends_at",{ascending:false}).limit(1).maybeSingle(),
   sb.from("payment_requests").select("id,plan_code,amount,currency,provider,status,created_at,reviewer_note").eq("user_id",user.id).order("created_at",{ascending:false}).limit(30)
