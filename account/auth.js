@@ -82,6 +82,7 @@
       business: "../business/index.html",
       ai: "../ai/chat.html",
       payments: "../payments/",
+      "account-subscription": "../account/subscription.html",
       "account-requests": "../admin/account-requests.html",
       "community-moderation": "../admin/community-moderation.html",
       "owner-admin": "../admin/index.html",
