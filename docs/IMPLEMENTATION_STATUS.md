@@ -1,3 +1,36 @@
+# Current verified state — 2026-12-20 (supersedes earlier status snapshots below)
+
+## Live backend and security
+- Supabase project `pmxplsuezcyxcvypvkmt` is ACTIVE_HEALTHY on PostgreSQL 17.
+- Current schema inventory has 26 public tables and seven private tables. All listed tables have RLS enabled.
+- Public tables include User Panel, Business, Community, Design, Education, Developer, AI chat and payment request data. Design projects, Education enrollments/progress/quiz attempts, Developer snippets and Community posts/comments/reactions use Supabase-backed storage; their content catalogs and several advanced workflows remain limited.
+- Current Auth inventory: one user and one profile, but zero active platform role assignments. An older `platform.owner_bootstrapped` audit event targets a different account. Owner access is therefore blocked until the intended Owner account is explicitly confirmed and safely bootstrapped. Do not infer or silently restore Owner access.
+- Security Advisor currently reports leaked-password protection disabled, nine overlapping permissive-policy warnings and informational private-schema RLS/no-policy findings. These require deliberate review; do not weaken RLS to silence warnings.
+- The `nextgen-ai-chat` Edge Function is ACTIVE at version 7 with JWT verification enabled. Secret values cannot be inspected through the connected tools; OpenAI primary and Gemini fallback behavior has not been verified with a real request.
+- No Storage buckets are currently configured. AI file attachment/upload is not implemented.
+- Payment subscription lifecycle work is in draft PR #5. The migration is not applied to production. Manual TrxID review is not automatic provider verification.
+- Cloudflare Pages preview and Cloudflare Worker deployment are separate. A Pages preview for an earlier dashboard commit was successful, while the Worker deployment reported failure. Confirm the exact deployment before claiming production is live.
+
+## Current code changes under review
+- PR #4: dashboard foundation and navigation cleanup; draft, not merged.
+- PR #5: Owner/MFA payment review, subscription activation/renewal, User Panel billing history and payment E2E coverage; draft, not merged.
+- Payment form now handles successful submission separately from history-refresh failure and allows another TrxID submission without a page reload.
+- Owner payment review now restores controls and reports errors if the RPC call fails at the network layer.
+- Database lifecycle checks were run in rollback-only transactions; no schema or test data was retained in production.
+
+## Release gates
+1. Confirm the intended Owner Auth account, then complete TOTP enrollment and a controlled Owner bootstrap.
+2. Fix the GitHub Actions E2E test account configuration; previous authenticated runs failed with Supabase `Invalid login credentials`.
+3. Enable leaked-password protection and review SMTP, email confirmation, OTP expiry, CAPTCHA/bot controls and rate limits.
+4. Test real OpenAI primary and Gemini fallback requests with secrets configured in Supabase Edge Function settings.
+5. Complete multi-account tests for Owner, Super Admin, Admin, business-scoped Moderator and ordinary users, including permission revocation and cross-workspace isolation.
+6. Complete real module workflow tests, accessibility/mobile checks, dependency/security review, backup/restore rehearsal and host security-header/redirect configuration.
+7. Merge only after required checks pass; publish only after production migration and live smoke tests succeed.
+
+A green browser suite is not a penetration test or a production-readiness certificate. Zero bugs cannot be guaranteed; the release process is designed to find, fix and retest defects.
+
+---
+
 ## OTP UI and authenticated browser verification — 2026-12-20 (Run #85)
 
 - Updated the signup OTP verification success path so a verified user continues through the existing post-login/MFA gate rather than being sent back to the sign-in form.
