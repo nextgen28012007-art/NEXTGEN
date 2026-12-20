@@ -25,7 +25,7 @@ async function loadTasks() {
 async function loadNotes(){
  const {data,error}=await db.from("user_workspace_items").select("id,title,description,item_data,updated_at").eq("user_id",user.id).eq("module_code","general").eq("item_type","note").order("updated_at",{ascending:false}).limit(100);
  if(error)throw error;const list=$("noteList");list.replaceChildren();if(!data?.length)return empty(list,"No notes yet. Save your first note above.");
- for(const note of data){const {card}=itemCard(note.title,note.item_data?.body||note.description||"");const actions=document.createElement("div");actions.className="item-actions");
+ for(const note of data){const {card}=itemCard(note.title,note.item_data?.body||note.description||"");const actions=document.createElement("div");actions.className="item-actions";
   actions.append(safeButton("Edit","",()=>openNoteEditor(note)));
   actions.append(safeButton("Delete","danger",async()=>{if(!confirm("Delete this note?"))return;try{const {error}=await db.from("user_workspace_items").delete().eq("id",note.id).eq("user_id",user.id);if(error)throw error;say("Note deleted.");await loadNotes();}catch(error){showError("Could not delete note.",error);}}));
   card.append(actions);list.append(card);
