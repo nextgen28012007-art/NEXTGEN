@@ -7,7 +7,7 @@
   <meta name="description" content="NEXTGEN — One Platform. Endless Possibilities.">
   <title>NEXTGEN — Dashboard</title>
   <link rel="stylesheet" href="assets/css/style.css">
-  <script src="assets/js/app.js?v=5345262" defer></script>
+  <script src="assets/js/app.js?v=workspace1" defer></script>
 </head>
 <body>
   <div class="app-shell">
@@ -64,7 +64,7 @@
         </div>
       </section>
 
-      <section class="module-grid" aria-label="NEXTGEN modules">
+      <section class="module-grid" id="modules" aria-label="NEXTGEN modules">
         <a class="module-card module-ai" href="ai/chat.html"><span class="module-icon">✧</span><strong>NEXTGEN<br>AI</strong></a>
         <a class="module-card module-tools" href="tools/"><span class="module-icon">⚒</span><strong>NEXTGEN<br>Tools</strong></a>
         <a class="module-card module-business" href="business/"><span class="module-icon">▣</span><strong>NEXTGEN<br>Business</strong></a>
@@ -111,14 +111,14 @@
         </article>
 
         <article class="panel features-panel">
-          <div class="panel-heading"><h3><span class="heading-icon yellow">★</span>Top Features</h3><a href="#features">Explore All →</a></div>
+          <div class="panel-heading"><h3><span class="heading-icon yellow">★</span>Top Features</h3><a href="#modules">Explore All →</a></div>
           <div class="feature-list">
-            <button class="feature-item" data-action="chat"><span class="feature-icon purple">✧</span><small>AI Chat</small></button>
-            <button class="feature-item" data-action="vision"><span class="feature-icon blue">◉</span><small>Vision</small></button>
-            <button class="feature-item" data-action="research"><span class="feature-icon green">⌕</span><small>Research</small></button>
-            <button class="feature-item" data-action="tasks"><span class="feature-icon pink">☑</span><small>Tasks</small></button>
-            <button class="feature-item" data-action="notes"><span class="feature-icon orange">▤</span><small>Notes</small></button>
-            <button class="feature-item" data-action="files"><span class="feature-icon blue">☁</span><small>Cloud</small></button>
+            <a class="feature-item" href="ai/chat.html"><span class="feature-icon purple">✧</span><small>AI Chat</small></a>
+            <a class="feature-item" href="workspace/"><span class="feature-icon pink">☑</span><small>Tasks</small></a>
+            <a class="feature-item" href="workspace/"><span class="feature-icon orange">▤</span><small>Notes</small></a>
+            <a class="feature-item" href="tools/"><span class="feature-icon blue">⚒</span><small>Tools</small></a>
+            <a class="feature-item" href="education/"><span class="feature-icon green">⌑</span><small>Education</small></a>
+            <a class="feature-item" href="developer/"><span class="feature-icon blue">⌘</span><small>Developer</small></a>
           </div>
         </article>
       </section>
