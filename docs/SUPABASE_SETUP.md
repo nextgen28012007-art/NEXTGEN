@@ -39,10 +39,11 @@ In Supabase Dashboard, open the NEXTGEN project and:
 2. Set the real website URL only after the final domain is known. Until then, use the exact local development origin when testing.
 3. Add the exact redirect URL used by the app to the allowed redirect URLs. Do not use a broad wildcard for production.
 4. Open **Authentication → Providers → Email** and confirm email/password sign-in is enabled.
-5. Keep email confirmation enabled.
-6. Configure a verified SMTP sender before relying on production verification or password-reset delivery. Do not put SMTP credentials in GitHub or chat.
-7. Review the confirmation and password-reset email templates.
-8. Test signup, confirmation, login, logout and password recovery with a test account.
+5. Set the Email OTP length to **8 digits** in Supabase Dashboard → Authentication → Sign In / Providers → Email. This is a Supabase Auth project setting; changing the website input alone does not change the code Supabase generates.
+6. Keep email confirmation enabled.
+7. Configure a verified SMTP sender before relying on production verification or password-reset delivery. Do not put SMTP credentials in GitHub or chat.
+8. Review the confirmation and password-reset email templates.
+9. Test signup, confirmation, login, logout and password recovery with a test account.
 
 ## Owner bootstrap
 

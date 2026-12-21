@@ -1,0 +1,184 @@
+/* NEXTGEN Premium Blue winter theme — shared across all 27 public pages. */
+:root{
+  color-scheme:dark;
+  --bg:#061226;
+  --panel:#0b1b35;
+  --panel-2:#102747;
+  --line:rgba(75,156,255,.28);
+  --teal:#55aaff;
+  --cyan:#b8e2ff;
+  --text:#f3f8ff;
+  --muted:#a9bdd8;
+  --primary:#287dff;
+  --accent:#8dc5ff;
+  --sidebar:244px;
+  accent-color:#4d9cff;
+}
+html{background:#061226;scroll-behavior:smooth}
+body{
+  background:
+    radial-gradient(ellipse at 78% 0%,rgba(31,112,225,.22),transparent 43%),
+    radial-gradient(ellipse at 8% 86%,rgba(24,76,153,.18),transparent 39%),
+    linear-gradient(145deg,#050e20 0%,#0a1b35 52%,#061226 100%)!important;
+  color:var(--text);
+}
+::selection{background:rgba(55,139,255,.42);color:#fff}
+a{text-decoration-color:rgba(141,197,255,.62)}
+button,.btn,.action,.auth-submit,input,select,textarea{accent-color:#4d9cff}
+:focus-visible{outline:2px solid #8dc5ff!important;outline-offset:3px}
+.panel,.card,.auth-card,.side,.sidebar,.upgrade-card,.modal,.hero,.workspace-card,.tool-card,.feature-card{
+  border-color:rgba(75,156,255,.30)!important;
+}
+.panel,.card,.auth-card,.side,.workspace-card,.tool-card,.feature-card{
+  box-shadow:0 14px 38px rgba(0,0,0,.32),inset 0 1px 0 rgba(219,238,255,.055);
+}
+button:hover,.btn:hover,.action:hover{filter:brightness(1.10)}
+/* Premium blue accents across the platform's shared UI components. */
+.sidebar{background:linear-gradient(180deg,#07152b,#0a1d39 66%,#06152b)!important}
+.nav-link:hover,.nav-link.active{background:linear-gradient(90deg,rgba(37,125,255,.24),rgba(25,86,170,.12))!important;border-color:rgba(91,166,255,.72)!important;box-shadow:0 0 17px rgba(49,133,255,.14)!important}
+.topbar{border-color:rgba(83,151,231,.20)!important}
+.hero{background:radial-gradient(ellipse at 72% 52%,rgba(36,126,255,.22),transparent 43%),linear-gradient(112deg,#07172d,#0a2345 56%,#0b2d55)!important}
+.panel,.card,.auth-card,.workspace-card,.tool-card,.feature-card{background-color:rgba(10,28,54,.92)}
+.btn-primary,.auth-submit{background:linear-gradient(105deg,#398dff,#1765e8)!important;color:#fff!important;box-shadow:0 8px 24px rgba(28,112,242,.24)!important}
+.btn-outline{border-color:#4d9cff!important;color:#d9edff!important}
+.welcome-pill{background:linear-gradient(90deg,#185dbb,#287fe8)!important;box-shadow:0 0 20px rgba(43,130,255,.25)!important}
+.hero h1 em,.hero-slogan,.heading-icon,.panel-heading a,.workspace-status-copy a{color:#8fcaff!important}
+.profile-link{border-color:#4d9cff!important;color:#b8ddff!important}
+.search-box,.icon-button,.language-button{border-color:rgba(91,166,255,.35)!important}
+.quick-item{background:rgba(22,57,99,.66)!important}
+.quick-item:hover{background:rgba(35,100,170,.48)!important}
+.module-ai,.module-education,.module-developer{--module-line:#2869c6;--module-bg:linear-gradient(145deg,#12376b,#0a1d3b);--module-color:#b8dcff;--module-glow:rgba(50,132,255,.55)}
+.module-tools,.module-fun{--module-line:#2479a9;--module-bg:linear-gradient(145deg,#0b3b5a,#09243e);--module-color:#8de2ff;--module-glow:rgba(38,173,235,.45)}
+/* Minimal, soft white snowfall across the site, including the brand name. */
+html::before,html::after{
+  content:"";
+  position:fixed;
+  inset:-100px 0 0;
+  z-index:99999;
+  pointer-events:none;
+  background-repeat:repeat;
+  background-image:
+    radial-gradient(circle,rgba(255,255,255,.62) 0 .55px,transparent 1.05px),
+    radial-gradient(circle,rgba(255,255,255,.48) 0 .45px,transparent .95px),
+    radial-gradient(circle,rgba(255,255,255,.38) 0 .5px,transparent 1px);
+}
+html::before{
+  opacity:.30;
+  background-size:83px 97px,127px 139px,61px 73px;
+  background-position:7px 0,49px 31px,22px 16px;
+  filter:drop-shadow(0 0 1px rgba(188,222,255,.24));
+  animation:nextgen-snow-near 23s linear infinite;
+}
+html::after{
+  opacity:.13;
+  background-size:113px 131px,71px 89px,149px 157px;
+  background-position:41px 19px,17px 54px,83px 7px;
+  filter:blur(.1px);
+  animation:nextgen-snow-far 34s linear infinite;
+}
+/* Keep the familiar soft snow caps, now with a cool blue-white tint. */
+body::after{
+  content:"";position:fixed;top:0;left:0;right:0;height:36px;z-index:99998;pointer-events:none;
+  background:linear-gradient(180deg,rgba(246,251,255,.96) 0%,rgba(224,240,255,.88) 22%,rgba(205,229,251,.58) 46%,rgba(205,229,251,0) 100%);
+  clip-path:polygon(0 0,100% 0,100% 24%,98% 22%,96% 35%,94% 24%,92% 30%,90% 18%,88% 28%,86% 20%,84% 35%,82% 23%,80% 32%,78% 18%,76% 30%,74% 22%,72% 36%,70% 20%,68% 29%,66% 18%,64% 33%,62% 22%,60% 30%,58% 17%,56% 28%,54% 20%,52% 34%,50% 22%,48% 31%,46% 18%,44% 29%,42% 20%,40% 35%,38% 23%,36% 31%,34% 18%,32% 29%,30% 21%,28% 34%,26% 20%,24% 30%,22% 18%,20% 32%,18% 21%,16% 29%,14% 17%,12% 31%,10% 20%,8% 34%,6% 22%,4% 30%,2% 18%,0 28%);
+  filter:drop-shadow(0 2px 4px rgba(190,220,255,.20));
+}
+body::before{
+  content:"";position:fixed;left:0;right:0;bottom:0;height:56px;z-index:99998;pointer-events:none;
+  background:linear-gradient(0deg,rgba(248,252,255,.97) 0%,rgba(229,241,255,.91) 24%,rgba(207,229,250,.72) 55%,rgba(205,229,251,0) 100%);
+  clip-path:polygon(0 58%,2% 53%,4% 60%,6% 46%,8% 55%,10% 42%,12% 50%,14% 38%,16% 49%,18% 42%,20% 54%,22% 40%,24% 48%,26% 35%,28% 46%,30% 39%,32% 51%,34% 37%,36% 47%,38% 34%,40% 46%,42% 38%,44% 51%,46% 39%,48% 47%,50% 33%,52% 46%,54% 38%,56% 52%,58% 40%,60% 49%,62% 35%,64% 47%,66% 38%,68% 52%,70% 40%,72% 48%,74% 34%,76% 46%,78% 39%,80% 52%,82% 40%,84% 49%,86% 36%,88% 47%,90% 39%,92% 54%,94% 42%,96% 51%,98% 40%,100% 48%,100% 100%,0 100%);
+  filter:drop-shadow(0 -3px 6px rgba(190,220,255,.16));
+}
+@keyframes nextgen-snow-near{
+  0%{background-position:7px -100px,49px -69px,22px -84px}
+  25%{background-position:25px 105px,20px 128px,39px 96px}
+  50%{background-position:2px 310px,61px 336px,9px 292px}
+  75%{background-position:31px 515px,35px 548px,48px 488px}
+  100%{background-position:12px 720px,70px 760px,17px 680px}
+}
+@keyframes nextgen-snow-far{
+  0%{background-position:41px -100px,17px -46px,83px -93px}
+  33%{background-position:18px 170px,43px 205px,51px 188px}
+  66%{background-position:57px 440px,6px 485px,99px 472px}
+  100%{background-position:29px 710px,54px 760px,64px 740px}
+}
+@media(prefers-reduced-motion:reduce){
+  html::before,html::after{animation:none;opacity:.24}
+  *,*::before,*::after{scroll-behavior:auto!important;transition-duration:.01ms!important}
+}
+
+
+/* Brand header: plain NEXTGEN wordmark with gentle white snow resting above it. */
+.brand-name{
+  position:relative;display:inline-block;padding:8px 10px 14px;
+  color:#fff;font-size:27px;font-weight:900;letter-spacing:2.4px;
+  line-height:1;text-shadow:0 2px 12px rgba(255,255,255,.18);
+}
+.brand-name::before{
+  content:"";position:absolute;left:3px;right:0;top:0;height:7px;
+  background:linear-gradient(180deg,#fff,rgba(235,246,255,.72));
+  border-radius:8px 8px 55% 35%;clip-path:polygon(0 0,100% 0,100% 55%,88% 42%,76% 72%,63% 45%,49% 80%,35% 47%,20% 70%,8% 45%,0 60%);
+  filter:drop-shadow(0 2px 3px rgba(210,235,255,.25));
+}
+.brand{min-height:78px}
+body,.nav-link,.panel,.module-card,.quick-item,.profile-mini strong,.profile-link,.footer{
+  font-weight:600;
+}
+
+
+/* NEXTGEN winter refresh: light sky-blue surfaces and readable dark text. */
+:root{
+  color-scheme:light;
+  --bg:#eaf5ff;--panel:#ffffff;--panel-2:#f4faff;
+  --line:#c7e1f7;--teal:#4b9bd8;--cyan:#1676bb;
+  --text:#142f49;--muted:#49647d;--primary:#2588d8;--accent:#176fae;
+  accent-color:#2588d8;
+}
+html,body{background:#eaf5ff!important;color:#142f49!important}
+body{
+  background:
+    radial-gradient(ellipse at 80% 0%,rgba(125,194,245,.25),transparent 44%),
+    radial-gradient(ellipse at 8% 80%,rgba(174,218,250,.26),transparent 42%),
+    linear-gradient(145deg,#f5fbff 0%,#eaf5ff 55%,#e2f1ff 100%)!important;
+}
+.sidebar{background:linear-gradient(180deg,#f8fcff,#e8f4ff 70%,#f5faff)!important;border-right:1px solid #c7e1f7!important}
+.topbar{border-color:#c9e0f3!important}
+.nav-link{color:#173650!important}
+.nav-link:hover,.nav-link.active{background:linear-gradient(90deg,#d7edff,#eaf6ff)!important;border-color:#91c8ee!important;box-shadow:0 3px 14px rgba(50,130,190,.10)!important}
+.panel,.card,.auth-card,.workspace-card,.tool-card,.feature-card,.modal,.upgrade-card{
+  background:#fff!important;color:#173650!important;border-color:#c7e1f7!important;
+  box-shadow:0 10px 28px rgba(51,112,157,.09)!important;
+}
+.panel p,.card p,.auth-card p,.workspace-status-copy p,.update-item p{color:#49647d!important}
+.search-box,.icon-button,.language-button,.select-label,.quick-item{
+  background:#f6fbff!important;color:#173650!important;border-color:#c7e1f7!important;
+}
+.search-box input,.search-box input::placeholder{color:#36536d!important}
+.profile-link,.panel-heading a,.hero-slogan,.hero h1 em,.heading-icon{color:#176fae!important}
+.btn-primary,.auth-submit{background:linear-gradient(105deg,#55b3ed,#2588d8)!important;color:#fff!important;box-shadow:0 7px 18px rgba(37,136,216,.18)!important}
+.btn-outline{background:#f6fbff!important;color:#176fae!important;border-color:#86bce5!important}
+.hero{background:radial-gradient(ellipse at 72% 52%,rgba(102,185,242,.26),transparent 43%),linear-gradient(112deg,#e5f3ff,#d5ebff 58%,#c6e4fb)!important;border-color:#b5d9f4!important;color:#173650!important}
+.hero-copy p,.hero h2{color:#294a66!important}
+.module-card{filter:saturate(.75);box-shadow:0 7px 18px rgba(51,112,157,.10)}
+.module-card strong{color:#fff!important}
+.quick-item:hover{background:#e3f2ff!important}
+.footer{color:#49647d!important}
+input,select,textarea{color:#173650}
+.modal{background:linear-gradient(145deg,#fff,#eaf5ff)!important}
+.modal p{color:#49647d!important}
+.workspace-status-copy{background:linear-gradient(120deg,#eff8ff,#fff)!important;border-color:#c7e1f7!important}
+.workspace-status-copy strong{color:#173650!important}
+/* Use the winter NEXTGEN wordmark in every shared brand slot. */
+.brand{
+  min-height:78px!important;
+  background-image:url("../brand/nextgen-logo.svg");
+  background-repeat:no-repeat;background-position:left center;background-size:min(220px,100%) auto;
+}
+.brand>*{visibility:hidden!important}
+.brand-logo{visibility:hidden!important}
+/* Snow remains light and sparse, never obscuring controls or text. */
+html::before{opacity:.20!important}
+html::after{opacity:.09!important}
+body::before{opacity:.55}
+body::after{opacity:.50}
+@media(prefers-reduced-motion:reduce){html::before,html::after{animation:none!important}}

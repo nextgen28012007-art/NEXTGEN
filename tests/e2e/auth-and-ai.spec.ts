@@ -1,32 +1,38 @@
 import { test, expect } from "@playwright/test";
-import { hasCredentials, signIn } from "./helpers";
+import { getAuthBlockReason, hasCredentials, signIn } from "./helpers";
 
 
 test.describe("Email OTP registration UI", () => {
-  test("registration verification panel accepts a six-digit email code", async ({ page }) => {
+  test("registration verification panel accepts an eight-digit email code", async ({ page }) => {
     await page.goto("/account/auth.html");
     await page.waitForFunction(
-      () => ["ready", "error"].includes(document.documentElement.dataset.authBoot || ""),
+      () => document.documentElement.dataset.authBoot === "ready",
       null,
       { timeout: 15000 }
     );
+    await expect(page.locator("html")).toHaveAttribute("data-auth-boot", "ready");
     await expect(page.locator("#verify-otp-panel")).toBeAttached();
     const code = page.locator("#verify-otp-code");
     await expect(code).toHaveAttribute("inputmode", "numeric");
     await expect(code).toHaveAttribute("autocomplete", "one-time-code");
-    await expect(code).toHaveAttribute("pattern", "[0-9]{6}");
+    await expect(code).toHaveAttribute("pattern", "[0-9]{8}");
     await expect(page.locator("#resend-otp")).toBeAttached();
   });
 });
-test.describe("Authenticated account and AI chat", () => {
+test.describe("Authenticated account and AI chat @auth", () => {
   test.skip(!hasCredentials, "Set NEXTGEN_E2E_EMAIL and NEXTGEN_E2E_PASSWORD to run authenticated E2E.");
+  test.beforeEach(() => {
+    const reason = getAuthBlockReason();
+    test.skip(Boolean(reason), reason);
+  });
   test("shared sign-in page includes an authenticator challenge form", async ({ page }) => {
     await page.goto("/account/auth.html");
     await page.waitForFunction(
-      () => ["ready", "error"].includes(document.documentElement.dataset.authBoot || ""),
+      () => document.documentElement.dataset.authBoot === "ready",
       null,
       { timeout: 15000 }
     );
+    await expect(page.locator("html")).toHaveAttribute("data-auth-boot", "ready");
     await expect(page.locator("#mfa-form")).toBeAttached();
     await expect(page.locator("#mfa-panel")).toBeHidden();
   });
@@ -51,10 +57,13 @@ test.describe("Authenticated account and AI chat", () => {
   });
   test("AI chat saves, reloads and deletes a cloud conversation", async ({ page }) => {
     const marker = `E2E chat ${Date.now()}`;
+    const fallbackApprovals: boolean[] = [];
     // Keep this browser test deterministic: exercise chat UI + cloud conversation
     // persistence without depending on a paid external AI provider or CI secrets.
     await page.route("**/functions/v1/nextgen-ai-chat", async route => {
       if (route.request().method() !== "POST") return route.continue();
+      const requestBody = route.request().postDataJSON();
+      fallbackApprovals.push(requestBody.allow_gemini_fallback === true);
       await route.fulfill({
         status: 200,
         contentType: "application/json",
@@ -63,26 +72,54 @@ test.describe("Authenticated account and AI chat", () => {
     });
     await signIn(page, "ai");
     await expect(page.locator(".status-pill")).toContainText("Supabase cloud sync");
+    await expect(page.locator("#allowGeminiFallback")).not.toBeChecked();
     await page.locator("#promptInput").fill(marker);
     await page.locator("#sendButton").click();
     await expect(page.locator("#messages")).toContainText(marker);
     await expect(page.locator("#messages")).toContainText("E2E mocked AI response");
     await expect(page.locator("#historyList")).toContainText(marker);
+    await expect.poll(() => fallbackApprovals).toEqual([false]);
+    await page.locator("#allowGeminiFallback").check();
+    const approvedMarker = `E2E approved Gemini ${Date.now()}`;
+    await page.locator("#promptInput").fill(approvedMarker);
+    await page.locator("#sendButton").click();
+    await expect(page.locator("#messages")).toContainText(approvedMarker);
+    await expect.poll(() => fallbackApprovals).toEqual([false, true]);
     await page.reload();
     const savedChat = page.locator("#historyList").getByRole("button", { name: new RegExp(marker) });
     await expect(savedChat).toBeVisible();
     await savedChat.click();
     await expect(page.locator("#messages")).toContainText(marker);
+    await expect(page.locator("#messages")).toContainText(approvedMarker);
     await page.getByRole("button", { name: /Delete current cloud chat/ }).click();
     await expect(page.locator("#historyList")).not.toContainText(marker);
   });
-  test("payment plans and payment history load for the signed-in user", async ({ page }) => {
+  test("payment plans, TrxID submission and safe cancellation work for the signed-in user", async ({ page }) => {
     await signIn(page, "payments");
     await expect(page.locator("#connectionStatus")).toContainText("SUPABASE CONNECTED");
-    await expect(page.locator("#plans")).toContainText("NEXTGEN Free");
-    await expect(page.locator("#plans")).toContainText("NEXTGEN Pro");
-    await expect(page.locator("#plans")).toContainText("NEXTGEN Business");
+    // The UI intentionally removes the repeated "NEXTGEN " brand prefix from each plan card.
+    // Assert the visible plan labels rather than the database display_name values.
+    await expect(page.locator("#plans .plan-card .plan-name")).toHaveText([
+      "Free",
+      "Pro · Monthly",
+      "Pro · 6 Months",
+      "Pro · Yearly",
+      "Business · Monthly",
+      "Business · 6 Months",
+      "Business · Yearly"
+    ]);
     await expect(page.locator(".notice")).toContainText("No payment gateway is connected");
+
+    const plan = page.locator("#plans .plan-card").filter({ hasText: "Pro · Monthly" }).first();
+    await plan.locator('select[name="provider"]').selectOption("bkash");
+    await plan.locator('input[name="trxid"]').fill(`E2E-${Date.now()}-CANCEL`);
+    await plan.getByRole("button", { name: /Submit transaction ID/ }).click();
+    await expect(plan.locator(".payment-hint").last()).toContainText("Request saved");
+    const history = page.locator("#paymentHistory .history-card").filter({ hasText: "PRO MONTHLY · BKASH" }).first();
+    await expect(history).toContainText("PENDING VERIFICATION");
+    page.once("dialog", dialog => dialog.accept());
+    await history.getByRole("button", { name: "Cancel request" }).click();
+    await expect(page.locator("#paymentHistory .history-card").filter({ hasText: "PRO MONTHLY · BKASH" }).first()).toContainText("CANCELLED");
   });
 
   test("User Panel profile, settings, notifications, security and data pages load", async ({ page }) => {
@@ -92,12 +129,26 @@ test.describe("Authenticated account and AI chat", () => {
       { path: "/account/settings.html", heading: "Account Settings", selector: "#settings-form" },
       { path: "/account/notifications.html", heading: "Notifications", selector: "#notification-form" },
       { path: "/account/security.html", heading: "Security", selector: "#password-form" },
-      { path: "/account/data.html", heading: "Data & Account", selector: "#export-data" }
+      { path: "/account/data.html", heading: "Data & Account", selector: "#export-data" },
+      { path: "/account/subscription.html", heading: "Subscription & Billing", selector: "#current-plan" }
     ] as const;
     for (const item of pages) {
       await page.goto(item.path);
       await expect(page.getByRole("heading", { name: item.heading })).toBeVisible();
       await expect(page.locator(item.selector)).toBeVisible();
+    }
+  });
+
+  test("Payment Review is protected by the server-side Owner and MFA gate", async ({ page }) => {
+    await signIn(page);
+    await page.goto("/admin/payments.html");
+    const app = page.locator("#app");
+    await expect(app).toContainText(/Access unavailable|Payment Review/);
+    if (await app.getByRole("heading", { name: "Access unavailable" }).count()) {
+      await expect(app).toContainText(/Owner|MFA|access/i);
+      await expect(app.getByRole("button", { name: /Approve & activate subscription/i })).toHaveCount(0);
+    } else {
+      await expect(app.getByRole("heading", { name: "Payment Review" })).toBeVisible();
     }
   });
 

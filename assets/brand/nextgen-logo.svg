@@ -1,15 +1,22 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 360" role="img" aria-labelledby="title desc">
-<title id="title">NEXTGEN</title><desc id="desc">NEXTGEN AI Tools More — Smarter Today, Greater Tomorrow</desc>
-<defs><linearGradient id="blue" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#08a9f5"/><stop offset=".55" stop-color="#0756d9"/><stop offset="1" stop-color="#071c49"/></linearGradient><linearGradient id="word" x1="0" y1="0" x2="1" y2="0"><stop stop-color="#071a43"/><stop offset=".48" stop-color="#071a43"/><stop offset=".72" stop-color="#0878ef"/><stop offset="1" stop-color="#0799f4"/></linearGradient></defs>
-<g transform="translate(18 25)">
-<path d="M80 55 Q85 35 110 35 H180 L235 105 L235 235 Q235 255 215 265 L175 292 L130 255 L130 125 L92 165 L58 140 L58 85 Q58 65 80 55Z" fill="url(#blue)"/>
-<path d="M58 125 Q40 110 28 130 L12 160 Q4 180 28 188 L165 235 Q190 244 205 220 L265 140 Q285 110 265 92 Q250 78 235 100 L178 166 Q164 181 145 175Z" fill="url(#blue)"/>
-<path d="M220 8 L229 38 L260 47 L229 56 L220 87 L211 56 L180 47 L211 38Z" fill="#0878ef"/>
+<title id="title">NEXTGEN</title><desc id="desc">NEXTGEN winter logo with icy blue letters, snow and a blue orbital ribbon.</desc>
+<defs>
+ <linearGradient id="ice" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#ffffff"/><stop offset=".34" stop-color="#dff4ff"/><stop offset=".62" stop-color="#79caff"/><stop offset="1" stop-color="#147bd0"/></linearGradient>
+ <linearGradient id="blue" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#9ce4ff"/><stop offset=".45" stop-color="#168ee8"/><stop offset="1" stop-color="#064b9e"/></linearGradient>
+ <filter id="glow" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation="5" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+</defs>
+<path d="M145 265 C310 340 760 25 1030 70 C1105 83 1115 135 1060 172 C1002 210 900 226 820 230" fill="none" stroke="#087bd6" stroke-width="16" opacity=".88"/>
+<path d="M145 265 C310 340 760 25 1030 70 C1105 83 1115 135 1060 172" fill="none" stroke="#8de4ff" stroke-width="5" opacity=".9"/>
+<g font-family="Arial,Helvetica,sans-serif" font-size="166" font-weight="900" font-style="italic" letter-spacing="-8" text-anchor="middle" filter="url(#glow)">
+ <text x="600" y="238" fill="url(#ice)" stroke="#d9f3ff" stroke-width="3">NEXTGEN</text>
 </g>
-<path d="M330 30 V300" stroke="#071a43" stroke-width="4"/>
-<text x="365" y="184" font-family="Arial,Helvetica,sans-serif" font-size="150" font-weight="900" letter-spacing="-7" fill="url(#word)">NEXTGEN</text>
-<text x="490" y="246" font-family="Arial,Helvetica,sans-serif" font-size="43" font-weight="700" letter-spacing="18" fill="#071a43">AI · TOOLS · MORE</text>
-<path d="M365 278 H475 M1030 278 H1180" stroke="#0756d9" stroke-width="4"/>
-<rect x="490" y="257" width="520" height="55" rx="28" fill="#073da8"/>
-<text x="750" y="295" text-anchor="middle" font-family="Arial,Helvetica,sans-serif" font-size="31" font-style="italic" font-weight="700" fill="#fff">Smarter Today · Greater Tomorrow</text>
+<path d="M105 92 Q160 70 215 92 L260 84 L310 94 L360 83 L415 95 L470 82 L525 96 L580 82 L640 94 L700 80 L760 94 L820 82 L880 96 L940 82 L1000 94 L1060 82 L1110 96 L1140 90 L1140 111 Q1090 102 1060 118 Q1030 104 1000 120 Q970 105 940 119 Q900 103 880 119 Q850 104 820 120 Q780 105 760 120 Q730 105 700 119 Q665 104 640 120 Q610 104 580 120 Q550 105 525 120 Q490 105 470 120 Q435 105 415 120 Q385 104 360 119 Q330 105 310 120 Q280 105 260 119 Q230 105 215 119 Q180 103 145 116 L105 110Z" fill="#fff" opacity=".98"/>
+<g stroke="#dff5ff" stroke-width="4" stroke-linecap="round" opacity=".9">
+ <path d="M185 110l-4 28m4-28l-12 16m12-16l12 16M360 112l-3 22m3-22l-10 13m10-13l10 13M575 112l-5 28m5-28l-12 15m12-15l12 15M790 112l-4 24m4-24l-11 14m11-14l11 14M1010 112l-5 27m5-27l-11 14m11-14l11 14"/>
+</g>
+<g fill="#fff" stroke="#d8f2ff" stroke-width="2">
+ <path d="M170 30v48m-21-24h42m-36-17l30 34m0-34l-30 34" fill="none"/>
+ <path d="M1060 35v44m-20-22h40m-34-16l28 32m0-32l-28 32" fill="none"/>
+ <circle cx="600" cy="42" r="4"/><circle cx="80" cy="190" r="3"/><circle cx="1120" cy="250" r="4"/>
+</g>
 </svg>

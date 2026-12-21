@@ -1,0 +1,26 @@
+/* Owner Console only: clean white theme. User Panel and public site retain their existing theme. */
+:root{color-scheme:light;--bg:#f5f6f8;--panel:#fff;--panel2:#fafbfc;--line:#e2e5e9;--teal:#087f8c;--cyan:#087f8c;--text:#17212b;--muted:#667085;--danger:#b42318;accent-color:#087f8c}
+html,body{background:#f5f6f8!important;color:#17212b!important}
+body{background:#f5f6f8!important}
+html::before,html::after,body::before,body::after{display:none!important;content:none!important}
+a,.top nav a{color:#087f8c!important}
+.top{border-bottom-color:#e2e5e9!important}
+.hero{background:#fff!important;border:1px solid #e2e5e9!important;box-shadow:0 8px 24px rgba(16,24,40,.05)!important}
+.eyebrow,th{color:#087f8c!important}
+h1,h2,h3,h4,.metric{color:#17212b!important}
+p,.muted,.status,.card small,.field label,.footer{color:#667085!important}
+.card,.section{background:#fff!important;color:#17212b!important;border:1px solid #e2e5e9!important;box-shadow:0 8px 24px rgba(16,24,40,.05)!important}
+.tag,.chip{background:#e8f5f4!important;color:#087f65!important;border-color:#c7e7e2!important}
+.orb{background:#e8f5f4!important;color:#087f65!important}
+input,select,textarea{background:#fff!important;color:#17212b!important;border:1px solid #d0d5dd!important}
+input::placeholder,textarea::placeholder{color:#98a2b3!important}
+button{background:#087f8c!important;color:#fff!important;border:1px solid #087f8c!important}
+button:hover{background:#066b76!important}
+button.secondary{background:#f2f4f7!important;color:#344054!important;border-color:#d0d5dd!important}
+button.danger{background:#b42318!important;color:#fff!important;border-color:#b42318!important}
+th,td{border-bottom-color:#eaecf0!important}
+.notice{background:#f9fafb!important;border-color:#e2e5e9!important;color:#667085!important}
+.error{color:#b42318!important}.success{color:#087f65!important}
+.toast{background:#fff!important;color:#17212b!important;border-color:#087f8c!important;box-shadow:0 8px 24px rgba(16,24,40,.1)!important}
+:focus-visible{outline:2px solid #087f8c!important;outline-offset:3px}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}

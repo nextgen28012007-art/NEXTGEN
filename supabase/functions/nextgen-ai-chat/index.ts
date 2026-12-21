@@ -1,5 +1,5 @@
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
-import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
+import { createClient } from "https://esm.sh/@supabase/supabase-js@2.120.1";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -14,6 +14,9 @@ function json(status: number, body: Record<string, unknown>) {
 
 type ChatMessage = { role: "user" | "assistant"; content: string };
 
+const SYSTEM_PROMPT =
+  "You are NEXTGEN AI, a helpful, accurate assistant. Respond in the language used by the user. Be clear and concise. Never claim to have performed actions you have not performed. Keep responses age-appropriate and non-graphic. Do not provide instructions for self-harm, violence, dangerous substances, or sexual content involving minors. Protect personal information and encourage a trusted adult or qualified professional when a situation needs real-world help.";
+
 async function askOpenAI(apiKey: string, messages: ChatMessage[]) {
   const response = await fetch("https://api.openai.com/v1/chat/completions", {
     method: "POST",
@@ -26,7 +29,7 @@ async function askOpenAI(apiKey: string, messages: ChatMessage[]) {
       messages: [
         {
           role: "system",
-          content: "You are NEXTGEN AI, a helpful, accurate assistant. Respond in the language used by the user. Be clear and concise. Never claim to have performed actions you have not performed.",
+          content: SYSTEM_PROMPT,
         },
         ...messages,
       ],
@@ -63,7 +66,7 @@ async function askGemini(apiKey: string, messages: ChatMessage[]) {
       headers: { "x-goog-api-key": apiKey, "Content-Type": "application/json" },
       body: JSON.stringify({
         systemInstruction: {
-          parts: [{ text: "You are NEXTGEN AI, a helpful, accurate assistant. Respond in the language used by the user. Be clear and concise. Never claim to have performed actions you have not performed." }],
+          parts: [{ text: SYSTEM_PROMPT }],
         },
         contents,
         generationConfig: { temperature: 0.7, maxOutputTokens: 1200 },
@@ -101,10 +104,6 @@ Deno.serve(async (req: Request) => {
 
   if (!supabaseUrl || !anonKey) return json(500, { error: "AI service is not configured." });
   if (!authHeader?.startsWith("Bearer ")) return json(401, { error: "Sign-in required." });
-  if (!openaiKey && !geminiKey) {
-    return json(503, { error: "No AI provider key is configured. Add OPENAI_API_KEY or GEMINI_API_KEY to Supabase Edge Function secrets." });
-  }
-
   const supabase = createClient(supabaseUrl, anonKey, {
     global: { headers: { Authorization: authHeader } },
     auth: { persistSession: false, autoRefreshToken: false },
@@ -112,13 +111,18 @@ Deno.serve(async (req: Request) => {
   const { data: auth, error: authError } = await supabase.auth.getUser();
   if (authError || !auth.user) return json(401, { error: "Your session is invalid. Please sign in again." });
 
-  let body: { conversation_id?: string };
+  let body: { conversation_id?: string; allow_gemini_fallback?: boolean };
   try {
     body = await req.json();
   } catch {
     return json(400, { error: "Invalid JSON request." });
   }
 
+  if (!body || typeof body !== "object") return json(400, { error: "Invalid request body." });
+  if (body.allow_gemini_fallback !== undefined && typeof body.allow_gemini_fallback !== "boolean") {
+    return json(400, { error: "allow_gemini_fallback must be true or false." });
+  }
+  const allowGeminiFallback = body.allow_gemini_fallback === true;
   const conversationId = body.conversation_id;
   if (typeof conversationId !== "string" || !/^[0-9a-f-]{36}$/i.test(conversationId)) {
     return json(400, { error: "A valid conversation_id is required." });
@@ -144,9 +148,43 @@ Deno.serve(async (req: Request) => {
   const messages = history.reverse().map((item) => ({
     role: item.role === "assistant" ? "assistant" as const : "user" as const,
     content: String(item.content ?? ""),
-  }));
+  })).filter((item) => item.content.trim().length > 0);
+
+  while (messages.length && messages[0].role !== "user") messages.shift();
   if (messages[messages.length - 1]?.role !== "user") {
     return json(409, { error: "The latest message is not awaiting an AI response." });
+  }
+  if (messages[messages.length - 1].content.length > 8000) {
+    return json(413, { error: "Messages are limited to 8,000 characters." });
+  }
+
+  let totalChars = messages.reduce((sum, item) => sum + item.content.length, 0);
+  while (messages.length > 1 && totalChars > 24000) {
+    const removed = messages.shift();
+    totalChars -= removed?.content.length ?? 0;
+    while (messages.length && messages[0].role !== "user") {
+      const leading = messages.shift();
+      totalChars -= leading?.content.length ?? 0;
+    }
+  }
+
+  if (!openaiKey && !geminiKey) {
+    return json(503, { error: "AI service is not ready yet. Provider configuration is required." });
+  }
+  if (!openaiKey && geminiKey && !allowGeminiFallback) {
+    return json(200, {
+      fallback_approval_required: true,
+      error: "ChatGPT is not configured. Gemini can answer this message only after you approve it below.",
+    });
+  }
+
+  const { error: limitError } = await supabase.rpc("consume_ai_request");
+  if (limitError) {
+    if (limitError.code === "P0001" || /rate limit/i.test(limitError.message || "")) {
+      return json(429, { error: "You have reached the AI request limit. Please wait about one minute and try again." });
+    }
+    console.error("Could not verify AI request limit:", limitError.message);
+    return json(503, { error: "AI service is temporarily unavailable. Please try again shortly." });
   }
 
   let completion: { answer: string; model: string; provider: string } | null = null;
@@ -157,11 +195,18 @@ Deno.serve(async (req: Request) => {
       completion = await askOpenAI(openaiKey, messages);
     } catch (error) {
       openaiFailure = error;
-      console.error("Primary OpenAI provider failed; checking Gemini fallback.");
+      console.error("Primary OpenAI provider failed; checking whether Gemini fallback is approved.");
     }
   }
 
-  if (!completion && geminiKey) {
+  if (!completion && geminiKey && !allowGeminiFallback) {
+    return json(200, {
+      fallback_approval_required: true,
+      error: "ChatGPT could not complete this request. Approve Gemini below and send again if you want to use it.",
+    });
+  }
+
+  if (!completion && geminiKey && allowGeminiFallback) {
     try {
       completion = await askGemini(geminiKey, messages);
     } catch (error) {

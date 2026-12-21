@@ -1,35 +1,32 @@
-# NEXTGEN Identity Database
+# NEXTGEN database setup
 
-This folder contains the initial MySQL schema for account identity and authentication.
+## Active database
 
-## Requirements
-- MySQL 8.0+ (InnoDB, utf8mb4)
-- A database created from your hosting control panel / phpMyAdmin
+NEXTGEN uses **Supabase PostgreSQL + Supabase Auth** as the only active application database and identity provider.
 
-## Import
-1. Create a new MySQL database in your hosting panel.
-2. Open phpMyAdmin and select that database.
-3. Choose **Import** and upload `mysql/001_identity_schema.sql`.
-4. Confirm that the tables were created.
-5. Keep the database name, username and password private. They belong in the server-side environment configuration, never in this repository or browser JavaScript.
+- Project ref: `pmxplsuezcyxcvypvkmt`
+- Production schema: `public` and `private`
+- Browser clients use only the Supabase URL and publishable key.
+- All user data is protected by Row Level Security (RLS).
+- Private implementation tables and privileged functions are not exposed as direct browser tables.
+- Never place a service-role key, database password, provider key or other secret in browser code or this repository.
 
-## Tables
-- `users`: profile, password hash, verification status and account state.
-- `roles`, `permissions`, `role_permissions`: least-privilege access model.
-- `email_verification_tokens`: hashed, expiring, single-use verification tokens.
-- `password_reset_tokens`: hashed, expiring, single-use reset tokens.
-- `user_sessions`: hashed session tokens with expiry/revocation.
-- `auth_audit_logs`: authentication/security event history.
+## Supabase SQL
 
-## Important security rules
-- Store only server-generated password hashes (Argon2id or bcrypt); never store plaintext passwords.
-- Store only hashes of random verification, reset and session tokens; never store or log raw tokens.
-- Registration must always assign the `member` role on the server. Ignore/reject any client-supplied role or permission field.
-- A new account remains `pending_verification` until its email is verified; only then activate it.
-- Rate-limit registration, login, verification resend and password-reset endpoints.
-- Use HTTPS, CSRF protection, secure HttpOnly/SameSite cookies, prepared queries/ORM, and generic login/reset errors.
-- Owner and administrator role assignment must be a protected server-side action with audit logging. Do not seed a public/default Owner account.
-- Moderator access must later be restricted to its own Business Tools store/tenant on every server request.
+See [Supabase migration notes](supabase/README.md) and the SQL files in `supabase/`.
 
-## Current integration status
-This is a database schema, not a live database connection. The current website pages are static HTML/CSS/JavaScript previews. A server-side backend/API and private hosting database credentials are still required before registration, login, email delivery or persistence can work. Do not enter real passwords on the preview page.
+Production currently records 34 migrations. All 27 public tables and eight private tables have RLS enabled. New schema changes must be versioned, reviewed, applied through the Supabase migration workflow and tested before release.
+
+## Legacy files
+
+- `mysql/` contains an old, inactive schema draft. Do not import it into production.
+- `../firebase/` contains historical Firebase scaffolding. Firebase is not the active backend.
+- Do not create a second database or move persistent application data into browser localStorage.
+
+## Security and testing
+
+- Deny by default; enforce access in PostgreSQL RLS and narrowly scoped RPCs.
+- Owner and platform-wide privileged actions require a verified authenticator (AAL2).
+- Business records must remain scoped to their owning workspace.
+- A customer-supplied TrxID is not proof of payment; Owner must verify it against the provider record.
+- Run SQL security checks, browser E2E, mobile/accessibility checks and backup/restore tests before production release.

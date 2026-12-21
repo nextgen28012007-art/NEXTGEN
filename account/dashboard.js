@@ -43,6 +43,29 @@
     $("#welcome-email").textContent = user.email || "";
     $("#avatar").textContent = name.trim().charAt(0).toUpperCase() || "U";
 
+    const planName = $("#dashboard-plan-name");
+    const planStatus = $("#dashboard-plan-status");
+    try {
+      const { data: subscription, error: subscriptionError } = await sb
+        .from("user_subscriptions")
+        .select("ends_at,payment_plans(display_name)")
+        .eq("user_id", user.id)
+        .eq("status", "active")
+        .gt("ends_at", new Date().toISOString())
+        .order("ends_at", { ascending: false })
+        .limit(1)
+        .maybeSingle();
+      if (subscriptionError) throw subscriptionError;
+      planName.textContent = subscription?.payment_plans?.display_name || "NEXTGEN Free";
+      planStatus.textContent = subscription
+        ? "Active · Valid until " + new Date(subscription.ends_at).toLocaleDateString()
+        : "Starter access · No active paid subscription";
+    } catch (error) {
+      planName.textContent = "Unavailable";
+      planStatus.textContent = "Subscription status could not be loaded. Open Subscription & Billing to retry.";
+      console.warn("NEXTGEN subscription lookup:", error.message);
+    }
+
     const { data: rows, error: activityError } = await sb
       .from("account_activity").select("action_code,created_at")
       .eq("user_id", user.id).order("created_at", { ascending: false }).limit(8);

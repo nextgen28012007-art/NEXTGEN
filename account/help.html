@@ -1,1 +1,66 @@
-<!doctype html><html lang="en"><head><link rel="icon" type="image/svg+xml" href="../assets/brand/nextgen-logo.svg"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Help Center | NEXTGEN</title><link rel="stylesheet" href="user.css"><script src="user.js" defer></script></head><body><main class="user-shell"><header class="user-top"><a class="brand" href="../index.html"><img class="brand-logo" src="../assets/brand/nextgen-logo.svg" alt="NEXTGEN — AI · Tools · More"></a><a class="back" href="index.html">← User Dashboard</a></header><div class="layout"><aside class="side"><small>USER PANEL</small><a href="index.html">Dashboard</a><a href="profile.html">My Profile</a><a href="security.html">Security</a><a href="privacy.html">Privacy</a><a href="notifications.html">Notifications</a><a href="workspace.html">My Workspace</a><a href="activity.html">Activity History</a><a href="data.html">Data & Account</a><a href="subscription.html">Subscription & Billing</a><a href="settings.html">Settings</a><a href="help.html">Help Center</a></aside><section class="content"><div class="hero"><div><span class="eyebrow">WE'RE HERE TO HELP</span><h1>Help Center</h1><p>Find answers or contact the NEXTGEN support team.</p></div></div><div class="grid"><article class="panel"><h3>Frequently Asked Questions</h3><p class="muted">Guides for accounts, tools, learning, business and payments.</p><button data-preview="FAQ articles will be published as the help content is prepared.">Browse FAQs</button></article><article class="panel"><h3>WhatsApp Support</h3><p class="muted">Official NEXTGEN contact number</p><div class="metric">01516557048</div><span class="tag">Official contact</span><p><a class="action" href="https://wa.me/8801516557048" target="_blank" rel="noopener">Chat on WhatsApp ↗</a></p></article><article class="panel"><h3>Contact Support</h3><p class="muted">For account or platform assistance.</p><a class="action" href="https://wa.me/8801516557048" target="_blank" rel="noopener">Contact NEXTGEN ↗</a></article></div><div class="notice">Support response hours and ticket tracking will be announced later. WhatsApp number is displayed at the owner's request.</div></section></div><footer class="footer">© 2026 NEXTGEN · One Platform. Endless Possibilities.<button id="top-sign-out" type="button" class="top-sign-out">Sign out</button></footer></main><div class="toast" id="toast" role="status"></div><script type="module" src="topbar.js"></script></body></html>
+<!doctype html>
+<html lang="en">
+<head>
+  <link rel="icon" type="image/svg+xml" href="../assets/brand/nextgen-logo.svg">
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="description" content="NEXTGEN Help Center: answers about accounts, subscriptions, payments, AI and learning.">
+  <title>Help Center | NEXTGEN</title>
+  <link rel="stylesheet" href="user.css">
+  <script src="user.js" defer></script>
+  <script type="module" src="help.js"></script>
+  <style>
+    .faq-tools{display:grid;gap:12px;margin:18px 0}.faq-search{width:100%;box-sizing:border-box;padding:13px 15px;border:1px solid var(--line,#d4e0e2);border-radius:12px;background:var(--surface,#fff);color:inherit;font:inherit}.faq-filters{display:flex;gap:8px;flex-wrap:wrap}.faq-filter{border:1px solid var(--line,#d4e0e2);border-radius:999px;padding:8px 13px;background:transparent;color:inherit;cursor:pointer}.faq-filter[aria-pressed=true]{background:var(--accent,#13b8a6);border-color:var(--accent,#13b8a6);color:#062b2a;font-weight:700}.faq-list{display:grid;gap:10px}.faq-item{border:1px solid var(--line,#d4e0e2);border-radius:14px;padding:0 16px;background:var(--surface,#fff)}.faq-item summary{padding:16px 24px 16px 0;cursor:pointer;font-weight:650;position:relative}.faq-item summary::marker{color:var(--accent,#13b8a6)}.faq-answer{padding:0 0 15px;line-height:1.65}.faq-answer p{margin:0 0 8px}.faq-empty{padding:16px;border:1px dashed var(--line,#d4e0e2);border-radius:12px}.help-contact{display:flex;gap:14px;align-items:center;flex-wrap:wrap}.help-contact .metric{font-size:1.2rem;font-weight:750}
+  </style>
+<link rel="stylesheet" href="../assets/css/winter-theme.css?v=winter-blue-1"></head>
+<body>
+<main class="user-shell">
+  <header class="user-top"><a class="brand" href="../index.html"><img class="brand-logo" src="../assets/brand/nextgen-logo.svg" alt="NEXTGEN — AI · Tools · More"></a><a class="back" href="index.html">← User Dashboard</a></header>
+  <div class="layout">
+    <aside class="side"><small>USER PANEL</small><a href="index.html">Dashboard</a><a href="profile.html">My Profile</a><a href="security.html">Security</a><a href="privacy.html">Privacy</a><a href="notifications.html">Notifications</a><a href="workspace.html">My Workspace</a><a href="activity.html">Activity History</a><a href="data.html">Data & Account</a><a href="subscription.html">Subscription & Billing</a><a href="settings.html">Settings</a><a href="help.html" aria-current="page">Help Center</a></aside>
+    <section class="content">
+      <div class="hero"><div><span class="eyebrow">WE'RE HERE TO HELP</span><h1>Help Center</h1><p>Search answers about your NEXTGEN account, payments and platform modules.</p></div></div>
+      <section class="panel" aria-labelledby="faq-heading">
+        <h2 id="faq-heading">Frequently Asked Questions</h2>
+        <div class="faq-tools">
+          <label for="faq-search">Search help articles</label>
+          <input class="faq-search" id="faq-search" type="search" placeholder="Try “payment”, “password” or “AI”" autocomplete="off">
+          <div class="faq-filters" role="group" aria-label="Filter help topics">
+            <button class="faq-filter" type="button" data-filter="all" aria-pressed="true">All topics</button>
+            <button class="faq-filter" type="button" data-filter="account" aria-pressed="false">Account</button>
+            <button class="faq-filter" type="button" data-filter="payments" aria-pressed="false">Payments</button>
+            <button class="faq-filter" type="button" data-filter="ai" aria-pressed="false">AI</button>
+            <button class="faq-filter" type="button" data-filter="learning" aria-pressed="false">Learning</button>
+            <button class="faq-filter" type="button" data-filter="workspace" aria-pressed="false">Workspace</button>
+          </div>
+        </div>
+        <div class="faq-list" id="faq-list" aria-live="polite">
+          <details class="faq-item" data-category="account" data-search="create account sign up registration email confirmation"><summary>How do I create a NEXTGEN account?</summary><div class="faq-answer"><p>Open the Sign Up page, enter your details and complete any email verification step shown. Use an email address you can access.</p></div></details>
+          <details class="faq-item" data-category="account" data-search="forgot password reset recovery email spam"><summary>What should I do if I forget my password?</summary><div class="faq-answer"><p>Choose Forgot Password on the sign-in page and follow the recovery instructions sent to your registered email. Check Spam/Junk and confirm the address is correct. Never share a recovery code or reset link with anyone.</p></div></details>
+          <details class="faq-item" data-category="account" data-search="profile personal information update account settings"><summary>How can I update my profile?</summary><div class="faq-answer"><p>Sign in, open User Dashboard → My Profile, update the available fields and save your changes.</p></div></details>
+          <details class="faq-item" data-category="payments" data-search="payment bKash nagad rocket transaction id trxid manual verification"><summary>How do subscription payments work?</summary><div class="faq-answer"><p>Choose a subscription plan, pay using the displayed bKash, Nagad or Rocket instructions, then submit the transaction ID (TrxID) in NEXTGEN. Payment review is manual; a subscription is activated only after an authorized reviewer verifies and approves the request. It is not instant automatic verification.</p></div></details>
+          <details class="faq-item" data-category="payments" data-search="payment pending review rejected status transaction"><summary>Why is my payment still pending?</summary><div class="faq-answer"><p>Pending means your submitted transaction is awaiting review. Keep your transaction details until the review is complete. If a request is still unreviewed, the User Panel may offer a cancellation option.</p></div></details>
+          <details class="faq-item" data-category="payments" data-search="subscription renewal expiry plan duration billing"><summary>How do renewals and subscription expiry work?</summary><div class="faq-answer"><p>Your active plan and expiry information are shown in Subscription & Billing. Renewal and plan changes are subject to the plan and payment status displayed in your account.</p></div></details>
+          <details class="faq-item" data-category="ai" data-search="NEXTGEN AI chat provider openai gemini errors"><summary>Why might NEXTGEN AI be unavailable?</summary><div class="faq-answer"><p>AI availability depends on the service being configured and its provider being reachable. If you see a temporary error, wait briefly and try again. Do not paste API keys, passwords or private account details into a chat.</p></div></details>
+          <details class="faq-item" data-category="ai" data-search="AI data privacy chat conversations account"><summary>Where are my AI conversations stored?</summary><div class="faq-answer"><p>AI conversations are associated with your signed-in account in NEXTGEN's backend. Use only information you are comfortable sharing with an online AI service.</p></div></details>
+          <details class="faq-item" data-category="learning" data-search="education courses sample course live class teacher upload certificate"><summary>Are live classes and certificates available?</summary><div class="faq-answer"><p>The Education area currently includes course and learning previews. Live classes, teacher uploads and certificates are not yet available; NEXTGEN will announce them when those workflows are ready.</p></div></details>
+          <details class="faq-item" data-category="workspace" data-search="workspace saved projects notes links cloud storage"><summary>Where can I find my saved workspace items?</summary><div class="faq-answer"><p>Open User Dashboard → My Workspace to review supported saved items linked to your account. Availability depends on the module and its current feature status.</p></div></details>
+          <details class="faq-item" data-category="account" data-search="delete deactivate account request status processing"><summary>Can I delete or deactivate my account?</summary><div class="faq-answer"><p>You can submit an account request where that option is available. Requests are reviewed, but automated account deletion/deactivation processing is not yet complete. Do not submit duplicate requests while one is pending.</p></div></details>
+        </div>
+        <p id="faq-empty" class="faq-empty" hidden>No help articles match your search. Try another keyword or choose All topics.</p>
+        <p id="faq-count" class="muted" role="status">Showing all help articles.</p>
+      </section>
+      <section class="panel">
+        <h2>Contact Support</h2>
+        <p class="muted">For account or platform assistance, contact the NEXTGEN support channel.</p>
+        <div class="help-contact"><div><div class="metric">01516557048</div><span class="tag">WhatsApp support</span></div><a class="action" href="https://wa.me/8801516557048" target="_blank" rel="noopener noreferrer">Chat on WhatsApp ↗</a></div>
+        <p class="muted">Support ticket tracking and response-time commitments are not available yet. Never send passwords, OTPs, recovery codes or API keys to support.</p>
+      </section>
+    </section>
+  </div>
+  <footer class="footer">© 2026 NEXTGEN · One Platform. Endless Possibilities.<button id="top-sign-out" type="button" class="top-sign-out">Sign out</button></footer>
+</main>
+<div class="toast" id="toast" role="status"></div>
+<script type="module" src="topbar.js"></script>
+</body>
+</html>

@@ -6,9 +6,9 @@ export default defineConfig({
   forbidOnly: Boolean(process.env.CI),
   retries: 0,
   workers: process.env.CI ? 1 : undefined,
-  reporter: process.env.CI ? [["list"], ["html", { open: "never" }]] : "list",
+  reporter: process.env.CI ? [["line"], ["html", { open: "never" }], ["json", { outputFile: process.env.PLAYWRIGHT_JSON_OUTPUT || "test-results/results.json" }]] : "list",
   timeout: 45_000,
   expect: { timeout: 12_000 },
-  use: { baseURL, trace: "off", screenshot: "only-on-failure", video: "off", ...devices["Desktop Chrome"] },
-  outputDir: "test-results"
+  use: { baseURL, trace: process.env.CI ? "retain-on-failure" : "off", screenshot: "only-on-failure", video: "off", ...devices["Desktop Chrome"] },
+  outputDir: process.env.PLAYWRIGHT_OUTPUT_DIR || "test-results"
 });
