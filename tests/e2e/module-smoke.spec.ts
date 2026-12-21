@@ -1,6 +1,6 @@
 import { test, expect } from "@playwright/test";
 import { hasCredentials, signIn } from "./helpers";
-test.describe("Signed-in module smoke tests", () => {
+test.describe("Signed-in module smoke tests @auth", () => {
   test.skip(!hasCredentials, "Set NEXTGEN_E2E_EMAIL and NEXTGEN_E2E_PASSWORD to run authenticated E2E.");
   test("Community post can be published and deleted by its author", async ({ page }) => {
     await signIn(page);
