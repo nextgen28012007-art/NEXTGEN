@@ -95,5 +95,5 @@ export async function signIn(page: Page, next = "index.html") {
     );
   }
 
-  await expect(page).not.toHaveURL(/account\\/auth\\.html/, { timeout: 5000 });
+  await expect(page).not.toHaveURL(/auth\.html$/, { timeout: 5000 });
 }
