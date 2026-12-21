@@ -7,6 +7,7 @@ test.describe("Signed-in module smoke tests @auth", () => {
     await page.goto("/community/");
     const marker = `E2E community ${Date.now()}`;
     await page.locator("#postText").fill(marker);
+    await expect(page.locator("#publish")).toBeEnabled();
     await page.locator("#publish").click();
     const post = page.locator("#feed .post").filter({ hasText: marker });
     await expect(post).toBeVisible();
@@ -27,6 +28,7 @@ test.describe("Signed-in module smoke tests @auth", () => {
     await signIn(page);
     await page.goto("/design/");
     const name = `E2E Design ${Date.now()}`;
+    await expect(page.locator("#saveDesign")).toBeEnabled();
     page.once("dialog", dialog => dialog.accept(name));
     await page.locator("#saveDesign").click();
     await expect(page.locator("#projectList")).toContainText(name);
@@ -41,6 +43,7 @@ test.describe("Signed-in module smoke tests @auth", () => {
     await page.goto("/developer/");
     await page.locator('[data-tab="snippets"]').click();
     const name = `E2E Snippet ${Date.now()}`;
+    await expect(page.locator("#saveSnippet")).toBeEnabled();
     await page.locator("#snippetName").fill(name);
     await page.locator("#saveSnippet").click();
     await expect(page.locator("#snippetList")).toContainText(name);
