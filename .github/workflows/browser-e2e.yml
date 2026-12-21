@@ -61,8 +61,8 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          SUPABASE_URL="$(sed -nE 's/.*url: "([^"]+)".*/\\1/p' admin/config.js | head -n 1)"
-          SUPABASE_KEY="$(sed -nE 's/.*publishableKey: "([^"]+)".*/\\1/p' admin/config.js | head -n 1)"
+          SUPABASE_URL="$(sed -nE 's/.*url: "([^"]+)".*/\1/p' admin/config.js | head -n 1)"
+          SUPABASE_KEY="$(sed -nE 's/.*publishableKey: "([^"]+)".*/\1/p' admin/config.js | head -n 1)"
           if [[ -z "$SUPABASE_URL" || -z "$SUPABASE_KEY" ]]; then
             echo "::error::Could not read the public Supabase URL/publishable key from admin/config.js."
             exit 1
