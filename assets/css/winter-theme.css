@@ -49,32 +49,32 @@ button:hover,.btn:hover,.action:hover{filter:brightness(1.10)}
 .quick-item:hover{background:rgba(35,100,170,.48)!important}
 .module-ai,.module-education,.module-developer{--module-line:#2869c6;--module-bg:linear-gradient(145deg,#12376b,#0a1d3b);--module-color:#b8dcff;--module-glow:rgba(50,132,255,.55)}
 .module-tools,.module-fun{--module-line:#2479a9;--module-bg:linear-gradient(145deg,#0b3b5a,#09243e);--module-color:#8de2ff;--module-glow:rgba(38,173,235,.45)}
-/* Smaller, delicate snow crystals: one consistent crystal design on both depth layers. */
+/* Tiny, uniform snow specks with staggered diagonal drift (not straight columns). */
 html::before,html::after{
   content:"";
   position:fixed;
-  inset:-90px 0 0;
+  inset:-100px 0 0;
   z-index:99999;
   pointer-events:none;
   background-repeat:repeat;
   background-image:
-    radial-gradient(circle,rgba(241,249,255,.78) 0 .55px,transparent 1.15px),
-    radial-gradient(circle,rgba(213,234,255,.62) 0 .45px,transparent 1px),
-    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cg transform='translate(6 6) scale(.5)' fill='none' stroke='%23d9edff' stroke-width='1.35' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 2.8v18.4M4.02 7.4l15.96 9.2M4.02 16.6l15.96-9.2M12 2.8l-2.1 2.3M12 2.8l2.1 2.3M12 21.2l-2.1-2.3M12 21.2l2.1 2.3M4.02 7.4l3.1.1-.9 2.9M4.02 7.4l.9 2.9M19.98 16.6l-3.1-.1.9-2.9M19.98 16.6l-.9-2.9M4.02 16.6l3.1-.1-.9-2.9M4.02 16.6l.9-2.9M19.98 7.4l-3.1.1.9 2.9M19.98 7.4l-.9 2.9'/%3E%3C/g%3E%3C/svg%3E");
+    radial-gradient(circle,rgba(241,249,255,.56) 0 .55px,transparent 1.05px),
+    radial-gradient(circle,rgba(220,238,255,.42) 0 .45px,transparent .95px),
+    radial-gradient(circle,rgba(235,246,255,.34) 0 .5px,transparent 1px);
 }
 html::before{
-  opacity:.66;
-  background-size:71px 87px,109px 121px,72px 78px;
-  background-position:9px 0,42px 27px,4px 13px;
-  filter:drop-shadow(0 0 1.4px rgba(188,222,255,.42));
-  animation:nextgen-snow-near 14s linear infinite;
+  opacity:.48;
+  background-size:83px 97px,127px 139px,61px 73px;
+  background-position:7px 0,49px 31px,22px 16px;
+  filter:drop-shadow(0 0 1px rgba(188,222,255,.24));
+  animation:nextgen-snow-near 17s linear infinite;
 }
 html::after{
-  opacity:.30;
-  background-size:97px 113px,79px 93px,101px 109px;
-  background-position:38px 19px,13px 44px,65px 7px;
-  filter:blur(.12px) drop-shadow(0 0 1px rgba(188,222,255,.28));
-  animation:nextgen-snow-far 21s linear infinite;
+  opacity:.23;
+  background-size:113px 131px,71px 89px,149px 157px;
+  background-position:41px 19px,17px 54px,83px 7px;
+  filter:blur(.1px);
+  animation:nextgen-snow-far 25s linear infinite;
 }
 /* Keep the familiar soft snow caps, now with a cool blue-white tint. */
 body::after{
@@ -89,8 +89,19 @@ body::before{
   clip-path:polygon(0 58%,2% 53%,4% 60%,6% 46%,8% 55%,10% 42%,12% 50%,14% 38%,16% 49%,18% 42%,20% 54%,22% 40%,24% 48%,26% 35%,28% 46%,30% 39%,32% 51%,34% 37%,36% 47%,38% 34%,40% 46%,42% 38%,44% 51%,46% 39%,48% 47%,50% 33%,52% 46%,54% 38%,56% 52%,58% 40%,60% 49%,62% 35%,64% 47%,66% 38%,68% 52%,70% 40%,72% 48%,74% 34%,76% 46%,78% 39%,80% 52%,82% 40%,84% 49%,86% 36%,88% 47%,90% 39%,92% 54%,94% 42%,96% 51%,98% 40%,100% 48%,100% 100%,0 100%);
   filter:drop-shadow(0 -3px 6px rgba(190,220,255,.16));
 }
-@keyframes nextgen-snow-near{0%{background-position:9px -90px,42px -63px,4px -77px}100%{background-position:24px 760px,22px 790px,-12px 820px}}
-@keyframes nextgen-snow-far{0%{background-position:38px -90px,13px -46px,65px -83px}100%{background-position:54px 690px,-1px 730px,82px 770px}}
+@keyframes nextgen-snow-near{
+  0%{background-position:7px -100px,49px -69px,22px -84px}
+  25%{background-position:25px 105px,20px 128px,39px 96px}
+  50%{background-position:2px 310px,61px 336px,9px 292px}
+  75%{background-position:31px 515px,35px 548px,48px 488px}
+  100%{background-position:12px 720px,70px 760px,17px 680px}
+}
+@keyframes nextgen-snow-far{
+  0%{background-position:41px -100px,17px -46px,83px -93px}
+  33%{background-position:18px 170px,43px 205px,51px 188px}
+  66%{background-position:57px 440px,6px 485px,99px 472px}
+  100%{background-position:29px 710px,54px 760px,64px 740px}
+}
 @media(prefers-reduced-motion:reduce){
   html::before,html::after{animation:none;opacity:.24}
   *,*::before,*::after{scroll-behavior:auto!important;transition-duration:.01ms!important}
