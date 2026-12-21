@@ -81,9 +81,9 @@ test.describe("Authenticated account and AI chat @auth", () => {
   test("payment plans, TrxID submission and safe cancellation work for the signed-in user", async ({ page }) => {
     await signIn(page, "payments");
     await expect(page.locator("#connectionStatus")).toContainText("SUPABASE CONNECTED");
-    await expect(page.locator("#plans")).toContainText("NEXTGEN Free");
-    await expect(page.locator("#plans")).toContainText("NEXTGEN Pro");
-    await expect(page.locator("#plans")).toContainText("NEXTGEN Business");
+    // The UI intentionally removes the repeated "NEXTGEN " brand prefix from each plan card.
+    // Assert the visible plan labels rather than the database display_name values.
+    await expect(page.locator("#plans .plan-card .plan-name")).toContainText(["Free", "Pro", "Business"]);
     await expect(page.locator(".notice")).toContainText("No payment gateway is connected");
 
     const plan = page.locator("#plans .plan-card").filter({ hasText: "Pro · Monthly" }).first();
