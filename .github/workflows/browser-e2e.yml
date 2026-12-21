@@ -78,12 +78,15 @@ jobs:
           rm -f /tmp/nextgen-e2e-auth.json
           echo "Supabase accepted the E2E credentials. Tokens were not stored."
       - name: Run public and unauthenticated browser tests
+        env:
+          PLAYWRIGHT_JSON_OUTPUT: test-results/public-results.json
         run: npx playwright test --grep-invert @auth
       - name: Run authenticated browser tests
         if: steps.auth-preflight.outcome == 'success'
         env:
           NEXTGEN_E2E_EMAIL: ${{ secrets.NEXTGEN_E2E_EMAIL }}
           NEXTGEN_E2E_PASSWORD: ${{ secrets.NEXTGEN_E2E_PASSWORD }}
+          PLAYWRIGHT_JSON_OUTPUT: test-results/authenticated-results.json
         run: npx playwright test --grep @auth
       - name: Report invalid E2E credentials
         if: steps.auth-preflight.outcome == 'failure'
@@ -122,6 +125,5 @@ jobs:
           path: |
             playwright-report/
             test-results/
-            /tmp/nextgen-http.log
           if-no-files-found: ignore
           retention-days: 7
