@@ -106,3 +106,72 @@ body::before{
   html::before,html::after{animation:none;opacity:.24}
   *,*::before,*::after{scroll-behavior:auto!important;transition-duration:.01ms!important}
 }
+
+
+/* NEXTGEN complete light-sky theme — shared across public, account and Owner pages. */
+:root{
+  color-scheme:light;
+  --bg:#eaf6ff;
+  --panel:#ffffff;
+  --panel-2:#f3faff;
+  --line:#c8e2f5;
+  --teal:#1685b8;
+  --cyan:#1685b8;
+  --text:#18364b;
+  --muted:#58758a;
+  --primary:#1685c5;
+  --accent:#67b9e8;
+  accent-color:#1685c5;
+}
+html,body{background:#eaf6ff!important;color:#18364b!important}
+body{
+ background:linear-gradient(145deg,#f4fbff 0%,#e8f5ff 48%,#dff0ff 100%)!important;
+}
+html::before,html::after,body::before,body::after{display:none!important;content:none!important}
+a{color:#087eaf}
+p,.muted,.field label,.footer{color:#58758a}
+h1,h2,h3,h4,strong,label,th{color:#18364b}
+.panel,.card,.auth-card,.side,.sidebar,.upgrade-card,.modal,.hero,.workspace-card,.tool-card,.feature-card,.section{
+ background:#fff!important;
+ color:#18364b!important;
+ border:1px solid #c8e2f5!important;
+ box-shadow:0 8px 24px rgba(42,103,145,.08)!important;
+}
+.hero{
+ background:linear-gradient(120deg,#dff2ff 0%,#f8fcff 78%)!important;
+}
+.sidebar{background:#f5fbff!important}
+.nav-link{color:#31566e!important}
+.nav-link:hover,.nav-link.active{background:#d9efff!important;border-color:#8cc9ed!important;color:#145b83!important;box-shadow:none!important}
+.side a{color:#31566e!important}
+.side a:hover,.side a.active{background:#dff2ff!important;color:#145b83!important}
+.eyebrow,.hero h1 em,.hero-slogan,.heading-icon,.panel-heading a{color:#1685b8!important}
+button,.btn,.action,.auth-submit{
+ background:#1685b8!important;color:#fff!important;border:1px solid #1685b8!important;
+ box-shadow:none!important;
+}
+button:hover,.btn:hover,.action:hover,.auth-submit:hover{background:#0e709f!important}
+button.secondary,.btn-outline{background:#edf7ff!important;color:#175a7c!important;border-color:#acd5ef!important}
+input,select,textarea,.field input,.field select,.field textarea{
+ background:#fff!important;color:#18364b!important;border:1px solid #bcd9ed!important;
+}
+input::placeholder,textarea::placeholder{color:#829caf!important}
+input:disabled{background:#edf5fa!important;color:#58758a!important}
+.tag,.chip{background:#dff3ff!important;color:#17658d!important;border-color:#b6def4!important}
+.notice{background:#f1f9ff!important;color:#58758a!important;border-color:#bcdcf0!important}
+.list a,.list button,.quick-item{background:#edf7ff!important;color:#21465d!important;border-color:#c8e2f5!important}
+.module-card{background:linear-gradient(145deg,#e6f4ff,#d9edff)!important;color:#24516c!important;border-color:#b8d9ef!important}
+.module-icon{background:#d2ebfc!important;color:#1675a8!important;box-shadow:none!important}
+.feature-icon{background:#e3f3ff!important;color:#1675a8!important;box-shadow:none!important}
+.search-box,.icon-button,.language-button{background:#fff!important;color:#21465d!important;border-color:#bcd9ed!important}
+.search-box input{color:#18364b!important}
+.search-box input::placeholder{color:#829caf!important}
+.topbar,.user-top{border-color:#c8e2f5!important}
+.profile-link{background:#fff!important;color:#17658d!important;border-color:#9dcde9!important;position:relative;z-index:2;pointer-events:auto}
+.side a,.main-nav a{position:relative;z-index:2;pointer-events:auto;cursor:pointer}
+.avatar,.assistant-orb,.globe{background:linear-gradient(145deg,#bde5ff,#75c5ee)!important;color:#075b87!important;box-shadow:0 4px 18px rgba(48,140,190,.15)!important}
+.toast{background:#fff!important;color:#18364b!important;border-color:#8cc9ed!important;box-shadow:0 8px 24px rgba(42,103,145,.12)!important}
+.modal-backdrop{background:rgba(31,72,100,.32)!important}
+.modal{background:#fff!important}
+:focus-visible{outline:2px solid #1685c5!important;outline-offset:3px}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
