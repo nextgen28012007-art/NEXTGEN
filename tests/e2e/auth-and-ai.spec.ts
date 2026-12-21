@@ -19,7 +19,7 @@ test.describe("Email OTP registration UI", () => {
     await expect(page.locator("#resend-otp")).toBeAttached();
   });
 });
-test.describe("Authenticated account and AI chat", () => {
+test.describe("Authenticated account and AI chat @auth", () => {
   test.skip(!hasCredentials, "Set NEXTGEN_E2E_EMAIL and NEXTGEN_E2E_PASSWORD to run authenticated E2E.");
   test("shared sign-in page includes an authenticator challenge form", async ({ page }) => {
     await page.goto("/account/auth.html");
