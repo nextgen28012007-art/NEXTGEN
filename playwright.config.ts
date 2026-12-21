@@ -10,5 +10,5 @@ export default defineConfig({
   timeout: 45_000,
   expect: { timeout: 12_000 },
   use: { baseURL, trace: process.env.CI ? "retain-on-failure" : "off", screenshot: "only-on-failure", video: "off", ...devices["Desktop Chrome"] },
-  outputDir: "test-results"
+  outputDir: process.env.PLAYWRIGHT_OUTPUT_DIR || "test-results"
 });
