@@ -4,6 +4,9 @@ export const email = process.env.NEXTGEN_E2E_EMAIL || "";
 export const password = process.env.NEXTGEN_E2E_PASSWORD || "";
 export const hasCredentials = Boolean(email && password);
 
+// Once MFA blocks the dedicated E2E login, stop repeating the same slow failure.
+export let authBlockReason = "";
+
 // Fail before opening Chromium when GitHub Actions secrets are misconfigured.
 // Never include credential values in assertion output or logs.
 function assertE2ECredentials() {
@@ -88,6 +91,9 @@ export async function signIn(page: Page, next = "index.html") {
       : outcome === "timeout"
         ? " The sign-in flow did not reach a redirect or a known auth state within 15 seconds."
         : "";
+    if (outcome === "mfa") {
+      authBlockReason = "The configured E2E account requires Authenticator MFA (AAL2). Use a dedicated test account without MFA; never disable Owner MFA or store the Owner authenticator secret in CI.";
+    }
     throw new Error(
       "NEXTGEN sign-in did not navigate. Stage: " + stage +
       ". Message: " + text + "." + reason +
