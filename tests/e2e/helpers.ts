@@ -63,17 +63,19 @@ export async function signIn(page: Page, next = "index.html") {
   await page.locator("#login-email").fill(email);
   await page.locator("#login-password").fill(password);
 
-  // Register the navigation wait before submitting so a fast redirect cannot
-  // be missed by a later poll of the document that has already been replaced.
-  const navigation = page.waitForURL(
-    url => !url.pathname.endsWith("/account/auth.html"),
-    { timeout: 30000 }
-  ).then(() => true).catch(() => false);
-
+  // Wait for either a successful redirect or the explicit MFA challenge state.
+  // A password grant can succeed while Supabase still requires AAL2 verification;
+  // waiting only for navigation caused every authenticated test to time out.
   await page.locator("#login-form button[type=submit]").click();
-  const redirected = await navigation;
+  const outcome = await page.waitForFunction(() => {
+    const stage = document.documentElement.dataset.authStage || "";
+    if (stage === "mfa:challenge") return "mfa";
+    if (stage.endsWith(":error")) return "error";
+    if (!location.pathname.endsWith("/account/auth.html")) return "redirected";
+    return false;
+  }, null, { timeout: 15000 }).catch(() => "timeout");
 
-  if (!redirected) {
+  if (outcome !== "redirected") {
     const stage = await page.locator("html").getAttribute("data-auth-stage").catch(() => null);
     const message = page.locator("#auth-message");
     const text = await message.count()
@@ -81,15 +83,17 @@ export async function signIn(page: Page, next = "index.html") {
       : "Auth page was replaced without reaching the expected destination.";
     // Clear credentials before Playwright captures an automatic failure snapshot.
     await page.locator("#login-password").fill("").catch(() => {});
-    const mfa = stage === "mfa:challenge"
-      ? " An authenticator challenge is active; this E2E account needs a verified MFA test flow."
-      : "";
+    const reason = outcome === "mfa"
+      ? " This account has a verified Authenticator factor and requires AAL2. Use a dedicated E2E account without MFA; never place the Owner authenticator secret in CI."
+      : outcome === "timeout"
+        ? " The sign-in flow did not reach a redirect or a known auth state within 15 seconds."
+        : "";
     throw new Error(
       "NEXTGEN sign-in did not navigate. Stage: " + stage +
-      ". Message: " + text + "." + mfa +
+      ". Message: " + text + "." + reason +
       " Network/browser diagnostics: " + (diagnostics.slice(-15).join(" | ") || "none captured")
     );
   }
 
-  await expect(page).not.toHaveURL(/account\/auth\.html/, { timeout: 5000 });
+  await expect(page).not.toHaveURL(/account\\/auth\\.html/, { timeout: 5000 });
 }
