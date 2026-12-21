@@ -23,7 +23,7 @@ Open **Settings → Secrets and variables → Actions** and add repository secre
 - `NEXTGEN_E2E_EMAIL`
 - `NEXTGEN_E2E_PASSWORD`
 
-The workflow runs on pushes and pull requests to `main`, and via manual workflow dispatch. Before installing/running the browser suite, it makes a single password-grant request to Supabase to verify that the configured E2E credentials actually work. It does not save or print the returned access/refresh tokens. If Supabase rejects the credentials, CI stops once with the HTTP status and safe error message instead of generating many repeated browser sign-in failures. On success, it serves the repo on port 4173, installs Chromium, runs tests and uploads the Playwright report and failure screenshots for 7 days.
+The workflow runs on pushes and pull requests to `main`, and via manual workflow dispatch. Before authenticated tests, CI makes one password-grant request to Supabase to verify the configured E2E credentials. It does not save or print access/refresh tokens. Public/unauthenticated browser tests run independently even when credentials are rejected. Authenticated tests run only after preflight succeeds; otherwise the job ends with one clear credential error after public tests complete. Secrets are exposed only to the preflight and authenticated test steps, not dependency installation or the static server. Playwright report and failure screenshots are uploaded for 7 days.
 
 Both secrets are required by the current workflow. If either is missing or the credentials do not match an active, email-confirmed Supabase test account, the authenticated browser suite fails. A configured secret is not proof that the credentials are valid; the CI login must complete successfully.
 
