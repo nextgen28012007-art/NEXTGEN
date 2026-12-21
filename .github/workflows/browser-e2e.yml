@@ -13,7 +13,7 @@ concurrency:
 jobs:
   chromium-e2e:
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 15
     env:
       BASE_URL: http://127.0.0.1:4173
     steps:
@@ -91,6 +91,29 @@ jobs:
           echo "::error::Public browser tests ran, but authenticated E2E tests were skipped because Supabase rejected the configured test credentials."
           echo "::error::Create/use a dedicated confirmed test account and update both NEXTGEN_E2E_EMAIL and NEXTGEN_E2E_PASSWORD secrets."
           exit 1
+      - name: Write fast test summary
+        if: always()
+        shell: bash
+        run: |
+          node <<'NODE'
+          const fs = require('node:fs');
+          const summaryPath = process.env.GITHUB_STEP_SUMMARY;
+          const reportPath = 'test-results/results.json';
+          let lines = ['## NEXTGEN Browser E2E report', ''];
+          if (!fs.existsSync(reportPath)) {
+            lines.push('Detailed JSON report was not generated. Check the failed workflow step logs.');
+          } else {
+            const report = JSON.parse(fs.readFileSync(reportPath, 'utf8'));
+            const stats = report.stats || {};
+            lines.push('| Result | Count |', '|---|---:|',
+              '| Passed | ' + (stats.expected ?? 0) + ' |',
+              '| Failed | ' + (stats.unexpected ?? 0) + ' |',
+              '| Flaky | ' + (stats.flaky ?? 0) + ' |',
+              '| Skipped | ' + (stats.skipped ?? 0) + ' |');
+            lines.push('', 'Full HTML report, JSON report, screenshots and failure traces are in the workflow artifact.');
+          }
+          fs.appendFileSync(summaryPath, lines.join('\n') + '\n');
+          NODE
       - name: Upload Playwright report
         if: always()
         uses: actions/upload-artifact@v6
@@ -98,6 +121,7 @@ jobs:
           name: nextgen-playwright-report
           path: |
             playwright-report/
-            test-results/**/*.png
+            test-results/
+            /tmp/nextgen-http.log
           if-no-files-found: ignore
           retention-days: 7
