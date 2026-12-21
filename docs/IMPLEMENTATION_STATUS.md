@@ -1,6 +1,6 @@
 # NEXTGEN — Current Implementation Status
 
-Updated 20 December 2026. This document supersedes the historical snapshots previously appended below.
+Updated 21 December 2026. This document supersedes the historical snapshots previously appended below.
 
 ## Live infrastructure
 - Supabase project `pmxplsuezcyxcvypvkmt` is ACTIVE_HEALTHY on PostgreSQL 17.
