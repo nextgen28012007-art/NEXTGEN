@@ -79,15 +79,17 @@ jobs:
           echo "Supabase accepted the E2E credentials. Tokens were not stored."
       - name: Run public and unauthenticated browser tests
         env:
-          PLAYWRIGHT_JSON_OUTPUT: test-results/public-results.json
-        run: npx playwright test --grep-invert @auth
+          PLAYWRIGHT_JSON_OUTPUT: reports/public-results.json
+          PLAYWRIGHT_OUTPUT_DIR: test-results/public
+        run: mkdir -p reports && npx playwright test --grep-invert @auth
       - name: Run authenticated browser tests
         if: steps.auth-preflight.outcome == 'success'
         env:
           NEXTGEN_E2E_EMAIL: ${{ secrets.NEXTGEN_E2E_EMAIL }}
           NEXTGEN_E2E_PASSWORD: ${{ secrets.NEXTGEN_E2E_PASSWORD }}
-          PLAYWRIGHT_JSON_OUTPUT: test-results/authenticated-results.json
-        run: npx playwright test --grep @auth
+          PLAYWRIGHT_JSON_OUTPUT: reports/authenticated-results.json
+          PLAYWRIGHT_OUTPUT_DIR: test-results/authenticated
+        run: mkdir -p reports && npx playwright test --grep @auth
       - name: Report invalid E2E credentials
         if: steps.auth-preflight.outcome == 'failure'
         run: |
@@ -101,7 +103,7 @@ jobs:
           node <<'NODE'
           const fs = require('node:fs');
           const summaryPath = process.env.GITHUB_STEP_SUMMARY;
-          const reports = ['test-results/public-results.json', 'test-results/authenticated-results.json'];
+          const reports = ['reports/public-results.json', 'reports/authenticated-results.json'];
           const totals = { expected: 0, unexpected: 0, flaky: 0, skipped: 0 };
           let found = 0;
           for (const path of reports) {
@@ -124,7 +126,7 @@ jobs:
           }
           fs.mkdirSync('test-results', { recursive: true });
           try { fs.copyFileSync('/tmp/nextgen-http.log', 'test-results/static-server.log'); } catch {}
-          fs.appendFileSync(summaryPath, lines.join('\\n') + '\\n');
+          fs.appendFileSync(summaryPath, lines.join('\n') + '\n');
           NODE
       - name: Upload Playwright report
         if: always()
@@ -134,5 +136,6 @@ jobs:
           path: |
             playwright-report/
             test-results/
+            reports/
           if-no-files-found: ignore
           retention-days: 7
