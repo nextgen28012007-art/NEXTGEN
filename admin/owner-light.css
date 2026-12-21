@@ -1,30 +1,26 @@
-/* Owner Console only: matching light sky-blue workspace. */
-:root{
- color-scheme:light;--bg:#eaf6ff;--panel:#fff;--panel2:#f3faff;
- --line:#c8e2f5;--teal:#1685b8;--cyan:#1685b8;--text:#18364b;
- --muted:#58758a;--danger:#b42318;accent-color:#1685c5;
-}
-html,body{background:#eaf6ff!important;color:#18364b!important}
-body{background:linear-gradient(145deg,#f4fbff 0%,#e8f5ff 48%,#dff0ff 100%)!important}
+/* Owner Console only: clean white theme. User Panel and public site retain their existing theme. */
+:root{color-scheme:light;--bg:#f5f6f8;--panel:#fff;--panel2:#fafbfc;--line:#e2e5e9;--teal:#087f8c;--cyan:#087f8c;--text:#17212b;--muted:#667085;--danger:#b42318;accent-color:#087f8c}
+html,body{background:#f5f6f8!important;color:#17212b!important}
+body{background:#f5f6f8!important}
 html::before,html::after,body::before,body::after{display:none!important;content:none!important}
-a,.top nav a{color:#1685b8!important}
-.top{border-bottom-color:#c8e2f5!important}
-.hero{background:linear-gradient(120deg,#dff2ff,#f8fcff 78%)!important;border:1px solid #c8e2f5!important;box-shadow:0 8px 24px rgba(42,103,145,.08)!important}
-.eyebrow,th{color:#1685b8!important}
-h1,h2,h3,h4,.metric{color:#18364b!important}
-p,.muted,.status,.card small,.field label,.footer{color:#58758a!important}
-.card,.section{background:#fff!important;color:#18364b!important;border:1px solid #c8e2f5!important;box-shadow:0 8px 24px rgba(42,103,145,.08)!important}
-.tag,.chip{background:#dff3ff!important;color:#17658d!important;border-color:#b6def4!important}
-.orb{background:linear-gradient(145deg,#bde5ff,#75c5ee)!important;color:#075b87!important}
-input,select,textarea{background:#fff!important;color:#18364b!important;border:1px solid #bcd9ed!important}
-input::placeholder,textarea::placeholder{color:#829caf!important}
-button{background:#1685b8!important;color:#fff!important;border:1px solid #1685b8!important}
-button:hover{background:#0e709f!important}
-button.secondary{background:#edf7ff!important;color:#175a7c!important;border-color:#acd5ef!important}
+a,.top nav a{color:#087f8c!important}
+.top{border-bottom-color:#e2e5e9!important}
+.hero{background:#fff!important;border:1px solid #e2e5e9!important;box-shadow:0 8px 24px rgba(16,24,40,.05)!important}
+.eyebrow,th{color:#087f8c!important}
+h1,h2,h3,h4,.metric{color:#17212b!important}
+p,.muted,.status,.card small,.field label,.footer{color:#667085!important}
+.card,.section{background:#fff!important;color:#17212b!important;border:1px solid #e2e5e9!important;box-shadow:0 8px 24px rgba(16,24,40,.05)!important}
+.tag,.chip{background:#e8f5f4!important;color:#087f65!important;border-color:#c7e7e2!important}
+.orb{background:#e8f5f4!important;color:#087f65!important}
+input,select,textarea{background:#fff!important;color:#17212b!important;border:1px solid #d0d5dd!important}
+input::placeholder,textarea::placeholder{color:#98a2b3!important}
+button{background:#087f8c!important;color:#fff!important;border:1px solid #087f8c!important}
+button:hover{background:#066b76!important}
+button.secondary{background:#f2f4f7!important;color:#344054!important;border-color:#d0d5dd!important}
 button.danger{background:#b42318!important;color:#fff!important;border-color:#b42318!important}
-th,td{border-bottom-color:#c8e2f5!important}
-.notice{background:#f1f9ff!important;border-color:#bcdcf0!important;color:#58758a!important}
+th,td{border-bottom-color:#eaecf0!important}
+.notice{background:#f9fafb!important;border-color:#e2e5e9!important;color:#667085!important}
 .error{color:#b42318!important}.success{color:#087f65!important}
-.toast{background:#fff!important;color:#18364b!important;border-color:#8cc9ed!important;box-shadow:0 8px 24px rgba(42,103,145,.12)!important}
-:focus-visible{outline:2px solid #1685c5!important;outline-offset:3px}
+.toast{background:#fff!important;color:#17212b!important;border-color:#087f8c!important;box-shadow:0 8px 24px rgba(16,24,40,.1)!important}
+:focus-visible{outline:2px solid #087f8c!important;outline-offset:3px}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
