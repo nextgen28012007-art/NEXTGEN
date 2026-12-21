@@ -30,7 +30,12 @@ PR #5: https://github.com/nextgen28012007-art/NEXTGEN/pull/5
 - Improves payment form, payment history, cancellation and network error handling.
 - Browser tests now exercise real Supabase payment submission/cancellation rather than mocking the payment REST API.
 - Added mobile-width dashboard checks and navigation/status assertions.
-- Edge Function Deno type check run #37 passed for branch head `595a59de97f06807981f2a403d89732440d2c280`. Browser E2E run #281 (GitHub Actions run ID `50639576470`) is currently in progress; setup, dependency installation, Chromium installation, static-site startup and CI-secret presence validation have passed. The authenticated browser test step has not completed, so no E2E pass is claimed and no report artifact is available yet. Earlier authenticated sign-in failed because Supabase Auth rejected the configured CI credentials (HTTP 400, invalid credentials). The workflow now clears the password field before failure snapshots and uploads only the Playwright report and PNG screenshots.
+- Edge Function Deno type check run #38 passed for commit `1124323e4959f3cbe340c4c1cea65a2e1e43bd9e`. Browser E2E run #282 (GitHub Actions run ID `50640501391`) completed with 8 passed and 17 failed. All 17 failures stopped at authentication because Supabase Auth returned HTTP 400 `Invalid login credentials`; authenticated feature flows were not reached. Live Auth inspection confirms one confirmed, unbanned Auth user exists and had a successful sign-in recorded previously. The GitHub Actions secret values are not readable through the connected GitHub integration, so the configured email/password pair cannot be corrected from this session. The owner must update `NEXTGEN_E2E_EMAIL` to the confirmed test account and `NEXTGEN_E2E_PASSWORD` to its current password in repository Actions secrets. The Playwright report is artifact `17371774487`. No E2E pass is claimed.
+
+## Global visual theme
+- Added a shared winter-blue theme stylesheet and linked it from all 27 HTML pages.
+- All pages use a consistent deep-blue palette, blue focus/accent treatment, and two subtle animated snowfall layers.
+- Snow overlays ignore pointer events and respect `prefers-reduced-motion` so controls remain usable and motion-sensitive users receive a reduced effect.
 
 ## Route audit
 27 HTML pages were scanned for relative local asset/page targets; no missing internal `href` or `src` paths were found.
