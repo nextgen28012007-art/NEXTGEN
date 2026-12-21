@@ -1,15 +1,23 @@
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 
-const corsHeaders = {
-  "Access-Control-Allow-Origin": "*",
-  "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
-  "Access-Control-Allow-Methods": "POST, OPTIONS",
-  "Content-Type": "application/json",
-};
+const allowedOrigins = new Set([
+  "https://nextgen-9b6.pages.dev",
+]);
 
-function json(status: number, body: Record<string, unknown>) {
-  return new Response(JSON.stringify(body), { status, headers: corsHeaders });
+function corsHeaders(origin: string | null) {
+  const headers = new Headers({
+    "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
+    "Access-Control-Allow-Methods": "POST, OPTIONS",
+    "Content-Type": "application/json",
+    "Vary": "Origin",
+  });
+  if (origin && allowedOrigins.has(origin)) headers.set("Access-Control-Allow-Origin", origin);
+  return headers;
+}
+
+function json(status: number, body: Record<string, unknown>, origin: string | null) {
+  return new Response(JSON.stringify(body), { status, headers: corsHeaders(origin) });
 }
 
 type ChatMessage = { role: "user" | "assistant"; content: string };
@@ -90,8 +98,15 @@ async function askGemini(apiKey: string, messages: ChatMessage[]) {
 }
 
 Deno.serve(async (req: Request) => {
-  if (req.method === "OPTIONS") return new Response("ok", { headers: corsHeaders });
-  if (req.method !== "POST") return json(405, { error: "Method not allowed." });
+  const origin = req.headers.get("Origin");
+  if (origin && !allowedOrigins.has(origin)) {
+    return new Response(JSON.stringify({ error: "Origin not allowed." }), {
+      status: 403,
+      headers: { "Content-Type": "application/json", "Vary": "Origin" },
+    });
+  }
+  if (req.method === "OPTIONS") return new Response("ok", { headers: corsHeaders(origin) });
+  if (req.method !== "POST") return json(405, { error: "Method not allowed." }, origin);
 
   const authHeader = req.headers.get("Authorization");
   const supabaseUrl = Deno.env.get("SUPABASE_URL");
@@ -99,10 +114,10 @@ Deno.serve(async (req: Request) => {
   const openaiKey = Deno.env.get("OPENAI_API_KEY");
   const geminiKey = Deno.env.get("GEMINI_API_KEY");
 
-  if (!supabaseUrl || !anonKey) return json(500, { error: "AI service is not configured." });
-  if (!authHeader?.startsWith("Bearer ")) return json(401, { error: "Sign-in required." });
+  if (!supabaseUrl || !anonKey) return json(500, { error: "AI service is not configured." }, origin);
+  if (!authHeader?.startsWith("Bearer ")) return json(401, { error: "Sign-in required." }, origin);
   if (!openaiKey && !geminiKey) {
-    return json(503, { error: "No AI provider key is configured. Add OPENAI_API_KEY or GEMINI_API_KEY to Supabase Edge Function secrets." });
+    return json(503, { error: "No AI provider key is configured." }, origin);
   }
 
   const supabase = createClient(supabaseUrl, anonKey, {
@@ -110,18 +125,18 @@ Deno.serve(async (req: Request) => {
     auth: { persistSession: false, autoRefreshToken: false },
   });
   const { data: auth, error: authError } = await supabase.auth.getUser();
-  if (authError || !auth.user) return json(401, { error: "Your session is invalid. Please sign in again." });
+  if (authError || !auth.user) return json(401, { error: "Your session is invalid. Please sign in again." }, origin);
 
   let body: { conversation_id?: string };
   try {
     body = await req.json();
   } catch {
-    return json(400, { error: "Invalid JSON request." });
+    return json(400, { error: "Invalid JSON request." }, origin);
   }
 
   const conversationId = body.conversation_id;
   if (typeof conversationId !== "string" || !/^[0-9a-f-]{36}$/i.test(conversationId)) {
-    return json(400, { error: "A valid conversation_id is required." });
+    return json(400, { error: "A valid conversation_id is required." }, origin);
   }
 
   const { data: conversation, error: conversationError } = await supabase
@@ -130,7 +145,7 @@ Deno.serve(async (req: Request) => {
     .eq("id", conversationId)
     .eq("user_id", auth.user.id)
     .maybeSingle();
-  if (conversationError || !conversation) return json(404, { error: "Conversation not found." });
+  if (conversationError || !conversation) return json(404, { error: "Conversation not found." }, origin);
 
   const { data: history, error: historyError } = await supabase
     .from("ai_messages")
@@ -139,14 +154,22 @@ Deno.serve(async (req: Request) => {
     .eq("user_id", auth.user.id)
     .order("created_at", { ascending: false })
     .limit(12);
-  if (historyError || !history?.length) return json(400, { error: "No chat message was found." });
+  if (historyError || !history?.length) return json(400, { error: "No chat message was found." }, origin);
 
   const messages = history.reverse().map((item) => ({
     role: item.role === "assistant" ? "assistant" as const : "user" as const,
     content: String(item.content ?? ""),
   }));
   if (messages[messages.length - 1]?.role !== "user") {
-    return json(409, { error: "The latest message is not awaiting an AI response." });
+    return json(409, { error: "The latest message is not awaiting an AI response." }, origin);
+  }
+
+  const { error: limitError } = await supabase.rpc("consume_ai_request");
+  if (limitError) {
+    const limited = /rate limit/i.test(limitError.message || "");
+    return json(limited ? 429 : 503, {
+      error: limited ? "AI rate limit reached. Try again in about one minute." : "AI security limit could not be checked. Please try again shortly.",
+    }, origin);
   }
 
   let completion: { answer: string; model: string; provider: string } | null = null;
@@ -174,7 +197,7 @@ Deno.serve(async (req: Request) => {
       error: openaiFailure
         ? "AI providers are temporarily unavailable. Please try again shortly."
         : "The AI provider could not complete this request. Please try again shortly.",
-    });
+    }, origin);
   }
 
   const { error: saveError } = await supabase.from("ai_messages").insert({
@@ -185,7 +208,7 @@ Deno.serve(async (req: Request) => {
   });
   if (saveError) {
     console.error("Could not save AI response:", saveError.message);
-    return json(500, { error: "The AI answered, but saving the response failed. Please reload the chat." });
+    return json(500, { error: "The AI response could not be saved. Please reload the chat." }, origin);
   }
 
   const { error: updateError } = await supabase
@@ -199,5 +222,5 @@ Deno.serve(async (req: Request) => {
     answer: completion.answer,
     model: completion.model,
     provider: completion.provider,
-  });
+  }, origin);
 });
