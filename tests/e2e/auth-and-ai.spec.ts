@@ -83,7 +83,9 @@ test.describe("Authenticated account and AI chat @auth", () => {
     await expect(page.locator("#connectionStatus")).toContainText("SUPABASE CONNECTED");
     // The UI intentionally removes the repeated "NEXTGEN " brand prefix from each plan card.
     // Assert the visible plan labels rather than the database display_name values.
-    await expect(page.locator("#plans .plan-card .plan-name")).toContainText(["Free", "Pro", "Business"]);
+    await expect(page.locator("#plans .plan-card .plan-name")).toContainText("Free");
+    await expect(page.locator("#plans .plan-card .plan-name")).toContainText("Pro");
+    await expect(page.locator("#plans .plan-card .plan-name")).toContainText("Business");
     await expect(page.locator(".notice")).toContainText("No payment gateway is connected");
 
     const plan = page.locator("#plans .plan-card").filter({ hasText: "Pro · Monthly" }).first();
