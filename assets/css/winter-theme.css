@@ -8,7 +8,7 @@
   accent-color:#4b9cff;
 }
 html{background:#06152f;scroll-behavior:smooth}
-body{background-color:#06152f!important;color:#f3f8ff}
+body{background:radial-gradient(ellipse at 76% 0%,rgba(28,96,180,.28),transparent 42%),linear-gradient(145deg,#06152f,#071a38 55%,#06152f)!important;color:#f3f8ff}
 ::selection{background:rgba(63,143,255,.38);color:#fff}
 a{ text-decoration-color:rgba(126,195,255,.55) }
 button,.btn,.action,.auth-submit{accent-color:#4b9cff}
