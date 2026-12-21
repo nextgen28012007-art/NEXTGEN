@@ -54,6 +54,33 @@ jobs:
           if [ "${#E2E_PASSWORD}" -lt 8 ]; then
             echo "::error::NEXTGEN_E2E_PASSWORD is too short."; exit 1
           fi
+      - name: Validate Supabase E2E credentials before browser suite
+        env:
+          E2E_EMAIL: ${{ secrets.NEXTGEN_E2E_EMAIL }}
+          E2E_PASSWORD: ${{ secrets.NEXTGEN_E2E_PASSWORD }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          SUPABASE_URL="$(sed -nE 's/.*url: "([^"]+)".*/\\1/p' admin/config.js | head -n 1)"
+          SUPABASE_KEY="$(sed -nE 's/.*publishableKey: "([^"]+)".*/\\1/p' admin/config.js | head -n 1)"
+          if [[ -z "$SUPABASE_URL" || -z "$SUPABASE_KEY" ]]; then
+            echo "::error::Could not read the public Supabase URL/publishable key from admin/config.js."
+            exit 1
+          fi
+          HTTP_STATUS="$(curl --silent --show-error --output /tmp/nextgen-e2e-auth.json --write-out '%{http_code}' \
+            --request POST "$SUPABASE_URL/auth/v1/token?grant_type=password" \
+            --header "apikey: $SUPABASE_KEY" \
+            --header "Content-Type: application/json" \
+            --data "$(jq -n --arg email "$E2E_EMAIL" --arg password "$E2E_PASSWORD" '{email:$email,password:$password}')")"
+          if [[ "$HTTP_STATUS" != "200" ]]; then
+            ERROR_CODE="$(jq -r '.code // .error_code // "unknown_error"' /tmp/nextgen-e2e-auth.json 2>/dev/null || echo unknown_error)"
+            ERROR_MESSAGE="$(jq -r '.msg // .message // .error_description // .error // "No safe error message returned."' /tmp/nextgen-e2e-auth.json 2>/dev/null || echo "No safe error message returned.")"
+            echo "::error::Supabase rejected the configured E2E account (HTTP $HTTP_STATUS; $ERROR_CODE): $ERROR_MESSAGE"
+            echo "::error::Update NEXTGEN_E2E_EMAIL and NEXTGEN_E2E_PASSWORD with a dedicated confirmed test account. Credential values are never printed."
+            exit 1
+          fi
+          rm -f /tmp/nextgen-e2e-auth.json
+          echo "Supabase accepted the E2E credentials. Authentication tokens were not stored."
       - name: Run browser E2E tests
         run: npm run test:e2e
       - name: Upload Playwright report
