@@ -5,9 +5,11 @@ const toast=m=>{const t=$("toast");t.textContent=m;t.style.display="block";setTi
 function node(tag,cls,text){const n=document.createElement(tag);if(cls)n.className=cls;if(text!==undefined)n.textContent=text;return n}
 async function init(){
  const {data,error}=await sb.auth.getUser();user=data?.user;
- if(error||!user){$("feed").textContent="Please sign in to use NEXTGEN Community.";const a=node("a","primary","Sign in");a.href="../account/auth.html";$("feed").append(a);$("publish").disabled=true;return}
+ if(error||!user){document.documentElement.dataset.moduleBoot="signed-out";$("feed").textContent="Please sign in to use NEXTGEN Community.";const a=node("a","primary","Sign in");a.href="../account/auth.html";$("feed").append(a);$("publish").disabled=true;return}
  const {data:p}=await sb.from("user_profiles").select("display_name,username").eq("id",user.id).maybeSingle();
  authorLabel=(p?.display_name||p?.username||user.email?.split("@")[0]||"Community Member").trim().slice(0,40);$("author").value=authorLabel;
+ $("publish").disabled=false;
+ document.documentElement.dataset.moduleBoot="ready";
  await load();
 }
 async function load(){
