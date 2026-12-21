@@ -1,0 +1,43 @@
+/* Owner Console only: clean white workspace. User Panel keeps its existing theme. */
+:root{
+  color-scheme:light;
+  --bg:#f4f7fb;
+  --panel:#ffffff;
+  --panel2:#f8fafc;
+  --line:#dce4ee;
+  --teal:#087f8c;
+  --cyan:#087f8c;
+  --text:#172536;
+  --muted:#64748b;
+  --danger:#b42318;
+  accent-color:#087f8c;
+}
+html,body{background:#f4f7fb!important;color:#172536!important}
+body{background:linear-gradient(180deg,#f8fafc 0%,#eef3f8 100%)!important}
+html::before,html::after,body::before,body::after{display:none!important;content:none!important}
+a{color:#087f8c!important}
+.top{border-bottom-color:#dce4ee!important}
+.top nav a{color:#087f8c!important}
+.hero{background:linear-gradient(120deg,#e7f5f6,#ffffff 72%)!important;border:1px solid #d5e5e8!important;box-shadow:0 10px 28px rgba(25,45,65,.06)}
+.eyebrow{color:#087f8c!important}
+h1,h2,h3,h4,.metric{color:#172536!important}
+p,.muted,.status,.card small,.field label{color:#64748b!important}
+.card,.section{background:#fff!important;border:1px solid #dce4ee!important;box-shadow:0 8px 24px rgba(25,45,65,.055)!important}
+.tag{background:#e4f5f2!important;color:#087f65!important}
+.orb{background:linear-gradient(145deg,#d9f2f0,#bfe6e2)!important;color:#087f65!important}
+input,select,textarea{background:#fff!important;color:#172536!important;border:1px solid #cbd5e1!important}
+input::placeholder,textarea::placeholder{color:#94a3b8!important}
+button{background:#087f8c!important;color:#fff!important;border:1px solid #087f8c!important}
+button:hover{background:#066b76!important}
+button.secondary{background:#eef4f7!important;color:#334155!important;border-color:#cbd5e1!important}
+button.danger{background:#b42318!important;color:#fff!important;border-color:#b42318!important}
+th{color:#087f8c!important}
+th,td{border-bottom-color:#e2e8f0!important}
+.chip{background:#eef8f7!important;border-color:#b8dfda!important;color:#087f65!important}
+.notice{background:#f8fafc!important;border-color:#cbd5e1!important;color:#526174!important}
+.error{color:#b42318!important}
+.success{color:#087f65!important}
+.footer{color:#64748b!important}
+.toast{background:#fff!important;color:#172536!important;border-color:#087f8c!important;box-shadow:0 8px 24px rgba(25,45,65,.12)}
+:focus-visible{outline:2px solid #0e9aa7!important;outline-offset:3px}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
