@@ -32,7 +32,7 @@ test("Help Center FAQ search and category filters work", async ({ page }) => {
 test("public dashboard has honest status and keeps Owner controls separate", async ({ page }) => {
   await page.goto("/");
   await expect(page.getByRole("heading", { name: "Workspace Status" })).toBeVisible();
-  await expect(page.getByRole("link", { name: "My Profile" })).toHaveAttribute("href", "account/profile.html");
+  await expect(page.getByRole("link", { name: "My Profile" })).toHaveAttribute("href", "/account/profile.html");
   await expect(page.getByRole("link", { name: /Admin Panel/ })).toHaveCount(0);
   await expect(page.locator("body")).not.toContainText("Md Sourov");
   await expect(page.locator("body")).not.toContainText("Platform Overview (illustrative UI)");
