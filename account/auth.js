@@ -1,3 +1,4 @@
+import { checkCompromisedPassword } from "./password-security.js";
 /* NEXTGEN Account Access
  * Single Supabase client, explicit auth state, bounded requests, and non-blocking audit events.
  */
@@ -244,6 +245,8 @@
     await runForm("register-form", "Creating account…", async () => {
       const password = $("register-password").value;
       if (password !== $("confirm-password").value) throw new Error("Passwords do not match.");
+      showMessage("Checking password safety…", "info");
+      await checkCompromisedPassword(password);
       pendingEmail = $("register-email").value.trim().toLowerCase();
       const result = await withTimeout(requireClient().auth.signUp({
         email: pendingEmail,
@@ -329,6 +332,8 @@
     await runForm("new-password-form", "Updating…", async () => {
       const password = $("new-password").value;
       if (password !== $("new-password-confirm").value) throw new Error("Passwords do not match.");
+      showMessage("Checking password safety…", "info");
+      await checkCompromisedPassword(password);
       const result = await withTimeout(requireClient().auth.updateUser({ password }), "Password update");
       if (result.error) throw result.error;
       await requireClient().auth.signOut();
