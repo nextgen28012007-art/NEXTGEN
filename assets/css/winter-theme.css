@@ -182,3 +182,74 @@ html::after{opacity:.09!important}
 body::before{opacity:.55}
 body::after{opacity:.50}
 @media(prefers-reduced-motion:reduce){html::before,html::after{animation:none!important}}
+
+
+/* Readability pass: restore strong contrast on light surfaces across shared pages. */
+:root{
+  --text:#142f49;
+  --muted:#405d75;
+}
+body{color:#142f49!important}
+p,small,label,legend,dt,dd,li,figcaption,time,.crumb,.notice{
+  color:#405d75;
+}
+.panel,.card,.auth-card,.workspace-card,.tool-card,.feature-card,.modal,.upgrade-card,
+.feature,.workspace-status-copy{
+  color:#173650!important;
+}
+.panel h1,.panel h2,.panel h3,.card h1,.card h2,.card h3,
+.auth-card h1,.auth-card h2,.auth-card h3,
+.feature strong,.workspace-status-copy strong,
+.assistant-greeting strong,.update-item strong{
+  color:#142f49!important;
+}
+.assistant-greeting p,.feature-item small,.update-item p,.update-item time,
+.stat small,.panel p,.card p,.auth-card p,.modal p,
+.workspace-status-copy p,.crumb,.notice,.footer{
+  color:#405d75!important;
+}
+.nav-link,.top a:last-child,.profile-mini strong,.profile-mini small,
+.panel-heading a,.profile-link,.footer a{
+  color:#173650!important;
+}
+.quick-item{
+  background:#e6f3ff!important;
+  color:#173650!important;
+  border:1px solid #c3def3!important;
+}
+.quick-item b{color:#176fae!important}
+.search,.search-box,input,select,textarea,
+.search-box input,.search-box input::placeholder,
+input::placeholder,textarea::placeholder{
+  color:#173650!important;
+}
+.search, .search-box{
+  background:#fff!important;
+  border-color:#b8d5ec!important;
+}
+.search-box kbd{color:#405d75!important}
+.select-label{
+  color:#294a66!important;
+  background:#f4faff!important;
+}
+.module-card,.module-card strong{
+  color:#fff!important;
+}
+.module-card .module-icon{color:var(--module-color)!important}
+.btn-primary,.auth-submit{color:#fff!important}
+.btn-outline{color:#176fae!important}
+.update-item time{font-weight:600}
+.status{color:#714b08!important;background:#fff8e8!important;border-color:#d7b66b!important}
+.notice{background:#f7fbff!important;border-color:#b8d5ec!important}
+.feature{
+  background:#fff!important;
+  border-color:#c7e1f7!important;
+}
+.feature small{color:#405d75!important}
+.feature .ico{color:#176fae!important;background:#e5f3ff!important}
+.toast{color:#fff!important}
+:focus-visible{outline-color:#176fae!important}
+@media(prefers-contrast:more){
+  body,p,small,label,li,time,.feature-item small,.update-item p{color:#102b43!important}
+  .panel,.card,.feature{border-color:#8db9dc!important}
+}
