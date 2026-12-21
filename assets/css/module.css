@@ -26,3 +26,9 @@ html::before{opacity:.20;background-size:83px 97px,127px 139px;background-positi
 @keyframes nextgen-snow{from{transform:translateY(-100px)}to{transform:translateY(720px)}}
 @media(prefers-reduced-motion:reduce){html::before,html::after{animation:none!important;opacity:.12}}
 @media(prefers-contrast:more){body,p,small,label,li,time{color:#102b43!important}.panel,.card,.feature{border-color:#8db9dc!important}}
+
+
+/* Fix: keep the NEXTGEN wordmark fully visible in the sidebar and module headers. */
+.brand{width:100%!important;min-width:0!important;max-width:100%!important;box-sizing:border-box!important;display:flex!important;align-items:center!important;justify-content:center!important;overflow:visible!important;padding:0 8px 20px!important}
+.brand>*{display:none!important;visibility:hidden!important;width:0!important;max-width:0!important;flex:0 0 0!important}
+.brand::after{display:block!important;flex:0 1 auto!important;max-width:100%!important;white-space:nowrap!important;overflow:visible!important;content:"NEXTGEN"!important;font-size:clamp(20px,5vw,27px)!important;letter-spacing:2px!important;text-align:center!important;line-height:1.2!important;color:#176fae!important}
