@@ -1,0 +1,53 @@
+/* NEXTGEN unified winter-blue theme. Shared by every public page. */
+:root{
+  color-scheme:dark;
+  --bg:#06152f;--panel:#0b2042;--panel-2:#102b55;
+  --line:rgba(91,165,255,.30);--teal:#3985ff;--cyan:#91d4ff;
+  --text:#f3f8ff;--muted:#aec3e4;--primary:#347cf2;--accent:#73c8ff;
+  --sidebar:244px;
+  accent-color:#4b9cff;
+}
+html{background:#06152f;scroll-behavior:smooth}
+body{background-color:#06152f!important;color:#f3f8ff}
+::selection{background:rgba(63,143,255,.38);color:#fff}
+a{ text-decoration-color:rgba(126,195,255,.55) }
+button,.btn,.action,.auth-submit{accent-color:#4b9cff}
+:focus-visible{outline:2px solid #8bd1ff!important;outline-offset:3px}
+.panel,.card,.auth-card,.side,.sidebar,.upgrade-card,.modal,.hero,.workspace-card,.tool-card,.feature-card{
+  border-color:rgba(92,164,255,.32)!important;
+}
+.panel,.card,.auth-card,.side,.workspace-card,.tool-card,.feature-card{
+  box-shadow:0 12px 34px rgba(0,7,25,.22),inset 0 1px 0 rgba(190,222,255,.035);
+}
+input,select,textarea{accent-color:#4b9cff}
+button:hover,.btn:hover,.action:hover{filter:brightness(1.08)}
+/* Two subtle snowfall layers; pointer-events are disabled so every control remains usable. */
+html::before,html::after{
+  content:"";position:fixed;inset:-320px 0 0;z-index:99999;pointer-events:none;
+  background-repeat:repeat;mix-blend-mode:screen;will-change:background-position;
+}
+html::before{
+  opacity:.48;
+  background-image:
+    radial-gradient(2px 2px at 24px 42px,rgba(255,255,255,.95) 98%,transparent),
+    radial-gradient(1.5px 1.5px at 112px 126px,rgba(208,233,255,.9) 98%,transparent),
+    radial-gradient(2px 2px at 208px 78px,rgba(255,255,255,.85) 98%,transparent),
+    radial-gradient(1px 1px at 76px 244px,rgba(218,240,255,.8) 98%,transparent),
+    radial-gradient(1.5px 1.5px at 266px 206px,rgba(255,255,255,.8) 98%,transparent);
+  background-size:320px 320px;
+  animation:nextgen-snow-fall 18s linear infinite;
+}
+html::after{
+  opacity:.28;
+  background-image:
+    radial-gradient(3px 3px at 58px 64px,rgba(255,255,255,.9) 98%,transparent),
+    radial-gradient(2px 2px at 174px 188px,rgba(217,239,255,.9) 98%,transparent),
+    radial-gradient(2px 2px at 292px 112px,rgba(255,255,255,.85) 98%,transparent);
+  background-size:420px 420px;
+  animation:nextgen-snow-fall 28s linear infinite;
+}
+@keyframes nextgen-snow-fall{from{background-position:0 -320px}to{background-position:0 640px}}
+@media(prefers-reduced-motion:reduce){
+  html::before,html::after{animation:none;opacity:.16}
+  *,*::before,*::after{scroll-behavior:auto!important;transition-duration:.01ms!important}
+}
