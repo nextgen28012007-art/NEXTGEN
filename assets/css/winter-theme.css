@@ -49,7 +49,7 @@ button:hover,.btn:hover,.action:hover{filter:brightness(1.10)}
 .quick-item:hover{background:rgba(35,100,170,.48)!important}
 .module-ai,.module-education,.module-developer{--module-line:#2869c6;--module-bg:linear-gradient(145deg,#12376b,#0a1d3b);--module-color:#b8dcff;--module-glow:rgba(50,132,255,.55)}
 .module-tools,.module-fun{--module-line:#2479a9;--module-bg:linear-gradient(145deg,#0b3b5a,#09243e);--module-color:#8de2ff;--module-glow:rgba(38,173,235,.45)}
-/* Tiny, uniform snow specks with staggered diagonal drift (not straight columns). */
+/* Minimal, soft white snowfall across the site, including the brand name. */
 html::before,html::after{
   content:"";
   position:fixed;
@@ -58,23 +58,23 @@ html::before,html::after{
   pointer-events:none;
   background-repeat:repeat;
   background-image:
-    radial-gradient(circle,rgba(241,249,255,.56) 0 .55px,transparent 1.05px),
-    radial-gradient(circle,rgba(220,238,255,.42) 0 .45px,transparent .95px),
-    radial-gradient(circle,rgba(235,246,255,.34) 0 .5px,transparent 1px);
+    radial-gradient(circle,rgba(255,255,255,.62) 0 .55px,transparent 1.05px),
+    radial-gradient(circle,rgba(255,255,255,.48) 0 .45px,transparent .95px),
+    radial-gradient(circle,rgba(255,255,255,.38) 0 .5px,transparent 1px);
 }
 html::before{
-  opacity:.48;
+  opacity:.30;
   background-size:83px 97px,127px 139px,61px 73px;
   background-position:7px 0,49px 31px,22px 16px;
   filter:drop-shadow(0 0 1px rgba(188,222,255,.24));
-  animation:nextgen-snow-near 17s linear infinite;
+  animation:nextgen-snow-near 23s linear infinite;
 }
 html::after{
-  opacity:.23;
+  opacity:.13;
   background-size:113px 131px,71px 89px,149px 157px;
   background-position:41px 19px,17px 54px,83px 7px;
   filter:blur(.1px);
-  animation:nextgen-snow-far 25s linear infinite;
+  animation:nextgen-snow-far 34s linear infinite;
 }
 /* Keep the familiar soft snow caps, now with a cool blue-white tint. */
 body::after{
@@ -105,4 +105,22 @@ body::before{
 @media(prefers-reduced-motion:reduce){
   html::before,html::after{animation:none;opacity:.24}
   *,*::before,*::after{scroll-behavior:auto!important;transition-duration:.01ms!important}
+}
+
+
+/* Brand header: plain NEXTGEN wordmark with gentle white snow resting above it. */
+.brand-name{
+  position:relative;display:inline-block;padding:8px 10px 14px;
+  color:#fff;font-size:27px;font-weight:900;letter-spacing:2.4px;
+  line-height:1;text-shadow:0 2px 12px rgba(255,255,255,.18);
+}
+.brand-name::before{
+  content:"";position:absolute;left:3px;right:0;top:0;height:7px;
+  background:linear-gradient(180deg,#fff,rgba(235,246,255,.72));
+  border-radius:8px 8px 55% 35%;clip-path:polygon(0 0,100% 0,100% 55%,88% 42%,76% 72%,63% 45%,49% 80%,35% 47%,20% 70%,8% 45%,0 60%);
+  filter:drop-shadow(0 2px 3px rgba(210,235,255,.25));
+}
+.brand{min-height:78px}
+body,.nav-link,.panel,.module-card,.quick-item,.profile-mini strong,.profile-link,.footer{
+  font-weight:600;
 }
