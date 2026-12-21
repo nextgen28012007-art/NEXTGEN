@@ -111,13 +111,18 @@ Deno.serve(async (req: Request) => {
   const { data: auth, error: authError } = await supabase.auth.getUser();
   if (authError || !auth.user) return json(401, { error: "Your session is invalid. Please sign in again." });
 
-  let body: { conversation_id?: string };
+  let body: { conversation_id?: string; allow_gemini_fallback?: boolean };
   try {
     body = await req.json();
   } catch {
     return json(400, { error: "Invalid JSON request." });
   }
 
+  if (!body || typeof body !== "object") return json(400, { error: "Invalid request body." });
+  if (body.allow_gemini_fallback !== undefined && typeof body.allow_gemini_fallback !== "boolean") {
+    return json(400, { error: "allow_gemini_fallback must be true or false." });
+  }
+  const allowGeminiFallback = body.allow_gemini_fallback === true;
   const conversationId = body.conversation_id;
   if (typeof conversationId !== "string" || !/^[0-9a-f-]{36}$/i.test(conversationId)) {
     return json(400, { error: "A valid conversation_id is required." });
@@ -166,6 +171,12 @@ Deno.serve(async (req: Request) => {
   if (!openaiKey && !geminiKey) {
     return json(503, { error: "AI service is not ready yet. Provider configuration is required." });
   }
+  if (!openaiKey && geminiKey && !allowGeminiFallback) {
+    return json(200, {
+      fallback_approval_required: true,
+      error: "ChatGPT is not configured. Gemini can answer this message only after you approve it below.",
+    });
+  }
 
   const { error: limitError } = await supabase.rpc("consume_ai_request");
   if (limitError) {
@@ -184,11 +195,18 @@ Deno.serve(async (req: Request) => {
       completion = await askOpenAI(openaiKey, messages);
     } catch (error) {
       openaiFailure = error;
-      console.error("Primary OpenAI provider failed; checking Gemini fallback.");
+      console.error("Primary OpenAI provider failed; checking whether Gemini fallback is approved.");
     }
   }
 
-  if (!completion && geminiKey) {
+  if (!completion && geminiKey && !allowGeminiFallback) {
+    return json(200, {
+      fallback_approval_required: true,
+      error: "ChatGPT could not complete this request. Approve Gemini below and send again if you want to use it.",
+    });
+  }
+
+  if (!completion && geminiKey && allowGeminiFallback) {
     try {
       completion = await askGemini(geminiKey, messages);
     } catch (error) {
