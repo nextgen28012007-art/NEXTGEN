@@ -1,5 +1,5 @@
 import { test, expect } from "@playwright/test";
-import { authBlockReason, hasCredentials, signIn } from "./helpers";
+import { getAuthBlockReason, hasCredentials, signIn } from "./helpers";
 
 
 test.describe("Email OTP registration UI", () => {
@@ -22,7 +22,8 @@ test.describe("Email OTP registration UI", () => {
 test.describe("Authenticated account and AI chat @auth", () => {
   test.skip(!hasCredentials, "Set NEXTGEN_E2E_EMAIL and NEXTGEN_E2E_PASSWORD to run authenticated E2E.");
   test.beforeEach(() => {
-    test.skip(Boolean(authBlockReason), authBlockReason);
+    const reason = getAuthBlockReason();
+    test.skip(Boolean(reason), reason);
   });
   test("shared sign-in page includes an authenticator challenge form", async ({ page }) => {
     await page.goto("/account/auth.html");
@@ -56,10 +57,13 @@ test.describe("Authenticated account and AI chat @auth", () => {
   });
   test("AI chat saves, reloads and deletes a cloud conversation", async ({ page }) => {
     const marker = `E2E chat ${Date.now()}`;
+    const fallbackApprovals: boolean[] = [];
     // Keep this browser test deterministic: exercise chat UI + cloud conversation
     // persistence without depending on a paid external AI provider or CI secrets.
     await page.route("**/functions/v1/nextgen-ai-chat", async route => {
       if (route.request().method() !== "POST") return route.continue();
+      const requestBody = route.request().postDataJSON();
+      fallbackApprovals.push(requestBody.allow_gemini_fallback === true);
       await route.fulfill({
         status: 200,
         contentType: "application/json",
@@ -68,16 +72,25 @@ test.describe("Authenticated account and AI chat @auth", () => {
     });
     await signIn(page, "ai");
     await expect(page.locator(".status-pill")).toContainText("Supabase cloud sync");
+    await expect(page.locator("#allowGeminiFallback")).not.toBeChecked();
     await page.locator("#promptInput").fill(marker);
     await page.locator("#sendButton").click();
     await expect(page.locator("#messages")).toContainText(marker);
     await expect(page.locator("#messages")).toContainText("E2E mocked AI response");
     await expect(page.locator("#historyList")).toContainText(marker);
+    await expect.poll(() => fallbackApprovals).toEqual([false]);
+    await page.locator("#allowGeminiFallback").check();
+    const approvedMarker = `E2E approved Gemini ${Date.now()}`;
+    await page.locator("#promptInput").fill(approvedMarker);
+    await page.locator("#sendButton").click();
+    await expect(page.locator("#messages")).toContainText(approvedMarker);
+    await expect.poll(() => fallbackApprovals).toEqual([false, true]);
     await page.reload();
     const savedChat = page.locator("#historyList").getByRole("button", { name: new RegExp(marker) });
     await expect(savedChat).toBeVisible();
     await savedChat.click();
     await expect(page.locator("#messages")).toContainText(marker);
+    await expect(page.locator("#messages")).toContainText(approvedMarker);
     await page.getByRole("button", { name: /Delete current cloud chat/ }).click();
     await expect(page.locator("#historyList")).not.toContainText(marker);
   });
