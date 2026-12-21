@@ -16,8 +16,6 @@ jobs:
     timeout-minutes: 20
     env:
       BASE_URL: http://127.0.0.1:4173
-      NEXTGEN_E2E_EMAIL: ${{ secrets.NEXTGEN_E2E_EMAIL }}
-      NEXTGEN_E2E_PASSWORD: ${{ secrets.NEXTGEN_E2E_PASSWORD }}
     steps:
       - uses: actions/checkout@v5
         name: Checkout
@@ -38,29 +36,27 @@ jobs:
           done
           cat /tmp/nextgen-http.log
           exit 1
-      - name: Validate authenticated E2E credentials are configured
-        env:
-          E2E_EMAIL: ${{ secrets.NEXTGEN_E2E_EMAIL }}
-          E2E_PASSWORD: ${{ secrets.NEXTGEN_E2E_PASSWORD }}
-        run: |
-          if [ -z "$E2E_EMAIL" ] || [ -z "$E2E_PASSWORD" ]; then
-            echo "::error::Authenticated browser tests require NEXTGEN_E2E_EMAIL and NEXTGEN_E2E_PASSWORD GitHub Actions secrets."
-            exit 1
-          fi
-          case "$E2E_EMAIL" in
-            *@*.*) ;;
-            *) echo "::error::NEXTGEN_E2E_EMAIL is not a valid email address."; exit 1 ;;
-          esac
-          if [ "${#E2E_PASSWORD}" -lt 8 ]; then
-            echo "::error::NEXTGEN_E2E_PASSWORD is too short."; exit 1
-          fi
-      - name: Validate Supabase E2E credentials before browser suite
+      - name: Preflight Supabase E2E credentials
+        id: auth-preflight
+        continue-on-error: true
         env:
           E2E_EMAIL: ${{ secrets.NEXTGEN_E2E_EMAIL }}
           E2E_PASSWORD: ${{ secrets.NEXTGEN_E2E_PASSWORD }}
         shell: bash
         run: |
           set -euo pipefail
+          if [[ -z "${E2E_EMAIL:-}" || -z "${E2E_PASSWORD:-}" ]]; then
+            echo "::error::Missing NEXTGEN_E2E_EMAIL or NEXTGEN_E2E_PASSWORD GitHub Actions secret."
+            exit 1
+          fi
+          if [[ ! "$E2E_EMAIL" =~ ^[^[:space:]@]+@[^[:space:]@]+\.[^[:space:]@]+$ ]]; then
+            echo "::error::NEXTGEN_E2E_EMAIL is not a valid email address."
+            exit 1
+          fi
+          if [[ "${#E2E_PASSWORD}" -lt 8 ]]; then
+            echo "::error::NEXTGEN_E2E_PASSWORD is too short."
+            exit 1
+          fi
           SUPABASE_URL="$(sed -nE 's/.*url: "([^"]+)".*/\1/p' admin/config.js | head -n 1)"
           SUPABASE_KEY="$(sed -nE 's/.*publishableKey: "([^"]+)".*/\1/p' admin/config.js | head -n 1)"
           if [[ -z "$SUPABASE_URL" || -z "$SUPABASE_KEY" ]]; then
@@ -75,14 +71,26 @@ jobs:
           if [[ "$HTTP_STATUS" != "200" ]]; then
             ERROR_CODE="$(jq -r '.code // .error_code // "unknown_error"' /tmp/nextgen-e2e-auth.json 2>/dev/null || echo unknown_error)"
             ERROR_MESSAGE="$(jq -r '.msg // .message // .error_description // .error // "No safe error message returned."' /tmp/nextgen-e2e-auth.json 2>/dev/null || echo "No safe error message returned.")"
-            echo "::error::Supabase rejected the configured E2E account (HTTP $HTTP_STATUS; $ERROR_CODE): $ERROR_MESSAGE"
+            echo "::error::Supabase rejected the E2E account (HTTP $HTTP_STATUS; $ERROR_CODE): $ERROR_MESSAGE"
             echo "::error::Update NEXTGEN_E2E_EMAIL and NEXTGEN_E2E_PASSWORD with a dedicated confirmed test account. Credential values are never printed."
             exit 1
           fi
           rm -f /tmp/nextgen-e2e-auth.json
-          echo "Supabase accepted the E2E credentials. Authentication tokens were not stored."
-      - name: Run browser E2E tests
-        run: npm run test:e2e
+          echo "Supabase accepted the E2E credentials. Tokens were not stored."
+      - name: Run public and unauthenticated browser tests
+        run: npx playwright test --grep-invert @auth
+      - name: Run authenticated browser tests
+        if: steps.auth-preflight.outcome == 'success'
+        env:
+          NEXTGEN_E2E_EMAIL: ${{ secrets.NEXTGEN_E2E_EMAIL }}
+          NEXTGEN_E2E_PASSWORD: ${{ secrets.NEXTGEN_E2E_PASSWORD }}
+        run: npx playwright test --grep @auth
+      - name: Report invalid E2E credentials
+        if: steps.auth-preflight.outcome == 'failure'
+        run: |
+          echo "::error::Public browser tests ran, but authenticated E2E tests were skipped because Supabase rejected the configured test credentials."
+          echo "::error::Create/use a dedicated confirmed test account and update both NEXTGEN_E2E_EMAIL and NEXTGEN_E2E_PASSWORD secrets."
+          exit 1
       - name: Upload Playwright report
         if: always()
         uses: actions/upload-artifact@v6
