@@ -1,72 +1,76 @@
-/* NEXTGEN unified winter-blue design system
-   Loaded after each page's own stylesheet. Visual-only: no workflow or auth changes. */
+/* NEXTGEN visual refresh — reference: winter-blue promotional board.
+   Presentation only: no auth, data, routing, or product workflow changes. */
 :root{
-  color-scheme:light;
-  --ng-bg:#eaf5ff;--ng-surface:#fff;--ng-surface-soft:#f4faff;
-  --ng-line:#c7e1f7;--ng-text:#142f49;--ng-muted:#405d75;
-  --ng-blue:#176fae;--ng-primary:#2588d8;--ng-shadow:0 10px 28px rgba(51,112,157,.10);
+ color-scheme:light;
+ --ng-bg:#eaf6ff;--ng-bg-2:#d8edff;--ng-card:#fff;--ng-card-soft:#f4faff;
+ --ng-line:#b9dcf7;--ng-text:#092b55;--ng-muted:#355c82;
+ --ng-blue:#0878df;--ng-blue-2:#16a9f5;--ng-navy:#062b60;
+ --ng-shadow:0 12px 32px rgba(17,94,166,.13);
 }
-html,body{background:linear-gradient(145deg,#f7fbff 0%,#eaf5ff 58%,#e2f1ff 100%)!important;color:var(--ng-text)!important}
+html,body{background:linear-gradient(180deg,#f5fbff 0%,#e7f5ff 48%,#d9efff 100%)!important;color:var(--ng-text)!important}
 body{font-family:Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif}
 h1,h2,h3,h4,h5,strong,b,legend{color:var(--ng-text)}
 p,small,label,li,dt,dd,time,figcaption,.muted,.eyebrow,.crumb{color:var(--ng-muted)}
 a{color:var(--ng-blue)}
 button,input,select,textarea{font:inherit}
-input,select,textarea{background:#fff!important;color:#173650!important;border:1px solid #b8d5ec!important;border-radius:12px}
-input::placeholder,textarea::placeholder{color:#6a8499!important;opacity:1}
-:focus-visible{outline:3px solid rgba(37,136,216,.35)!important;outline-offset:2px}
+input,select,textarea{background:#fff!important;color:#12385f!important;border:1px solid #b6d8f3!important;border-radius:13px}
+input::placeholder,textarea::placeholder{color:#6685a3!important;opacity:1}
+:focus-visible{outline:3px solid rgba(8,120,223,.35)!important;outline-offset:2px}
 .panel,.card,.auth-card,.workspace-card,.tool-card,.feature-card,.modal,.upgrade-card,
 .feature,.workspace-status-copy,.business-nav,.business-main,.tools-sidebar,.tool-workspace,
 .user-shell .side,.user-shell .content,.user-shell .panel,.chat-sidebar,.chat-main,
 .admin-card,.auth .card,.shell>.panel,.shell>.card{
-  background:rgba(255,255,255,.96)!important;color:var(--ng-text)!important;
-  border:1px solid var(--ng-line)!important;border-radius:18px!important;box-shadow:var(--ng-shadow)!important
+ background:rgba(255,255,255,.97)!important;color:var(--ng-text)!important;
+ border:1px solid var(--ng-line)!important;border-radius:20px!important;box-shadow:var(--ng-shadow)!important
 }
-.sidebar{background:linear-gradient(180deg,#f8fcff,#e8f4ff 72%,#f5faff)!important;border-color:var(--ng-line)!important}
-.nav-link,.user-shell .side a,.business-nav a,.tools-sidebar a,.chat-sidebar a{
-  color:#244761!important;border-radius:12px
-}
+.sidebar{background:linear-gradient(180deg,#fafdff 0%,#e9f5ff 72%,#f5fbff 100%)!important;border-color:var(--ng-line)!important}
+.nav-link,.user-shell .side a,.business-nav a,.tools-sidebar a,.chat-sidebar a{color:#214b76!important;border-radius:13px}
 .nav-link:hover,.nav-link.active,.user-shell .side a:hover,.user-shell .side a.active,
-.business-nav a:hover,.tools-sidebar a:hover{
-  background:#dcedfc!important;border-color:#a9d2f0!important;color:#125f9c!important
+.business-nav a:hover,.tools-sidebar a:hover,.chat-sidebar a.active{
+ background:linear-gradient(100deg,#d9efff,#c8e7ff)!important;border-color:#9bcdf3!important;color:#075eaf!important
 }
 .topbar,.top,.user-top,.user-shell header,.chat-header{border-color:var(--ng-line)!important}
 .search-box,.search,.icon-button,.language-button,.select-label,.quick-item{
-  background:#f6fbff!important;color:#173650!important;border-color:#c7e1f7!important
+ background:#f5fbff!important;color:#173e67!important;border-color:#c4e1f7!important
 }
 .hero,.user-shell .hero,.chat-hero,.module-hero{
-  background:radial-gradient(ellipse at 76% 48%,rgba(102,185,242,.24),transparent 44%),
-  linear-gradient(112deg,#e5f3ff,#d5ebff 58%,#c6e4fb)!important;
-  color:#173650!important;border:1px solid #b5d9f4!important;border-radius:22px!important;box-shadow:var(--ng-shadow)
+ background:radial-gradient(ellipse at 78% 28%,rgba(255,255,255,.95),transparent 35%),
+ linear-gradient(118deg,#dff2ff 0%,#c5e6ff 52%,#a9d9fb 100%)!important;
+ color:#082d5c!important;border:1px solid #a9d5f5!important;border-radius:24px!important;
+ box-shadow:0 16px 38px rgba(16,107,183,.16)!important;overflow:hidden
 }
-.hero p,.hero-copy p,.hero h2{color:#294a66!important}
+.hero h1,.hero h2,.hero p,.hero-copy p,.module-hero h1{color:#092f60!important}
+.welcome-pill,.welcome-badge{background:#fff!important;color:#0878df!important;border:1px solid #b7dcf8!important;border-radius:999px!important}
+.module-card,.module-tile,.feature-item,.quick-item,.stat,.stat-card{
+ background:linear-gradient(155deg,#fff 0%,#f0f8ff 100%)!important;
+ border:1px solid #b9dcf7!important;border-radius:19px!important;box-shadow:0 8px 22px rgba(20,102,172,.10)!important;
+ color:var(--ng-text)!important
+}
+.module-card:hover,.module-tile:hover,.feature-item:hover{transform:translateY(-2px);box-shadow:0 13px 28px rgba(20,102,172,.16)!important}
+.module-icon,.feature-icon,.quick-icon,.heading-icon{color:#0878df!important}
 .btn-primary,.auth-submit,.primary,.button-primary{
-  background:linear-gradient(105deg,#55b3ed,#2588d8)!important;color:#fff!important;
-  border:1px solid #2588d8!important;border-radius:999px!important;box-shadow:0 7px 18px rgba(37,136,216,.18)
+ background:linear-gradient(105deg,#16a9f5,#0871dc)!important;color:#fff!important;
+ border:1px solid #0878df!important;border-radius:999px!important;box-shadow:0 8px 20px rgba(8,120,223,.22)!important
 }
-.btn-outline,.secondary,.button-secondary{background:#f6fbff!important;color:#176fae!important;border:1px solid #86bce5!important}
-.feature,.feature-card,.tool-card,.workspace-card,.business-nav,.business-main,.tools-sidebar,.tool-workspace{
-  border-color:#c7e1f7!important
-}
-.module-card,.module-card strong,.toast,.status-pill{color:inherit}
-.user-shell,.shell,.app-shell,.chat-app{background:transparent!important}
-.footer{color:#58758c!important;border-color:var(--ng-line)!important}
+.btn-outline,.secondary,.button-secondary{background:#f6fbff!important;color:#0867ba!important;border:1px solid #8fc6ef!important}
+.topbar,.top,.user-top,.user-shell header,.chat-header{background:rgba(255,255,255,.72)!important;backdrop-filter:blur(12px)}
+.brand{min-width:0}
+.brand-logo{display:block;object-fit:contain;max-width:100%;height:auto;filter:drop-shadow(0 2px 5px rgba(4,91,169,.12))}
+.footer{color:#527698!important;border-color:var(--ng-line)!important}
 table{border-color:var(--ng-line)!important}
-th{background:#e8f4ff!important;color:#173650!important}
-td{border-color:#d8e9f7!important;color:#294a66!important}
+th{background:#e5f3ff!important;color:#123c68!important}
+td{border-color:#d6eafa!important;color:#294f75!important}
 hr{border-color:var(--ng-line)!important}
 .badge,.pill,.status{border-radius:999px}
-.brand{min-width:0}
-.brand-logo{object-fit:contain}
+.toast{border:1px solid var(--ng-line)!important;box-shadow:var(--ng-shadow)!important}
 html::before,html::after{content:"";position:fixed;inset:-90px 0 0;z-index:99999;pointer-events:none;background-repeat:repeat;
- background-image:radial-gradient(circle,rgba(255,255,255,.86) 0 .7px,transparent 1.3px),radial-gradient(circle,rgba(125,177,220,.35) 0 .55px,transparent 1.1px)}
-html::before{opacity:.20;background-size:91px 103px,137px 149px;background-position:7px 0,49px 31px;animation:ng-snow 26s linear infinite}
-html::after{opacity:.10;background-size:127px 139px,77px 97px;background-position:41px 19px,17px 54px;animation:ng-snow 38s linear infinite}
+ background-image:radial-gradient(circle,rgba(255,255,255,.95) 0 .8px,transparent 1.5px),radial-gradient(circle,rgba(84,157,214,.3) 0 .6px,transparent 1.2px)}
+html::before{opacity:.25;background-size:91px 103px,137px 149px;background-position:7px 0,49px 31px;animation:ng-snow 30s linear infinite}
+html::after{opacity:.13;background-size:127px 139px,77px 97px;background-position:41px 19px,17px 54px;animation:ng-snow 43s linear infinite}
 @keyframes ng-snow{from{transform:translateY(-90px)}to{transform:translateY(720px)}}
-@media(prefers-reduced-motion:reduce){html::before,html::after{animation:none!important;opacity:.12}}
+@media(prefers-reduced-motion:reduce){html::before,html::after{animation:none!important;opacity:.12}.module-card:hover,.module-tile:hover,.feature-item:hover{transform:none}}
 @media(max-width:760px){
- .shell,.user-shell{padding:14px!important}
- .hero{padding:20px!important}
+ .shell,.user-shell{padding:14px!important}.hero{padding:20px!important}
  .business-layout,.tools-layout{grid-template-columns:minmax(0,1fr)!important}
  .business-nav,.tools-sidebar{width:100%}
 }
