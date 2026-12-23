@@ -276,7 +276,7 @@
     await runForm("verify-otp-form", "Verifying…", async () => {
       if (!pendingEmail) throw new Error("Registration email is missing. Please register again.");
       const token = $("verify-otp-code").value.trim();
-      if (!/^\d{6}$/.test(token)) throw new Error("Enter the 8-digit code from your email.");
+      if (!/^\d{8}$/.test(token)) throw new Error("Enter the 8-digit code from your email.");
       const result = await withTimeout(requireClient().auth.verifyOtp({ email: pendingEmail, token, type: "signup" }), "Email code verification");
       if (result.error) throw result.error;
       if (!result.data?.user) throw new Error("Email verification could not be completed. Request a new code and try again.");
@@ -308,13 +308,13 @@
       $("recovery-otp-email").textContent = pendingRecoveryEmail;
       $("recovery-otp-code").value = "";
       showPanel("recovery-otp");
-      showMessage("If that email belongs to an account, a 6-digit recovery code has been requested. Check your inbox and spam folder.", "success");
+      showMessage("If that email belongs to an account, a 8-digit recovery code has been requested. Check your inbox and spam folder.", "success");
     });
 
     await runForm("recovery-otp-form", "Verifying…", async () => {
       if (!pendingRecoveryEmail) throw new Error("Recovery email is missing. Request a new password reset code.");
       const token = $("recovery-otp-code").value.trim();
-      if (!/^\d{6}$/.test(token)) throw new Error("Enter the 8-digit recovery code from your email.");
+      if (!/^\d{8}$/.test(token)) throw new Error("Enter the 8-digit recovery code from your email.");
       const result = await withTimeout(requireClient().auth.verifyOtp({ email: pendingRecoveryEmail, token, type: "recovery" }), "Recovery code verification");
       if (result.error) throw result.error;
       if (!result.data?.session || !result.data?.user) throw new Error("The recovery code could not be verified. Request a new code and try again.");
