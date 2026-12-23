@@ -163,3 +163,33 @@ body{background:
  .module-grid{grid-template-columns:repeat(3,minmax(0,1fr))!important}
  .dashboard-grid{grid-template-columns:repeat(2,minmax(0,1fr))!important}
 }
+
+
+/* Richer sky-blue palette — keep surfaces bright and text high-contrast. */
+:root{
+ --ng-bg:#cfe8fb;--ng-bg-2:#b9dcf6;--ng-card-soft:#e7f3fd;
+ --ng-line:#8dbfe5;--ng-blue:#0868c5;--ng-blue-2:#168bdc;
+}
+html,body{
+ background:
+ radial-gradient(ellipse at 78% 6%,rgba(106,184,239,.28),transparent 32%),
+ linear-gradient(180deg,#e5f3ff 0%,#c9e4f8 52%,#b5d8f2 100%)!important;
+}
+.sidebar{background:linear-gradient(180deg,#eaf5ff 0%,#d6eaff 72%,#e3f1fd 100%)!important;border-right-color:#91c1e5!important}
+.nav-link:hover,.nav-link.active,.user-shell .side a:hover,.user-shell .side a.active,
+.business-nav a:hover,.tools-sidebar a:hover,.chat-sidebar a.active{
+ background:linear-gradient(100deg,#c5e3fa,#acd5f3)!important;border-color:#80b6df!important;color:#064f98!important
+}
+.hero,.user-shell .hero,.chat-hero,.module-hero{
+ background:
+ radial-gradient(ellipse at 78% 28%,rgba(255,255,255,.82),transparent 35%),
+ linear-gradient(118deg,#cce7fb 0%,#add7f5 52%,#8fc5ed 100%)!important;
+ border-color:#87b9df!important;
+}
+.module-card,.module-tile,.feature-item,.quick-item,.stat,.stat-card{
+ background:linear-gradient(155deg,#fafdff 0%,#e5f2fd 100%)!important;
+ border-color:#9bc8e9!important;
+}
+.search-box,.search,.icon-button,.language-button,.select-label{
+ background:#eaf5ff!important;border-color:#a6cbe9!important;
+}
