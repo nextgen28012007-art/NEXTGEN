@@ -18,16 +18,19 @@ create index if not exists education_classes_published_order_idx
 
 alter table public.education_classes enable row level security;
 
+drop policy if exists "Published education classes are publicly readable" on public.education_classes;
 create policy "Published education classes are publicly readable"
   on public.education_classes for select
   to anon, authenticated
   using (is_published = true);
 
+drop policy if exists "Owner can read all education classes" on public.education_classes;
 create policy "Owner can read all education classes"
   on public.education_classes for select
   to authenticated
   using ((select private.is_active_owner()));
 
+drop policy if exists "Owner can create education classes" on public.education_classes;
 create policy "Owner can create education classes"
   on public.education_classes for insert
   to authenticated
@@ -36,6 +39,7 @@ create policy "Owner can create education classes"
     and created_by = (select auth.uid())
   );
 
+drop policy if exists "Owner can update education classes" on public.education_classes;
 create policy "Owner can update education classes"
   on public.education_classes for update
   to authenticated
@@ -45,6 +49,7 @@ create policy "Owner can update education classes"
     and created_by = (select auth.uid())
   );
 
+drop policy if exists "Owner can delete education classes" on public.education_classes;
 create policy "Owner can delete education classes"
   on public.education_classes for delete
   to authenticated
