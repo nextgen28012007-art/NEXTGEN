@@ -3,7 +3,7 @@ import { hasCredentials, signIn } from "./helpers";
 
 
 test.describe("Email OTP registration UI", () => {
-  test("registration verification panel accepts a six-digit email code", async ({ page }) => {
+  test("registration verification panel accepts a eight-digit email code", async ({ page }) => {
     await page.goto("/account/auth.html");
     await page.waitForFunction(
       () => ["ready", "error"].includes(document.documentElement.dataset.authBoot || ""),
@@ -14,7 +14,7 @@ test.describe("Email OTP registration UI", () => {
     const code = page.locator("#verify-otp-code");
     await expect(code).toHaveAttribute("inputmode", "numeric");
     await expect(code).toHaveAttribute("autocomplete", "one-time-code");
-    await expect(code).toHaveAttribute("pattern", "[0-9]{6}");
+    await expect(code).toHaveAttribute("pattern", "[0-9]{8}");
     await expect(page.locator("#resend-otp")).toBeAttached();
   });
 });
