@@ -193,3 +193,35 @@ html,body{
 .search-box,.search,.icon-button,.language-button,.select-label{
  background:#eaf5ff!important;border-color:#a6cbe9!important;
 }
+
+
+/* Gentle animated winter mist across every page; keep controls readable. */
+html{position:relative;isolation:isolate}
+html::before,html::after{z-index:99998}
+body::before,body::after{
+ content:"";position:fixed;inset:-18% -35%;pointer-events:none;
+ z-index:99997;opacity:.18;filter:blur(24px);
+ background:
+ radial-gradient(ellipse 34% 19% at 12% 55%,rgba(255,255,255,.92),transparent 72%),
+ radial-gradient(ellipse 38% 22% at 53% 70%,rgba(255,255,255,.88),transparent 74%),
+ radial-gradient(ellipse 31% 18% at 88% 43%,rgba(235,248,255,.94),transparent 72%);
+}
+body::before{animation:ng-fog-drift-a 46s ease-in-out infinite alternate}
+body::after{
+ opacity:.12;filter:blur(34px);
+ background:
+ radial-gradient(ellipse 35% 17% at 25% 35%,rgba(255,255,255,.95),transparent 74%),
+ radial-gradient(ellipse 42% 20% at 76% 64%,rgba(224,243,255,.96),transparent 74%);
+ animation:ng-fog-drift-b 64s ease-in-out infinite alternate;
+}
+@keyframes ng-fog-drift-a{
+ from{transform:translate3d(-3%,1%,0) scale(1)}
+ to{transform:translate3d(4%,-2%,0) scale(1.08)}
+}
+@keyframes ng-fog-drift-b{
+ from{transform:translate3d(4%,-1%,0) scale(1.04)}
+ to{transform:translate3d(-4%,2%,0) scale(1)}
+}
+@media(prefers-reduced-motion:reduce){
+ body::before,body::after{animation:none!important;opacity:.10}
+}
