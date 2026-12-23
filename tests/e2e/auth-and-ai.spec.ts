@@ -3,7 +3,7 @@ import { hasCredentials, signIn } from "./helpers";
 
 
 test.describe("Email OTP registration UI", () => {
-  test("registration verification panel accepts a six-digit email code", async ({ page }) => {
+  test("registration verification panel accepts a eight-digit email code", async ({ page }) => {
     await page.goto("/account/auth.html");
     await page.waitForFunction(
       () => ["ready", "error"].includes(document.documentElement.dataset.authBoot || ""),
@@ -14,7 +14,7 @@ test.describe("Email OTP registration UI", () => {
     const code = page.locator("#verify-otp-code");
     await expect(code).toHaveAttribute("inputmode", "numeric");
     await expect(code).toHaveAttribute("autocomplete", "one-time-code");
-    await expect(code).toHaveAttribute("pattern", "[0-9]{6}");
+    await expect(code).toHaveAttribute("pattern", "[0-9]{8}");
     await expect(page.locator("#resend-otp")).toBeAttached();
   });
 });
@@ -28,6 +28,11 @@ test.describe("Authenticated account and AI chat", () => {
       { timeout: 15000 }
     );
     await expect(page.locator("#mfa-form")).toBeAttached();
+    const authenticatorCode = page.locator("#mfa-code");
+    await expect(authenticatorCode).toHaveAttribute("inputmode", "numeric");
+    await expect(authenticatorCode).toHaveAttribute("pattern", "[0-9]{6}");
+    await expect(authenticatorCode).toHaveAttribute("minlength", "6");
+    await expect(authenticatorCode).toHaveAttribute("maxlength", "6");
     await expect(page.locator("#mfa-panel")).toBeHidden();
   });
 
@@ -79,10 +84,14 @@ test.describe("Authenticated account and AI chat", () => {
   test("payment plans and payment history load for the signed-in user", async ({ page }) => {
     await signIn(page, "payments");
     await expect(page.locator("#connectionStatus")).toContainText("SUPABASE CONNECTED");
-    await expect(page.locator("#plans")).toContainText("NEXTGEN Free");
-    await expect(page.locator("#plans")).toContainText("NEXTGEN Pro");
-    await expect(page.locator("#plans")).toContainText("NEXTGEN Business");
-    await expect(page.locator(".notice")).toContainText("No payment gateway is connected");
+    const plans = page.locator("#plans");
+    // The catalog intentionally displays shortened plan names and separate billing terms.
+    await expect(plans).toContainText("Free");
+    await expect(plans).toContainText("Pro · Monthly");
+    await expect(plans).toContainText("Business · Monthly");
+    await expect(plans).toContainText("Pro · 6 Months");
+    await expect(plans).toContainText("Business · Yearly");
+    await expect(page.locator(".notice")).toContainText("manual review process, not an automated payment gateway");
   });
 
   test("User Panel profile, settings, notifications, security and data pages load", async ({ page }) => {

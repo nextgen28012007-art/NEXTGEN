@@ -22,8 +22,9 @@ Playwright + Chromium tests for NEXTGEN's static site and Supabase-backed flows.
 Open **Settings → Secrets and variables → Actions** and add repository secrets:
 - `NEXTGEN_E2E_EMAIL`
 - `NEXTGEN_E2E_PASSWORD`
+- `NEXTGEN_E2E_TOTP_SECRET` (Base32 authenticator seed for the dedicated E2E account; required only when that account has TOTP MFA enabled. Never commit or print this secret.)
 
-The workflow runs on pushes and pull requests to `main`, and via manual workflow dispatch. It serves the repo on port 4173, installs Chromium, runs tests and uploads reports/traces for 14 days.
+The workflow runs on pushes and pull requests to `main`, and via manual workflow dispatch. It serves the repo on port 4173, installs Chromium, runs tests and uploads reports/traces for 7 days.
 
 If either secret is missing, authenticated tests are skipped; static route tests still run. A green run with skipped authenticated tests is not a full E2E pass.
 
