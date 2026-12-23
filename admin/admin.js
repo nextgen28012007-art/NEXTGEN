@@ -58,14 +58,16 @@ function renderDashboard(data) {
       <div id="educationClassStatus" class="notice">Loading saved video classes…</div>
       <div class="table-wrap"><table><thead><tr><th>Class</th><th>Video</th><th>Status</th><th>Actions</th></tr></thead><tbody id="educationClassRows"><tr><td colspan="4">Loading…</td></tr></tbody></table></div>
     </section>
-\n    <div class="notice">Security: role changes are enforced by PostgreSQL RPCs, not by hiding interface controls. The dashboard reads the latest 100 users and 20 audit events. User Panel and Admin Panel are kept separate.</div>`;
-  $("#signOut").addEventListener("click", async()=>{await supabase.auth.signOut();session=null;showLogin();});\n  bindEducationClassManager();
+
+    <div class="notice">Security: role changes are enforced by PostgreSQL RPCs, not by hiding interface controls. The dashboard reads the latest 100 users and 20 audit events. User Panel and Admin Panel are kept separate.</div>`;
+  $("#signOut").addEventListener("click", async()=>{await supabase.auth.signOut();session=null;showLogin();});
+  bindEducationClassManager();
 }
 
 function youtubeVideoId(raw) {
   try {
     const url = new URL(raw);
-    const host = url.hostname.toLowerCase().replace(/^www\\./, "");
+    const host = url.hostname.toLowerCase().replace(/^www\./, "");
     if (!["youtube.com","m.youtube.com","youtu.be","youtube-nocookie.com"].includes(host)) return null;
     let id = "";
     if (host === "youtu.be") id = url.pathname.split("/").filter(Boolean)[0] || "";
@@ -116,7 +118,8 @@ function bindEducationClassManager() {
   $("#cancelEducationEdit").addEventListener("click",reset);
   load();
 }
-\nasync function loadOwnerConsole() {
+
+async function loadOwnerConsole() {
   const {data:{session:current}} = await supabase.auth.getSession();
   session=current;
   if (!session) { showLogin(); return; }
