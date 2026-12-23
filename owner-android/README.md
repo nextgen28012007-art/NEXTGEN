@@ -25,3 +25,7 @@ The current CI artifact is a debug-signed APK for installation/testing. A produc
 - Minimum Android: 8.0 (API 26)
 - Target SDK: 35
 - Version: 1.0.0
+
+
+## Build request
+Owner APK CI build requested on 2026-12-23. The APK remains a debug-signed testing build; release signing is intentionally not configured in source control.
