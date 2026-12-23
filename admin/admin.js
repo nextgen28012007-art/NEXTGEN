@@ -67,6 +67,7 @@ function renderDashboard(data) {
 function youtubeVideoId(raw) {
   try {
     const url = new URL(raw);
+    if (url.protocol !== "https:") return null;
     const host = url.hostname.toLowerCase().replace(/^www\./, "");
     if (!["youtube.com","m.youtube.com","youtu.be","youtube-nocookie.com"].includes(host)) return null;
     let id = "";
