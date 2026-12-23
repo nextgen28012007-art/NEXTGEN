@@ -48,15 +48,27 @@
   document.getElementById("languageButton").addEventListener("click", () => notify("বাংলা ভাষার ইন্টারফেস পরবর্তী ধাপে যুক্ত করা হবে।"));
 
   const search = document.getElementById("globalSearch");
+  let hasShownNoResults = false;
+  search.setAttribute("aria-label", "Search NEXTGEN modules");
   search.addEventListener("input", () => {
-    const term = search.value.trim().toLowerCase();
+    const term = search.value.trim().toLocaleLowerCase();
     let count = 0;
     document.querySelectorAll(".module-card").forEach((card) => {
-      const visible = card.textContent.toLowerCase().includes(term);
-      card.hidden = Boolean(term) && !visible;
+      const visible = !term || card.textContent.toLocaleLowerCase().includes(term);
+      card.hidden = !visible;
       if (visible) count++;
     });
-    if (term && count === 0) notify("No matching module found.");
+    if (term && count === 0 && !hasShownNoResults) {
+      notify("No matching module found.");
+      hasShownNoResults = true;
+    } else if (count > 0 || !term) {
+      hasShownNoResults = false;
+    }
+  });
+  search.addEventListener("keydown", (event) => {
+    if (event.key !== "Enter") return;
+    const firstMatch = [...document.querySelectorAll(".module-card")].find((card) => !card.hidden);
+    if (firstMatch) firstMatch.click();
   });
 
   document.addEventListener("keydown", (event) => {

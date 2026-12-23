@@ -408,3 +408,14 @@ tr:nth-child(even){background:rgba(219,239,255,.5)}
 }
 footer{border-color:#a9d2f2!important;color:#42698e!important}
 ::selection{background:#8dcafa;color:#062b60}
+
+
+/* Search usability: readable input and working hidden-state filtering. */
+.winter-search{flex:0 1 260px!important;width:260px!important;max-width:260px!important;min-width:170px!important}
+.winter-search input{flex:1 1 auto!important;min-width:0!important;width:100%!important;
+  background:#f8fcff!important;color:#082b55!important;border:0!important;
+  -webkit-text-fill-color:#082b55!important;caret-color:#075db5!important}
+.winter-search input::placeholder{color:#526f8c!important;opacity:1!important}
+.module-card[hidden]{display:none!important}
+@media(max-width:1100px){.winter-search{flex-basis:190px!important;width:190px!important;max-width:190px!important}}
+@media(max-width:760px){.winter-header{flex-wrap:wrap!important}.winter-search{order:5;flex:1 1 100%!important;width:100%!important;max-width:none!important}}
