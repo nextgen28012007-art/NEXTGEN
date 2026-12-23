@@ -28,6 +28,11 @@ test.describe("Authenticated account and AI chat", () => {
       { timeout: 15000 }
     );
     await expect(page.locator("#mfa-form")).toBeAttached();
+    const authenticatorCode = page.locator("#mfa-code");
+    await expect(authenticatorCode).toHaveAttribute("inputmode", "numeric");
+    await expect(authenticatorCode).toHaveAttribute("pattern", "[0-9]{6}");
+    await expect(authenticatorCode).toHaveAttribute("minlength", "6");
+    await expect(authenticatorCode).toHaveAttribute("maxlength", "6");
     await expect(page.locator("#mfa-panel")).toBeHidden();
   });
 
