@@ -1,6 +1,5 @@
 import { createClient } from "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm";
 const cfg=window.NEXTGEN_SUPABASE_CONFIG||{},sb=createClient(cfg.url,cfg.publishableKey);
-const YOUTUBE_CHANNEL_URL="https://www.youtube.com/@NEXTGENOfficial-cls";
 const courses=[
 {id:"math8",title:"Mathematics — Class 8",level:"School",subject:"Mathematics",icon:"∑",desc:"Build confidence with numbers, algebra, geometry and problem solving.",lessons:["Number systems and operations","Algebraic expressions","Linear equations","Geometry basics"],quiz:[["What is 12 × 8?",["84","96","108"],1],["If x + 5 = 12, x = ?",["5","7","17"],1]]},
 {id:"science9",title:"General Science — Class 9",level:"School",subject:"Science",icon:"⚛",desc:"Explore matter, energy, living systems and scientific thinking.",lessons:["Science and measurement","Structure of matter","Energy around us","Living organisms"],quiz:[["Which is the basic unit of life?",["Atom","Cell","Tissue"],1],["Water's chemical formula is:",["CO₂","O₂","H₂O"],2]]},
