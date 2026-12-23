@@ -84,10 +84,14 @@ test.describe("Authenticated account and AI chat", () => {
   test("payment plans and payment history load for the signed-in user", async ({ page }) => {
     await signIn(page, "payments");
     await expect(page.locator("#connectionStatus")).toContainText("SUPABASE CONNECTED");
-    await expect(page.locator("#plans")).toContainText("NEXTGEN Free");
-    await expect(page.locator("#plans")).toContainText("NEXTGEN Pro");
-    await expect(page.locator("#plans")).toContainText("NEXTGEN Business");
-    await expect(page.locator(".notice")).toContainText("No payment gateway is connected");
+    const plans = page.locator("#plans");
+    // The catalog intentionally displays shortened plan names and separate billing terms.
+    await expect(plans).toContainText("Free");
+    await expect(plans).toContainText("Pro · Monthly");
+    await expect(plans).toContainText("Business · Monthly");
+    await expect(plans).toContainText("Pro · 6 Months");
+    await expect(plans).toContainText("Business · Yearly");
+    await expect(page.locator(".notice")).toContainText("manual review process, not an automated payment gateway");
   });
 
   test("User Panel profile, settings, notifications, security and data pages load", async ({ page }) => {
