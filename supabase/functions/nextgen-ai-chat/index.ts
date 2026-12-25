@@ -25,6 +25,11 @@ function json(status: number, body: Record<string, unknown>, origin: string | nu
 
 type ChatMessage = { role: "user" | "assistant"; content: string };
 
+// Match the chat composer limit while also bounding UTF-8 bytes and total provider context.
+const MAX_MESSAGE_CHARS = 8000;
+const MAX_MESSAGE_BYTES = 32_000;
+const MAX_HISTORY_BYTES = 64_000;
+
 async function askOpenAI(apiKey: string, messages: ChatMessage[]) {
   const response = await fetch("https://api.openai.com/v1/chat/completions", {
     method: "POST",
@@ -187,6 +192,18 @@ Deno.serve(async (req: Request) => {
     role: item.role === "assistant" ? "assistant" as const : "user" as const,
     content: String(item.content ?? ""),
   }));
+  const encoder = new TextEncoder();
+  let historyBytes = 0;
+  for (const message of messages) {
+    const messageBytes = encoder.encode(message.content).byteLength;
+    if (message.content.length > MAX_MESSAGE_CHARS || messageBytes > MAX_MESSAGE_BYTES) {
+      return json(413, { error: "A saved chat message exceeds the allowed size. Remove or shorten that message and try again." }, origin);
+    }
+    historyBytes += messageBytes;
+    if (historyBytes > MAX_HISTORY_BYTES) {
+      return json(413, { error: "This conversation is too large to process. Start a new chat or shorten the conversation." }, origin);
+    }
+  }
   if (messages[messages.length - 1]?.role !== "user") {
     return json(409, { error: "The latest message is not awaiting an AI response." }, origin);
   }
