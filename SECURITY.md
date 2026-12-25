@@ -13,6 +13,24 @@ NEXTGEN is a static Cloudflare Pages application backed by Supabase. Browser-sid
 - Payment-request creation is now rate-limited in a database trigger to 3 requests per authenticated account per 10 minutes. A transaction-scoped advisory lock serializes concurrent inserts; the database assigns the creation timestamp and rejects attempts to backdate it.
 - Public-schema application tables reviewed in this audit have RLS enabled. Private role/permission tables have no client-facing policies, which preserves default-deny access.
 
+## Second firewall: application and backend enforcement
+
+The application/backend layer has the following server-side controls in place:
+
+- Supabase Auth applies native IP-based rate limits to sign-in, sign-up, OTP, token, verification, and MFA endpoints. These limits protect the direct Supabase Auth API even though browser clients call Supabase directly; project-specific overrides must be reviewed in Authentication > Rate Limits.
+- AI generation is limited in the database to 10 requests per authenticated user per minute. The Edge Function fails closed if the limit cannot be checked.
+- Payment-request creation is limited in the database to 3 submissions per authenticated account per rolling 10 minutes. A transaction advisory lock serializes concurrent attempts.
+- Sensitive Owner, role, permission, payment-review, and business-team administration paths require the existing verified-MFA and role/permission checks.
+- Database functions in the private schema use an empty search_path. The audit found no private SECURITY DEFINER function executable by anon. The private schema is not granted to anon; authenticated has schema USAGE for the existing wrapper/function design. Confirm in Supabase Dashboard > API that `private` is not included in Exposed schemas.
+- RLS remains enabled on the reviewed public application tables. Private tables with RLS but no policies are intentionally default-deny.
+
+### Remaining dashboard verification for this layer
+
+- The current project setting for Auth rate limits could not be read through the available database connection; verify the effective values in [Authentication > Rate Limits](https://supabase.com/dashboard/project/pmxplsuezcyxcvypvkmt/auth/rate-limits).
+- Enable Leaked Password Protection in Supabase Auth password security settings. The current Security Advisor reports it disabled.
+- Review whether CAPTCHA/Turnstile is needed for signup and password-reset abuse. Do not enable it until the site key, secret, and frontend flow are configured and tested.
+- Confirm `private` is absent from the Data API exposed-schema list. Do not add `private` to exposed schemas.
+
 ## Included in this change
 
 - Stronger static response security headers and a report-only CSP.
