@@ -12,7 +12,7 @@ The migration `20261225094500_third_firewall_restrict_extension_stats_and_future
 
 1. Revokes client-role access (`PUBLIC`, `anon`, and `authenticated`) to the `extensions.pg_stat_statements` and `extensions.pg_stat_statements_info` views. These views can expose SQL text and database operational metadata and are not required by the NEXTGEN browser app.
 2. Revokes direct client execution of the underlying `pg_stat_statements(boolean)` and `pg_stat_statements_info()` functions.
-3. Reasserts least-privilege default privileges for future objects created by the `postgres` migration role in `public`: no automatic table, sequence, or function access for client roles. New browser-facing tables/RPCs must explicitly grant the minimum required access and include matching RLS/policy tests.
+3. Reasserts least-privilege defaults for future objects created by the `postgres` migration role: no automatic table/sequence access for client roles, and removes PostgreSQL's global default `PUBLIC EXECUTE` on future functions. New browser-facing tables/RPCs must explicitly grant the minimum required access and include matching RLS/policy tests.
 4. Includes migration-time assertions. The migration aborts if any of the audited statistics view/function privileges remain available to client roles.
 
 ## Compatibility and safety
