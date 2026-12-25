@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#eaf5ff"><title>NEXTGEN · Payment Instructions</title>
+<link rel="stylesheet" href="../assets/css/module.css"><link rel="stylesheet" href="/assets/css/winter-theme.css?v=light-sky-3"><script src="../admin/config.js"></script><script type="module" src="checkout.js"></script>
+<style>
+#checkout{color:#12385f}#checkout h1,#checkout h2,#checkout h3{color:#092b55!important}#checkout p,#checkout label,#checkout small{color:#385d7d!important}
+#checkout .checkout-card{background:#fff!important;border:1px solid #b7d9f3!important;border-radius:20px;padding:22px;box-shadow:0 10px 26px rgba(0,69,145,.10)}
+#checkout .method-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin:18px 0}
+#checkout .method{border:1px solid #b7d9f3;border-radius:14px;padding:16px;background:#f5fbff;text-align:center}
+#checkout .method strong{display:block;color:#075da9!important;font-size:18px}
+#checkout .method span{display:block;color:#385d7d!important;font-size:13px;margin-top:7px}
+#checkout .receiver{font-weight:800;color:#8a4c00!important}
+#checkout label{display:block;font-weight:750;margin:14px 0 7px}
+#checkout select,#checkout input{width:100%;padding:13px;border:1px solid #9fc7e8!important;border-radius:11px;background:#fff!important;color:#12385f!important;font:inherit}
+#checkout button{width:100%;padding:14px;border:0;border-radius:12px;background:linear-gradient(105deg,#159fe9,#0869cf)!important;color:#fff!important;font-weight:850}
+#checkout button:disabled{opacity:.55}
+#checkout .fineprint{padding:14px;border-radius:12px;background:#f0f8ff;color:#315d80!important;line-height:1.6}
+@media(max-width:600px){#checkout .method-grid{grid-template-columns:1fr}}
+</style></head>
+<body><main class="shell" id="checkout">
+<header class="top"><a class="brand" href="../index.html"><span>NEXTGEN</span></a><a href="index.html">← Back to plans</a></header>
+<div class="crumb">NEXTGEN / Subscription / Payment Instructions</div>
+<section class="hero"><div><span class="eyebrow">SECURE MANUAL PAYMENT</span><h1>Payment Instructions</h1><p>Review your selected plan, choose your payment provider, send the exact amount to the official NEXTGEN number shown below, then submit your transaction ID.</p></div></section>
+<section class="section-head"><div><h2 id="planName">Loading selected plan…</h2><p id="planPrice">Checking current plan price</p></div></section>
+<section class="checkout-card">
+<h2>Send payment to NEXTGEN</h2><p class="fineprint">Official receiver numbers have not yet been configured. Do not send money until an official number is displayed here and confirmed by NEXTGEN.</p>
+<div class="method-grid">
+<div class="method"><strong>bKash</strong><span class="receiver" id="bkashNumber">Number not configured</span></div>
+<div class="method"><strong>Nagad</strong><span class="receiver" id="nagadNumber">Number not configured</span></div>
+<div class="method"><strong>Rocket</strong><span class="receiver" id="rocketNumber">Number not configured</span></div>
+</div>
+<form id="paymentForm">
+<label for="provider">Payment method</label><select id="provider" required><option value="bkash">bKash</option><option value="nagad">Nagad</option><option value="rocket">Rocket</option></select>
+<label for="trxid">Transaction ID / TrxID</label><input id="trxid" name="trxid" required minlength="4" maxlength="120" autocomplete="off" placeholder="Enter TrxID from your receipt">
+<p class="fineprint">Your request will be recorded as Pending Verification. NEXTGEN will review the payment before activating the subscription. Never enter your PIN, OTP or account password.</p>
+<button id="submitPayment" type="submit">Submit transaction ID</button>
+</form><p id="checkoutStatus" role="status" aria-live="polite"></p>
+</section><footer class="footer"><span>© 2026 NEXTGEN</span><span>Payment verification is manual</span></footer>
+</main></body></html>

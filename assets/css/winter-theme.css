@@ -408,3 +408,144 @@ tr:nth-child(even){background:rgba(219,239,255,.5)}
 }
 footer{border-color:#a9d2f2!important;color:#42698e!important}
 ::selection{background:#8dcafa;color:#062b60}
+
+
+/* --------------------------------------------------------------------------
+   NEXTGEN global contrast compatibility layer
+   Applied after module styles on every page that loads winter-theme.css.
+   Legacy dark module surfaces are normalized to light surfaces so the shared
+   dark-ink palette never lands on a dark card, field, table or navigation item.
+   Intentional branded hero, winter header, code/canvas previews and primary
+   action colors are preserved with explicit foreground colors.
+   -------------------------------------------------------------------------- */
+:root{
+  color-scheme:light;
+  --ng-surface:#ffffff;
+  --ng-surface-soft:#f1f8ff;
+  --ng-ink:#092b55;
+  --ng-ink-muted:#355c82;
+  --ng-border:#b9dcf7;
+}
+body{color:var(--ng-ink)!important}
+body :where(h1,h2,h3,h4,h5,h6,strong,b,legend){color:var(--ng-ink)}
+body :where(p,small,label,li,dt,dd,time,figcaption,.muted,.hint,.eyebrow,.crumb,.status,.meta,.notice,.empty,.privacy-note,.field-help,.optional){color:var(--ng-ink-muted)}
+body :where(a:not(.btn-primary):not(.primary):not(.payment-continue)){color:#075eaf}
+body :where(.side,.panel,.section,.card,.feature,.composer,.tool-workspace,.tools-sidebar,
+.business-nav,.business-main,.panel-card,.metric,.tool-stat,.tool-result,.result,.challenge,
+.course,.course-body,.progress-card,.support-grid article,.modal,.lesson,.quiz-option,
+.video-class-card,.item,.editor-dialog,.project-item,.snippet,.workspace-status-copy,
+.chat-sidebar,.chat-main,.chat-topbar,.chat-content,.suggestion,.plan-card,.messages .message.notice,
+.composer-area,.composer,.chat-header,.user-shell .side,.user-shell .content,.user-shell .panel,
+.admin-card,.auth-card,.auth .card,.shell>.panel,.shell>.card){
+  background:var(--ng-surface)!important;
+  color:var(--ng-ink)!important;
+  border-color:var(--ng-border)!important;
+  box-shadow:0 8px 24px rgba(17,94,166,.08);
+}
+body :where(.side a,.business-nav nav button,.tools-sidebar a,.tool-nav-group button,
+.chat-sidebar .side-link,.chat-sidebar .history-item,.list a,.list button){
+  color:#214b76!important;
+  background:#f2f8ff!important;
+}
+body :where(.side a:hover,.side a.active,.business-nav nav button:hover,
+.business-nav nav button.active,.tool-nav-group button:hover,.tool-nav-group button.active,
+.chat-sidebar .side-link:hover,.chat-sidebar .side-link.selected,.chat-sidebar .history-item.active){
+  color:#064f98!important;background:#dcefff!important;border-color:#9bcdf3!important;
+}
+body :where(.course-top,.store-chip,.tool-heading,.panel-head,.business-head){
+  color:var(--ng-ink)!important;
+}
+body :where(.course-top){
+  background:linear-gradient(110deg,#dff2ff,#c4e5ff)!important;
+  border-color:#b9dcf7!important;
+}
+body :where(.course-top span,.course-top i,.course-body small,.meta,
+.video-class-meta,.tool-heading p,.business-head p,.store-chip small){
+  color:#315d80!important;
+}
+body :where(.course p,.course-body p,.progress-card small,.support-grid p,
+.modal p,.modal li,.lesson p,.video-class-card p,.notice,.privacy-note,
+.tool-heading p,.tool-nav-group h3,.tools-sidebar label,.tool-field label,
+.biz-field label,.field label,.panel label,.editor-dialog label){
+  color:#355c82!important;
+}
+body :where(.filters button,.tab,.tool-btn,.secondary,.button-secondary,
+.auth-tabs,.auth-tab,.tool-nav-group button,.filters button:not(.active)){
+  background:#edf7ff!important;color:#155486!important;border-color:#a9d0ef!important;
+}
+body :where(.filters button.active,.tab.active,.primary,.btn-primary,.auth-submit,
+.button-primary,.course button,.action,.tool-btn:not(.secondary),.send-btn){
+  background:linear-gradient(105deg,#16a9f5,#0871dc)!important;
+  color:#fff!important;border-color:#0878df!important;
+}
+body :where(button:disabled){opacity:.58}
+body :where(input,select,textarea){
+  background:#fff!important;color:#12385f!important;border-color:#a9cce9!important;
+  caret-color:#075eaf!important;
+}
+body :where(input::placeholder,textarea::placeholder){color:#6685a3!important;opacity:1}
+body :where(.field input,.field select,.field textarea,.biz-field input,.biz-field select,
+.biz-field textarea,.tool-field input,.tool-field select,.tool-field textarea){
+  background:#fff!important;color:#12385f!important;
+}
+body :where(.tag,.pill,.local-pill,.status,.status-pill,.welcome-pill,.welcome-badge){
+  background:#e4f3ff!important;color:#075da9!important;border-color:#a9d2f2!important;
+}
+body :where(.notice,.empty,.tool-result,.result,.challenge,.privacy-note){
+  background:#f3f9ff!important;color:#315d80!important;border-color:#c2def4!important;
+}
+body :where(th){background:#dcefff!important;color:#123c68!important}
+body :where(td){color:#294f75!important;border-color:#d6eafa!important}
+body :where(.toast){
+  background:#073c73!important;color:#fff!important;border-color:#80c9ff!important;
+}
+body :where(.hero:not(#ai),.user-shell .hero,.module-hero,.chat-hero){
+  color:#092f60!important;
+}
+body :where(.hero:not(#ai) h1,.hero:not(#ai) h2,.hero:not(#ai) h3,
+.hero:not(#ai) p,.hero:not(#ai) small,.hero:not(#ai) .eyebrow){
+  color:#092f60!important;
+}
+body :where(.hero#ai){color:#fff!important}
+body :where(.hero#ai h1,.hero#ai h2,.hero#ai h3,.hero#ai p,.hero#ai small,
+.hero#ai .eyebrow,.hero#ai .hero-copy p){color:#f1f8ff!important}
+body :where(.winter-header,.winter-header a,.winter-header .icon-button,
+.hero#ai .btn-outline){color:#fff!important}
+body :where(.winter-header .winter-search input){background:transparent!important;color:#fff!important}
+body :where(.chat-sidebar .brand,.chat-sidebar .brand b,.chat-sidebar .account-link,
+.chat-topbar .model-picker b,.chat-topbar .model-picker small,
+.chat-content .welcome h1,.chat-content .welcome p){color:#092b55!important}
+body :where(.chat-sidebar .new-chat,.chat-sidebar .send-btn){color:#fff!important}
+body :where(.message.user){background:linear-gradient(120deg,#087dca,#0755a8)!important;color:#fff!important}
+body :where(.message.user *){color:#fff!important}
+body :where(.message.notice){background:#f0f7ff!important;color:#315d80!important}
+body :where(.composer textarea){background:#fff!important;color:#12385f!important}
+body :where(.composer textarea::placeholder){color:#6685a3!important}
+body :where(.canvas-wrap,.artboard,.editors textarea,.code-editor,.code-preview){
+  /* Keep user design canvas and code preview surfaces intentionally independent. */
+}
+body :where(.artboard *){ /* User-created artwork retains its own chosen colors. */ }
+@media(prefers-contrast:more){
+ body :where(p,small,label,li,.muted,.hint,.notice,.privacy-note){color:#173e63!important}
+ body :where(.panel,.card,.section,.feature,.course,.tool-workspace,.tools-sidebar){border-color:#6d9fc8!important}
+}
+
+/* Final specificity guard: component CSS is loaded before this shared theme. */
+body :where(h1,h2,h3,h4,h5,h6,strong,b,legend){color:#092b55!important}
+body :where(p,small,label,li,dt,dd,time,figcaption,.muted,.hint,.eyebrow,.crumb,.status,.meta,.notice,.empty,.privacy-note,.field-help,.optional){color:#355c82!important}
+body :where(a:not(.btn-primary):not(.primary):not(.payment-continue)){color:#075eaf!important}
+body :where(.course-top span,.course-top i,.course-body small,.meta,.video-class-meta,
+.tool-heading p,.business-head p,.store-chip small,.progress-card small,
+.support-grid p,.modal p,.modal li,.lesson p,.video-class-card p,
+.tools-sidebar label,.tool-nav-group h3,.tool-field label,.biz-field label,
+.field label,.panel label,.editor-dialog label){color:#355c82!important}
+body :where(.side a,.business-nav nav button,.tools-sidebar a,.tool-nav-group button,
+.chat-sidebar .side-link,.chat-sidebar .history-item){color:#214b76!important}
+body :where(.course button,.action,.primary,.btn-primary,.auth-submit,
+.button-primary,.send-btn){color:#fff!important}
+body :where(.hero#ai h1,.hero#ai h2,.hero#ai h3,.hero#ai p,.hero#ai small,
+.hero#ai .eyebrow,.hero#ai .hero-copy p,.winter-header a,
+.winter-header .icon-button,.hero#ai .btn-outline){color:#fff!important}
+body :where(.message.user,.message.user *){color:#fff!important}
+body :where(.top-sign-out,.danger-link,.button-danger){color:#fff!important}
+body :where(.artboard *){color:inherit}
