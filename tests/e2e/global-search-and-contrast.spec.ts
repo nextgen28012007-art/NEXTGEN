@@ -31,10 +31,11 @@ test.describe("Global Search", () => {
   });
 });
 
-test("payment checkout page is served and explains manual verification", async ({ page }) => {
+test("payment checkout requires sign-in before showing payment instructions", async ({ page }) => {
   const response = await page.goto("/payments/checkout.html?plan=pro_monthly");
   expect(response).not.toBeNull();
   expect(response!.status()).toBeLessThan(400);
-  await expect(page.locator("body")).toContainText(/Payment instructions|Payment method|Transaction ID/i);
-  await expect(page.locator("body")).toContainText(/Pending Verification|manual review/i);
+  await expect(page).toHaveURL(/\\/account\\/auth\\.html\\?next=payments/);
+  await expect(page.locator("#auth-title")).toContainText("Your NEXTGEN journey starts here.");
+  await expect(page.locator("#login-tab")).toBeVisible();
 });
