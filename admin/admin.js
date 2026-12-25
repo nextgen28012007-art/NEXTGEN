@@ -29,7 +29,7 @@ function showLogin() {
 function renderDashboard(data) {
   const s = data.stats || {};
   app.innerHTML = `
-    <header class="top"><a class="brand" href="../index.html"><img class="brand-logo" src="../assets/brand/nextgen-logo.svg" alt="NEXTGEN — AI · Tools · More"></a><nav><a href="index.html">Owner Dashboard</a><a href="roles.html">Role Management</a><a href="account-requests.html">Account Requests</a><a href="#educationClasses">Education Classes</a><a href="community-moderation.html">Community Moderation</a><a href="../account/">User Panel ↗</a><button id="signOut" class="secondary">Sign out</button></nav></header>
+    <header class="top"><a class="brand" href="../index.html"><img class="brand-logo" src="../assets/brand/nextgen-logo.svg" alt="NEXTGEN — AI · Tools · More"></a><nav><a href="index.html">Owner Dashboard</a><a href="roles.html">Role Management</a><a href="account-requests.html">Account Requests</a><a href="payment-requests.html">Payment Review</a><a href="#educationClasses">Education Classes</a><a href="community-moderation.html">Community Moderation</a><a href="../account/">User Panel ↗</a><button id="signOut" class="secondary">Sign out</button></nav></header>
     <section class="hero"><div><span class="eyebrow">OWNER CONTROL CENTER</span><h1>Welcome, Owner</h1><p>Platform overview, user access and security activity. This console is separate from the User Panel.</p><span class="tag">OWNER VERIFIED · LIVE DATABASE</span></div><div class="orb">♛</div></section>
     <div class="grid">
       <article class="card"><small>Total accounts</small><div class="metric">${esc(s.users ?? 0)}</div></article>
