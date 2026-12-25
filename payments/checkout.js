@@ -1,8 +1,11 @@
 import { createClient } from "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm";
 const cfg=window.NEXTGEN_SUPABASE_CONFIG||{},$=id=>document.getElementById(id),params=new URLSearchParams(location.search),planCode=params.get("plan");
+// NEXTGEN receiver number supplied and confirmed by the project owner for all three providers.
+const RECEIVER_NUMBERS={bkash:"01516557048",nagad:"01516557048",rocket:"01516557048"};
 const money=(amount,currency="BDT")=>new Intl.NumberFormat("en-BD",{style:"currency",currency,maximumFractionDigits:0}).format(amount);
 let sb,user,plan;
 async function start(){
+ for(const provider of Object.keys(RECEIVER_NUMBERS))$(provider+"Number").textContent=RECEIVER_NUMBERS[provider];
  if(!cfg.url||!cfg.publishableKey)throw new Error("Supabase public configuration is missing.");
  sb=createClient(cfg.url,cfg.publishableKey,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}});
  const{data:{user:current},error:authError}=await sb.auth.getUser();if(authError||!current){location.href="../account/auth.html?next=payments";return}user=current;
