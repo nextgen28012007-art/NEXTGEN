@@ -1,18 +1,32 @@
 # NEXTGEN layered security notes
 
-This repository is a static Cloudflare Pages application that calls Supabase directly from the browser. A browser-only script cannot protect Supabase APIs, and an in-memory rate limiter in a Pages isolate would not provide reliable global enforcement.
+NEXTGEN is a static Cloudflare Pages application backed by Supabase. Browser-side controls alone cannot secure Supabase APIs; authorization and abuse controls must be enforced server-side.
+
+## Controls verified in the current Supabase project
+
+- The `nextgen-ai-chat` Edge Function is active and requires a valid JWT.
+- The function restricts browser CORS origins to `https://nextgen-9b6.pages.dev`.
+- AI requests are checked against the caller's own conversation and message rows.
+- A database-backed per-user AI limit allows at most 10 requests per minute. The limit is enforced through a private `SECURITY DEFINER` function with an empty search path and a non-public rate-limit table.
+- Owner role and sensitive role/permission changes require verified MFA.
+- Payment approval/rejection is performed by a private database function that checks MFA-verified Owner access and validates the selected plan amount/currency before granting a subscription.
+- Public-schema application tables reviewed in this audit have RLS enabled. Private role/permission tables have no client-facing policies, which preserves default-deny access.
 
 ## Included in this change
-- Stronger response security headers for static assets.
-- A report-only Content Security Policy to observe compatibility before enforcing it.
-- No Supabase schema, RLS, authentication, payment, or user data changes.
 
-## Required server-side controls before claiming full protection
-1. Enable Cloudflare managed WAF rules and DDoS protections for the Pages custom domain.
-2. Add rate limits at Cloudflare for authentication, payment submission, and other sensitive routes where the traffic actually passes through Cloudflare.
-3. Enforce authorization and validation in Supabase Edge Functions / database policies. Never trust role or permission checks performed only in browser JavaScript.
-4. Review CSP reports and all third-party dependencies; only then convert the policy from Report-Only to enforced CSP.
-5. Test with the existing Playwright suite and verify the deployed production domain.
+- Stronger static response security headers and a report-only CSP.
+- AI Edge Function responses add no-store and defensive response headers.
+- AI Edge Function now requires JSON and rejects request bodies larger than 1 KiB, including streamed bodies.
+- No change to email OTP length, MFA enrollment, payment receiver details, payment workflow, user data, or database schema.
 
-## Important limitation
-The Cloudflare dashboard WAF and rate-limit controls cannot be activated by repository code alone. Do not represent these controls as enabled until the Cloudflare zone configuration has been verified.
+## Outstanding work before claiming full protection
+
+1. Verify Cloudflare managed WAF and DDoS settings for the production zone.
+2. Add and verify edge-level rate limits for auth and payment paths. The existing AI limit is per authenticated user; it is not a global IP-based firewall.
+3. Diagnose the separate `nextgen` Worker build failure from Cloudflare build logs. The Pages Preview build succeeded, but the Worker was not deployed. The dashboard build log was not accessible to this repository audit, so the precise failure reason is not yet confirmed.
+4. Review CSP reports and all third-party dependencies before converting Report-Only CSP to enforcement.
+5. Run automated tests and verify the production domain after changes are reviewed and deployed.
+
+## Important limitations
+
+Cloudflare dashboard WAF and rate-limit controls cannot be activated by repository code alone. A successful Pages Preview does not prove the separate Worker is deployed or that Supabase API traffic passes through that Worker. Do not claim these controls are enabled until their configuration and live behavior are verified.
