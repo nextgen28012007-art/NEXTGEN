@@ -7,7 +7,7 @@ test.describe("Global Search", () => {
     const result = page.getByRole("link", { name: /Education/ }).first();
     await expect(result).toBeVisible();
     await result.click();
-    await expect(page).toHaveURL(/\\/education\\//);
+    await expect(page).toHaveURL(/\/education\//);
     await expect(page.locator("body")).toContainText(/Grow your skills|Education/i);
   });
 
