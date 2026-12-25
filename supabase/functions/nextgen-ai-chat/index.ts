@@ -10,6 +10,9 @@ function corsHeaders(origin: string | null) {
     "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
     "Access-Control-Allow-Methods": "POST, OPTIONS",
     "Content-Type": "application/json",
+    "Cache-Control": "no-store",
+    "X-Content-Type-Options": "nosniff",
+    "Referrer-Policy": "no-referrer",
     "Vary": "Origin",
   });
   if (origin && allowedOrigins.has(origin)) headers.set("Access-Control-Allow-Origin", origin);
@@ -102,7 +105,13 @@ Deno.serve(async (req: Request) => {
   if (origin && !allowedOrigins.has(origin)) {
     return new Response(JSON.stringify({ error: "Origin not allowed." }), {
       status: 403,
-      headers: { "Content-Type": "application/json", "Vary": "Origin" },
+      headers: {
+        "Content-Type": "application/json",
+        "Cache-Control": "no-store",
+        "X-Content-Type-Options": "nosniff",
+        "Referrer-Policy": "no-referrer",
+        "Vary": "Origin",
+      },
     });
   }
   if (req.method === "OPTIONS") return new Response("ok", { headers: corsHeaders(origin) });
@@ -127,9 +136,27 @@ Deno.serve(async (req: Request) => {
   const { data: auth, error: authError } = await supabase.auth.getUser();
   if (authError || !auth.user) return json(401, { error: "Your session is invalid. Please sign in again." }, origin);
 
+  const contentType = req.headers.get("Content-Type")?.split(";")[0].trim().toLowerCase();
+  if (contentType !== "application/json") {
+    return json(415, { error: "Content-Type must be application/json." }, origin);
+  }
+
+  const declaredLength = Number(req.headers.get("Content-Length") ?? "0");
+  if (Number.isFinite(declaredLength) && declaredLength > 1024) {
+    return json(413, { error: "Request body is too large." }, origin);
+  }
+
   let body: { conversation_id?: string };
   try {
-    body = await req.json();
+    const rawBody = await req.text();
+    if (new TextEncoder().encode(rawBody).byteLength > 1024) {
+      return json(413, { error: "Request body is too large." }, origin);
+    }
+    const parsed: unknown = JSON.parse(rawBody);
+    if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) {
+      return json(400, { error: "Invalid JSON request." }, origin);
+    }
+    body = parsed as { conversation_id?: string };
   } catch {
     return json(400, { error: "Invalid JSON request." }, origin);
   }
