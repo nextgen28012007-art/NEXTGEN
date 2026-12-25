@@ -7,7 +7,7 @@ test.describe("Global Search", () => {
     const result = page.getByRole("link", { name: /Education/ }).first();
     await expect(result).toBeVisible();
     await result.click();
-    await expect(page).toHaveURL(/\/education\//);
+    await expect(page).toHaveURL(/\\/education\\//);
     await expect(page.locator("body")).toContainText(/Grow your skills|Education/i);
   });
 
@@ -35,7 +35,10 @@ test("payment checkout requires sign-in before showing payment instructions", as
   const response = await page.goto("/payments/checkout.html?plan=pro_monthly");
   expect(response).not.toBeNull();
   expect(response!.status()).toBeLessThan(400);
-  await expect(page).toHaveURL(/\\/account\\/auth\\.html\\?next=payments/);
+  await expect.poll(() => {
+    const url = new URL(page.url());
+    return url.pathname.endsWith("/account/auth.html") && url.searchParams.get("next") === "payments";
+  }).toBe(true);
   await expect(page.locator("#auth-title")).toContainText("Your NEXTGEN journey starts here.");
   await expect(page.locator("#login-tab")).toBeVisible();
 });
