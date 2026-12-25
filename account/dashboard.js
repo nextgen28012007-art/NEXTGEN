@@ -38,6 +38,23 @@
 
     // A missing profile row must not sign the user out or send them back to login.
     if (profileError) console.warn("NEXTGEN profile lookup:", profileError.message);
+    const { data: subscriptionRows, error: subscriptionError } = await sb
+      .from("user_subscriptions")
+      .select("plan_code,status,ends_at,payment_plans(display_name)")
+      .eq("user_id", user.id)
+      .order("created_at", { ascending: false })
+      .limit(10);
+    const activeSubscription = (subscriptionRows || []).find((item) =>
+      item.status === "active" && (!item.ends_at || new Date(item.ends_at) > new Date())
+    );
+    const planNode = $("#dashboard-plan");
+    const planStatus = $("#dashboard-plan-status");
+    if (planNode) planNode.textContent = activeSubscription?.payment_plans?.display_name || "Free";
+    if (planStatus) planStatus.textContent = subscriptionError
+      ? "Subscription status could not be loaded."
+      : activeSubscription?.ends_at
+        ? "Active until " + new Date(activeSubscription.ends_at).toLocaleDateString()
+        : activeSubscription ? "Active subscription" : "No active paid subscription";
     const name = profile?.display_name || user.user_metadata?.display_name || "Member";
     $("#welcome-name").textContent = name;
     $("#welcome-email").textContent = user.email || "";
