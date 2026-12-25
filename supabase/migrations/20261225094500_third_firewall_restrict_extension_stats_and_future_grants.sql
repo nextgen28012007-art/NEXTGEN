@@ -31,8 +31,13 @@ ALTER DEFAULT PRIVILEGES FOR ROLE postgres IN SCHEMA public
 ALTER DEFAULT PRIVILEGES FOR ROLE postgres IN SCHEMA public
   REVOKE ALL ON SEQUENCES FROM anon, authenticated;
 
+-- Function EXECUTE is granted to PUBLIC by PostgreSQL's global default.
+-- Revoke it globally: a per-schema REVOKE cannot subtract a global default grant.
+ALTER DEFAULT PRIVILEGES FOR ROLE postgres
+  REVOKE EXECUTE ON FUNCTIONS FROM PUBLIC;
+
 ALTER DEFAULT PRIVILEGES FOR ROLE postgres IN SCHEMA public
-  REVOKE EXECUTE ON FUNCTIONS FROM PUBLIC, anon, authenticated;
+  REVOKE EXECUTE ON FUNCTIONS FROM anon, authenticated;
 
 -- Fail the migration rather than silently leaving the audited surfaces open.
 DO $third_firewall_verify$
@@ -57,20 +62,27 @@ BEGIN
       FROM pg_catalog.pg_default_acl d
       CROSS JOIN LATERAL pg_catalog.aclexplode(d.defaclacl) a
      WHERE d.defaclrole = 'postgres'::regrole
-       AND d.defaclnamespace = 'public'::regnamespace
        AND (
-         (d.defaclobjtype = 'r'
-          AND a.grantee IN (0, 'anon'::regrole, 'authenticated'::regrole))
+         (d.defaclnamespace = 'public'::regnamespace
+          AND (
+            (d.defaclobjtype = 'r'
+             AND a.grantee IN (0, 'anon'::regrole, 'authenticated'::regrole))
+            OR
+            (d.defaclobjtype = 'S'
+             AND a.grantee IN (0, 'anon'::regrole, 'authenticated'::regrole))
+            OR
+            (d.defaclobjtype = 'f'
+             AND a.grantee IN ('anon'::regrole, 'authenticated'::regrole)
+             AND a.privilege_type = 'EXECUTE')
+          ))
          OR
-         (d.defaclobjtype = 'S'
-          AND a.grantee IN (0, 'anon'::regrole, 'authenticated'::regrole))
-         OR
-         (d.defaclobjtype = 'f'
-          AND a.grantee IN (0, 'anon'::regrole, 'authenticated'::regrole)
+         (d.defaclnamespace = 0
+          AND d.defaclobjtype = 'f'
+          AND a.grantee = 0
           AND a.privilege_type = 'EXECUTE')
        )
   ) THEN
-    RAISE EXCEPTION 'Third firewall verification failed: postgres public default privileges grant access to client roles';
+    RAISE EXCEPTION 'Third firewall verification failed: postgres default privileges grant client access to future public objects or PUBLIC function execution';
   END IF;
 END;
 $third_firewall_verify$;
