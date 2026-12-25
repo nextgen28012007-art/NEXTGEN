@@ -1,0 +1,40 @@
+import { test, expect } from "@playwright/test";
+
+test.describe("Global Search", () => {
+  test("finds English module names and opens the selected result", async ({ page }) => {
+    await page.goto("/search/?q=education");
+    await expect(page.getByRole("heading", { name: "Search NEXTGEN" })).toBeVisible();
+    const result = page.getByRole("link", { name: /Education/ }).first();
+    await expect(result).toBeVisible();
+    await result.click();
+    await expect(page).toHaveURL(/\/education\//);
+    await expect(page.locator("body")).toContainText(/Grow your skills|Education/i);
+  });
+
+  test("finds Bengali keywords present in the published catalogue", async ({ page }) => {
+    await page.goto("/search/?q=" + encodeURIComponent("প্রশ্ন"));
+    await expect(page.locator("#results")).toContainText("NEXTGEN AI");
+  });
+
+  test("shows a clear no-results message for unknown terms", async ({ page }) => {
+    await page.goto("/search/?q=" + encodeURIComponent("zzzxqv-no-such-module"));
+    await expect(page.locator("#summary")).toContainText("No exact match found");
+    await expect(page.locator("#results .empty")).toContainText("does not search the open web");
+  });
+
+  test("search form adapts to a narrow mobile viewport", async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.goto("/search/");
+    await expect(page.locator("#query")).toBeVisible();
+    const direction = await page.locator("#ng-search .search-form").evaluate(el => getComputedStyle(el).flexDirection);
+    expect(direction).toBe("column");
+  });
+});
+
+test("payment checkout page is served and explains manual verification", async ({ page }) => {
+  const response = await page.goto("/payments/checkout.html?plan=pro_monthly");
+  expect(response).not.toBeNull();
+  expect(response!.status()).toBeLessThan(400);
+  await expect(page.locator("body")).toContainText(/Payment instructions|Payment method|Transaction ID/i);
+  await expect(page.locator("body")).toContainText(/Pending Verification|manual review/i);
+});
