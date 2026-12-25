@@ -50,6 +50,28 @@ BEGIN
      OR has_function_privilege('authenticated', 'extensions.pg_stat_statements_info()', 'EXECUTE') THEN
     RAISE EXCEPTION 'Third firewall verification failed: client EXECUTE remains on extension statistics functions';
   END IF;
+
+  -- Verify that future postgres-owned public objects do not inherit client grants.
+  IF EXISTS (
+    SELECT 1
+      FROM pg_catalog.pg_default_acl d
+      CROSS JOIN LATERAL pg_catalog.aclexplode(d.defaclacl) a
+     WHERE d.defaclrole = 'postgres'::regrole
+       AND d.defaclnamespace = 'public'::regnamespace
+       AND (
+         (d.defaclobjtype = 'r'
+          AND a.grantee IN (0, 'anon'::regrole, 'authenticated'::regrole))
+         OR
+         (d.defaclobjtype = 'S'
+          AND a.grantee IN (0, 'anon'::regrole, 'authenticated'::regrole))
+         OR
+         (d.defaclobjtype = 'f'
+          AND a.grantee IN (0, 'anon'::regrole, 'authenticated'::regrole)
+          AND a.privilege_type = 'EXECUTE')
+       )
+  ) THEN
+    RAISE EXCEPTION 'Third firewall verification failed: postgres public default privileges grant access to client roles';
+  END IF;
 END;
 $third_firewall_verify$;
 
