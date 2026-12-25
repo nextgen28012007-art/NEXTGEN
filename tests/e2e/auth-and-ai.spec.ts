@@ -85,7 +85,8 @@ test.describe("Authenticated account and AI chat", () => {
   test("community post content renders markup-like text without creating HTML elements", async ({ page }) => {
     const marker = `NXG-XSS-CHECK-${Date.now()}`;
     const harmlessMarkup = `<b>${marker}</b>`;
-    await signIn(page, "community");
+    await signIn(page);
+    await page.goto("/community/");
     await page.locator("#postText").fill(harmlessMarkup);
     await page.locator("#publish").click();
     const post = page.locator("article.post").filter({ hasText: marker });
