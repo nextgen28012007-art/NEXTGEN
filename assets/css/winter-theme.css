@@ -529,3 +529,23 @@ body :where(.artboard *){ /* User-created artwork retains its own chosen colors.
  body :where(p,small,label,li,.muted,.hint,.notice,.privacy-note){color:#173e63!important}
  body :where(.panel,.card,.section,.feature,.course,.tool-workspace,.tools-sidebar){border-color:#6d9fc8!important}
 }
+
+/* Final specificity guard: component CSS is loaded before this shared theme. */
+body :where(h1,h2,h3,h4,h5,h6,strong,b,legend){color:#092b55!important}
+body :where(p,small,label,li,dt,dd,time,figcaption,.muted,.hint,.eyebrow,.crumb,.status,.meta,.notice,.empty,.privacy-note,.field-help,.optional){color:#355c82!important}
+body :where(a:not(.btn-primary):not(.primary):not(.payment-continue)){color:#075eaf!important}
+body :where(.course-top span,.course-top i,.course-body small,.meta,.video-class-meta,
+.tool-heading p,.business-head p,.store-chip small,.progress-card small,
+.support-grid p,.modal p,.modal li,.lesson p,.video-class-card p,
+.tools-sidebar label,.tool-nav-group h3,.tool-field label,.biz-field label,
+.field label,.panel label,.editor-dialog label){color:#355c82!important}
+body :where(.side a,.business-nav nav button,.tools-sidebar a,.tool-nav-group button,
+.chat-sidebar .side-link,.chat-sidebar .history-item){color:#214b76!important}
+body :where(.course button,.action,.primary,.btn-primary,.auth-submit,
+.button-primary,.send-btn){color:#fff!important}
+body :where(.hero#ai h1,.hero#ai h2,.hero#ai h3,.hero#ai p,.hero#ai small,
+.hero#ai .eyebrow,.hero#ai .hero-copy p,.winter-header a,
+.winter-header .icon-button,.hero#ai .btn-outline){color:#fff!important}
+body :where(.message.user,.message.user *){color:#fff!important}
+body :where(.top-sign-out,.danger-link,.button-danger){color:#fff!important}
+body :where(.artboard *){color:inherit}
