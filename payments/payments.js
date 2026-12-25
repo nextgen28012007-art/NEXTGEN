@@ -7,7 +7,6 @@ const planBenefits={
  pro:["Expanded AI Chat access","AI Vision and advanced Research","AI writing and content assistance","Advanced Code Studio capabilities","Higher workspace storage allowance","Priority AI processing"],
  business:["All Pro plan benefits","Business dashboard and workspace","Store, product and inventory management","Order and customer management","Business reports and team workspace","Employee roles and business AI assistance"]
 };
-const termLabel={free:"Lifetime access",monthly:"Billed monthly",six_months:"6-month subscription",yearly:"12-month subscription"};
 const savings={pro_6_months:"Save 10% vs monthly",pro_yearly:"Save 20% vs monthly",business_6_months:"Save 10% vs monthly",business_yearly:"Save 20% vs monthly"};
 function node(tag,cls,text){const n=document.createElement(tag);if(cls)n.className=cls;if(text!==undefined)n.textContent=text;return n}
 function makePlanCard(plan){
@@ -24,26 +23,17 @@ function makePlanCard(plan){
  (planBenefits[group]||[]).forEach(item=>list.append(node("li","",item)));
  card.append(top,desc,price,save,divider,list);
  if(Number(plan.price_amount)>0){
-  const form=node("form","payment-submit"),methodLabel=node("label","", "Payment method");
-  const select=node("select");select.required=true;select.name="provider";
-  for(const [v,t] of [["bkash","bKash"],["nagad","Nagad"],["rocket","Rocket"]]){const o=node("option","",t);o.value=v;select.append(o)}
-  const trxLabel=node("label","","Transaction ID / TrxID"),trx=node("input");trx.required=true;trx.minLength=4;trx.maxLength=120;trx.autocomplete="off";trx.name="trxid";trx.placeholder="Enter TrxID from your receipt";
-  const hint=node("p","payment-hint","Your TrxID will be saved securely as Pending Verification. Automatic provider verification will be enabled after the official merchant API is connected. Never enter your PIN or OTP.");
-  const btn=node("button","","Submit transaction ID");btn.type="submit";
-  form.append(methodLabel,select,trxLabel,trx,hint,btn);
-  form.addEventListener("submit",async e=>{e.preventDefault();btn.disabled=true;btn.textContent="Submitting…";try{
-   const{error}=await window.__NEXTGEN_SB.from("payment_requests").insert({user_id:window.__NEXTGEN_USER.id,plan_code:plan.plan_code,amount:plan.price_amount,currency:plan.currency,provider:select.value,status:"pending",customer_reference:trx.value.trim()});
-   if(error)throw error;form.reset();btn.textContent="Saved · Pending Verification";await loadHistory();
-  }catch(err){btn.disabled=false;btn.textContent="Submit transaction ID";const duplicate=err?.code==="23505"||/payment_requests_provider_trxid_unique/i.test(err?.message||"");alert(duplicate?"This Transaction ID has already been submitted for this payment provider. Please check the ID and receipt.":(err.message||"Could not submit payment request."))}});
-  card.append(form);
+  const link=node("a","payment-continue","Continue to payment instructions");
+  link.href="checkout.html?plan="+encodeURIComponent(code);
+  card.append(link);
  }else card.append(node("div","plan-action","No payment required · Starter access"));
  return card;
 }
 async function loadHistory(){
  const{data,error}=await window.__NEXTGEN_SB.from("payment_requests").select("id,plan_code,amount,currency,provider,status,created_at").eq("user_id",window.__NEXTGEN_USER.id).order("created_at",{ascending:false}).limit(30);
  if(error)throw error;const wrap=$("paymentHistory");wrap.replaceChildren();
- if(!data?.length){wrap.append(node("article","feature","No payment requests yet."));return}
- for(const r of data){const a=node("article","feature history-card"),code=r.plan_code.replaceAll("_"," ").toUpperCase(),title=node("strong","",code+" · "+r.provider.toUpperCase()),status=node("small","", "Status: "+r.status.replaceAll("_"," ").toUpperCase()),amount=node("div","metric",money(r.amount,r.currency)),meta=node("small","",new Date(r.created_at).toLocaleString()+" · Ref "+r.id.slice(0,8));a.append(title,status,amount,meta);wrap.append(a)}
+ if(!data?.length){wrap.append(node("article","feature history-card","No payment requests yet."));return}
+ for(const r of data){const a=node("article","feature history-card"),code=r.plan_code.replaceAll("_"," ").toUpperCase(),title=node("strong","",""+code+" · "+r.provider.toUpperCase()),status=node("small","","Status: "+r.status.replaceAll("_"," ").toUpperCase()),amount=node("div","metric",money(r.amount,r.currency)),meta=node("small","",new Date(r.created_at).toLocaleString()+" · Ref "+r.id.slice(0,8));a.append(title,status,amount,meta);wrap.append(a)}
 }
 async function start(){
  if(!cfg.url||!cfg.publishableKey)throw new Error("Supabase public configuration is missing.");
