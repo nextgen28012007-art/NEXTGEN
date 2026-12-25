@@ -8,7 +8,7 @@
 #checkout .method{border:1px solid #b7d9f3;border-radius:14px;padding:16px;background:#f5fbff;text-align:center}
 #checkout .method strong{display:block;color:#075da9!important;font-size:18px}
 #checkout .method span{display:block;color:#385d7d!important;font-size:13px;margin-top:7px}
-#checkout .receiver{font-weight:800;color:#8a4c00!important}
+#checkout .receiver{font-weight:800;color:#075da9!important;font-size:17px!important}
 #checkout label{display:block;font-weight:750;margin:14px 0 7px}
 #checkout select,#checkout input{width:100%;padding:13px;border:1px solid #9fc7e8!important;border-radius:11px;background:#fff!important;color:#12385f!important;font:inherit}
 #checkout button{width:100%;padding:14px;border:0;border-radius:12px;background:linear-gradient(105deg,#159fe9,#0869cf)!important;color:#fff!important;font-weight:850}
@@ -19,19 +19,19 @@
 <body><main class="shell" id="checkout">
 <header class="top"><a class="brand" href="../index.html"><span>NEXTGEN</span></a><a href="index.html">← Back to plans</a></header>
 <div class="crumb">NEXTGEN / Subscription / Payment Instructions</div>
-<section class="hero"><div><span class="eyebrow">SECURE MANUAL PAYMENT</span><h1>Payment Instructions</h1><p>Review your selected plan, choose your payment provider, send the exact amount to the official NEXTGEN number shown below, then submit your transaction ID.</p></div></section>
+<section class="hero"><div><span class="eyebrow">SECURE MANUAL PAYMENT</span><h1>Payment Instructions</h1><p>Review your selected plan, choose your payment provider, send the exact amount to the NEXTGEN receiver number shown below, then submit your transaction ID.</p></div></section>
 <section class="section-head"><div><h2 id="planName">Loading selected plan…</h2><p id="planPrice">Checking current plan price</p></div></section>
 <section class="checkout-card">
-<h2>Send payment to NEXTGEN</h2><p class="fineprint">Official receiver numbers have not yet been configured. Do not send money until an official number is displayed here and confirmed by NEXTGEN.</p>
+<h2>Send payment to NEXTGEN</h2><p class="fineprint">Use the number shown for the selected provider. Confirm the recipient name and account type in the payment app before proceeding. Never share your PIN, OTP or account password.</p>
 <div class="method-grid">
-<div class="method"><strong>bKash</strong><span class="receiver" id="bkashNumber">Number not configured</span></div>
-<div class="method"><strong>Nagad</strong><span class="receiver" id="nagadNumber">Number not configured</span></div>
-<div class="method"><strong>Rocket</strong><span class="receiver" id="rocketNumber">Number not configured</span></div>
+<div class="method"><strong>bKash</strong><span class="receiver" id="bkashNumber">Loading number…</span></div>
+<div class="method"><strong>Nagad</strong><span class="receiver" id="nagadNumber">Loading number…</span></div>
+<div class="method"><strong>Rocket</strong><span class="receiver" id="rocketNumber">Loading number…</span></div>
 </div>
 <form id="paymentForm">
 <label for="provider">Payment method</label><select id="provider" required><option value="bkash">bKash</option><option value="nagad">Nagad</option><option value="rocket">Rocket</option></select>
 <label for="trxid">Transaction ID / TrxID</label><input id="trxid" name="trxid" required minlength="4" maxlength="120" autocomplete="off" placeholder="Enter TrxID from your receipt">
-<p class="fineprint">Your request will be recorded as Pending Verification. NEXTGEN will review the payment before activating the subscription. Never enter your PIN, OTP or account password.</p>
+<p class="fineprint">Your request will be recorded as Pending Verification. NEXTGEN will review the transaction before activating the subscription. Never enter your PIN, OTP or account password.</p>
 <button id="submitPayment" type="submit">Submit transaction ID</button>
 </form><p id="checkoutStatus" role="status" aria-live="polite"></p>
 </section><footer class="footer"><span>© 2026 NEXTGEN</span><span>Payment verification is manual</span></footer>
