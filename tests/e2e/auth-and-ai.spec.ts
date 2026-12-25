@@ -68,6 +68,7 @@ test.describe("Authenticated account and AI chat", () => {
     });
     await signIn(page, "ai");
     await expect(page.locator(".status-pill")).toContainText("Supabase cloud sync");
+    await expect(page.locator("#promptInput")).toHaveAttribute("maxlength", "8000");
     await page.locator("#promptInput").fill(marker);
     await page.locator("#sendButton").click();
     await expect(page.locator("#messages")).toContainText(marker);
