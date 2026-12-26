@@ -25,6 +25,43 @@ function json(status: number, body: Record<string, unknown>, origin: string | nu
 
 type ChatMessage = { role: "user" | "assistant"; content: string };
 
+// Match the chat composer limit while also bounding UTF-8 bytes and total provider context.
+const MAX_MESSAGE_CHARS = 8000;
+const MAX_MESSAGE_BYTES = 32_000;
+const MAX_HISTORY_BYTES = 64_000;
+
+// Read request data incrementally so oversized bodies are rejected before
+// the entire payload is buffered in memory. Returns null when the byte cap is exceeded.
+async function readBodyWithinLimit(req: Request, maxBytes: number): Promise<string | null> {
+  if (!req.body) return "";
+  const reader = req.body.getReader();
+  const chunks: Uint8Array[] = [];
+  let totalBytes = 0;
+
+  try {
+    while (true) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      totalBytes += value.byteLength;
+      if (totalBytes > maxBytes) {
+        await reader.cancel().catch(() => undefined);
+        return null;
+      }
+      chunks.push(value);
+    }
+  } finally {
+    reader.releaseLock();
+  }
+
+  const body = new Uint8Array(totalBytes);
+  let offset = 0;
+  for (const chunk of chunks) {
+    body.set(chunk, offset);
+    offset += chunk.byteLength;
+  }
+  return new TextDecoder("utf-8", { fatal: true }).decode(body);
+}
+
 async function askOpenAI(apiKey: string, messages: ChatMessage[]) {
   const response = await fetch("https://api.openai.com/v1/chat/completions", {
     method: "POST",
@@ -148,8 +185,8 @@ Deno.serve(async (req: Request) => {
 
   let body: { conversation_id?: string };
   try {
-    const rawBody = await req.text();
-    if (new TextEncoder().encode(rawBody).byteLength > 1024) {
+    const rawBody = await readBodyWithinLimit(req, 1024);
+    if (rawBody === null) {
       return json(413, { error: "Request body is too large." }, origin);
     }
     const parsed: unknown = JSON.parse(rawBody);
@@ -187,6 +224,18 @@ Deno.serve(async (req: Request) => {
     role: item.role === "assistant" ? "assistant" as const : "user" as const,
     content: String(item.content ?? ""),
   }));
+  const encoder = new TextEncoder();
+  let historyBytes = 0;
+  for (const message of messages) {
+    const messageBytes = encoder.encode(message.content).byteLength;
+    if (message.content.length > MAX_MESSAGE_CHARS || messageBytes > MAX_MESSAGE_BYTES) {
+      return json(413, { error: "A saved chat message exceeds the allowed size. Remove or shorten that message and try again." }, origin);
+    }
+    historyBytes += messageBytes;
+    if (historyBytes > MAX_HISTORY_BYTES) {
+      return json(413, { error: "This conversation is too large to process. Start a new chat or shorten the conversation." }, origin);
+    }
+  }
   if (messages[messages.length - 1]?.role !== "user") {
     return json(409, { error: "The latest message is not awaiting an AI response." }, origin);
   }
