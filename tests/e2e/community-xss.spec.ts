@@ -2,7 +2,7 @@ import { test, expect } from "@playwright/test";
 
 test("community renders user post markup as inert text", async ({ page }) => {
   const payload = '<b>NXG-XSS-CHECK</b><img src=x onerror="window.__xssExecuted=true"><script>window.__xssExecuted=true</script>';
-  const marker = "NXG-XSS-CHECK";
+  const publishPayload = '<i>NXG-XSS-PUBLISH-CHECK</i><svg onload="window.__xssExecuted=true"></svg>';
   const seededPosts = [{
     id: "xss-regression-post",
     user_id: "e2e-user",
@@ -45,8 +45,7 @@ test("community renders user post markup as inert text", async ({ page }) => {
                   return { error: null };
                 },
                 then(resolve, reject) {
-                  const data = table === "community_posts" ? posts :
-                    table === "community_comments" || table === "community_reactions" ? [] : [];
+                  const data = table === "community_posts" ? posts : [];
                   return Promise.resolve({ data, error: null }).then(resolve, reject);
                 }
               };
@@ -59,18 +58,17 @@ test("community renders user post markup as inert text", async ({ page }) => {
   );
 
   await page.goto("/community/");
-  const post = page.locator("article.post").filter({ hasText: marker }).first();
-  const body = post.locator("p").first();
 
-  await expect(body).toHaveText(payload);
-  await expect(post.locator("p b, p img, p script")).toHaveCount(0);
-  expect(await page.evaluate(() => (window as any).__xssExecuted === true)).toBe(false);
+  const existingPost = page.locator("article.post").filter({ hasText: "NXG-XSS-CHECK" }).first();
+  await expect(existingPost.locator("p").first()).toHaveText(payload);
+  await expect(existingPost.locator("p b, p img, p script")).toHaveCount(0);
 
-  // Also verify the normal publish flow does not turn submitted markup into DOM.
-  await page.locator("#postText").fill(payload);
+  // Exercise the real composer/publish/render path with a distinct payload.
+  await page.locator("#postText").fill(publishPayload);
   await page.locator("#publish").click();
-  const createdPost = page.locator("article.post").filter({ hasText: marker }).last();
-  await expect(createdPost.locator("p").first()).toHaveText(payload);
-  await expect(createdPost.locator("p b, p img, p script")).toHaveCount(0);
+  const createdPost = page.locator("article.post").filter({ hasText: "NXG-XSS-PUBLISH-CHECK" }).first();
+  await expect(createdPost.locator("p").first()).toHaveText(publishPayload);
+  await expect(createdPost.locator("p i, p svg")).toHaveCount(0);
+
   expect(await page.evaluate(() => (window as any).__xssExecuted === true)).toBe(false);
 });
