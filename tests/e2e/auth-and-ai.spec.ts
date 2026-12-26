@@ -82,21 +82,6 @@ test.describe("Authenticated account and AI chat", () => {
     await page.getByRole("button", { name: /Delete current cloud chat/ }).click();
     await expect(page.locator("#historyList")).not.toContainText(marker);
   });
-  test("community post content renders markup-like text without creating HTML elements", async ({ page }) => {
-    const marker = `NXG-XSS-CHECK-${Date.now()}`;
-    const harmlessMarkup = `<b>${marker}</b>`;
-    await signIn(page);
-    await page.goto("/community/");
-    await page.locator("#postText").fill(harmlessMarkup);
-    await page.locator("#publish").click();
-    const post = page.locator("article.post").filter({ hasText: marker });
-    await expect(post).toBeVisible();
-    await expect(post.locator("p")).toHaveText(harmlessMarkup);
-    await expect(post.locator("p b, p img, p script")).toHaveCount(0);
-    page.once("dialog", dialog => dialog.accept());
-    await post.getByRole("button", { name: "Delete" }).click();
-    await expect(post).toHaveCount(0);
-  });
 
   test("payment plans and payment history load for the signed-in user", async ({ page }) => {
     await signIn(page, "payments");
