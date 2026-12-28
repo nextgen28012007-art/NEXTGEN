@@ -59,8 +59,8 @@ test("Friends database migration protects relationship ownership and blocks", as
   expect(migration).toContain("social_friend_requests_active_pair_uidx");
   expect(migration).toContain("social_friend_requests_recipient_respond");
   expect(migration).toContain("user_follows_self_create");
-  expect(migration).toContain("using (\\n  follower_id = (select auth.uid())\\n  or following_id = (select auth.uid())\\n);");
-  expect(migration).not.toContain("on public.user_follows for select to authenticated\\nusing (true)");
+  expect(migration).toMatch(/on public\.user_follows for select to authenticated\s+using \(\s*follower_id = \(select auth\.uid\(\)\)\s+or following_id = \(select auth\.uid\(\)\)\s+\);/);
+  expect(migration).not.toMatch(/on public\.user_follows for select to authenticated\s+using \(true\)/);
   expect(migration).toContain("user_blocks_owner_create");
   expect(migration).toContain("cleanup_social_edges_on_block");
   expect(migration).toContain("prevent_blocked_social_edge");
