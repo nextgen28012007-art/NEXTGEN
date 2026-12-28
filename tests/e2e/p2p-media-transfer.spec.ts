@@ -32,6 +32,8 @@ test("P2P implementation transfers bytes only through WebRTC and stores signalin
   expect(moduleSource).not.toContain("createObjectURL(state.file");
   expect(migration).toContain("create table if not exists public.p2p_media_signals");
   expect(migration).toContain("enable row level security");
+  expect(migration).toContain("force row level security");
+  expect(migration).toContain("p2p_media_signals_payload_size");
   expect(migration).toContain("private.can_access_direct_conversation(conversation_id)");
   expect(migration).toContain("interval '24 hours'");
   expect(migration).not.toMatch(/bytea|storage\.buckets|storage\.objects/i);
