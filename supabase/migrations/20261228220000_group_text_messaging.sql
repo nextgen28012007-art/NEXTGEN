@@ -213,7 +213,7 @@ begin
   if auth.uid() is null then raise exception 'Authentication required'; end if;
   select c.conversation_type into v_type
     from public.direct_conversations c where c.id = p_conversation_id for update;
-  if v_type <> 'group' then raise exception 'Group conversation not found'; end if;
+  if v_type is distinct from 'group' then raise exception 'Group conversation not found'; end if;
   select m.member_role into v_role
     from public.direct_conversation_members m
    where m.conversation_id = p_conversation_id
@@ -296,10 +296,11 @@ begin
      where m.conversation_id=p_conversation_id and m.user_id<>auth.uid() and m.left_at is null
      order by case m.member_role when 'admin' then 0 else 1 end, m.joined_at, m.user_id
      limit 1;
-    if v_successor is not null then
-      update public.direct_conversation_members set member_role='owner'
-       where conversation_id=p_conversation_id and user_id=v_successor and left_at is null;
+    if v_successor is null then
+      raise exception 'Add another active member before the group owner leaves';
     end if;
+    update public.direct_conversation_members set member_role='owner'
+     where conversation_id=p_conversation_id and user_id=v_successor and left_at is null;
   end if;
   update public.direct_conversation_members
      set left_at=now()
