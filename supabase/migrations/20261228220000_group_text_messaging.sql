@@ -212,7 +212,7 @@ declare v_role text; v_type text; v_active_count integer;
 begin
   if auth.uid() is null then raise exception 'Authentication required'; end if;
   select c.conversation_type into v_type
-    from public.direct_conversations c where c.id = p_conversation_id;
+    from public.direct_conversations c where c.id = p_conversation_id for update;
   if v_type <> 'group' then raise exception 'Group conversation not found'; end if;
   select m.member_role into v_role
     from public.direct_conversation_members m
@@ -247,9 +247,11 @@ language plpgsql
 security definer
 set search_path = ''
 as $$
-declare v_role text; v_target_role text;
+declare v_role text; v_target_role text; v_type text;
 begin
   if auth.uid() is null then raise exception 'Authentication required'; end if;
+  select c.conversation_type into v_type from public.direct_conversations c where c.id=p_conversation_id for update;
+  if v_type is distinct from 'group' then raise exception 'Group conversation not found'; end if;
   select m.member_role into v_role
     from public.direct_conversation_members m
    where m.conversation_id=p_conversation_id and m.user_id=auth.uid() and m.left_at is null;
@@ -279,9 +281,11 @@ language plpgsql
 security definer
 set search_path = ''
 as $$
-declare v_role text; v_successor uuid;
+declare v_role text; v_successor uuid; v_type text;
 begin
   if auth.uid() is null then raise exception 'Authentication required'; end if;
+  select c.conversation_type into v_type from public.direct_conversations c where c.id=p_conversation_id for update;
+  if v_type is distinct from 'group' then raise exception 'Group conversation not found'; end if;
   select m.member_role into v_role
     from public.direct_conversation_members m
    where m.conversation_id=p_conversation_id and m.user_id=auth.uid() and m.left_at is null;
@@ -313,9 +317,11 @@ language plpgsql
 security definer
 set search_path = ''
 as $$
-declare v_role text;
+declare v_role text; v_type text;
 begin
   if auth.uid() is null then raise exception 'Authentication required'; end if;
+  select c.conversation_type into v_type from public.direct_conversations c where c.id=p_conversation_id for update;
+  if v_type is distinct from 'group' then raise exception 'Group conversation not found'; end if;
   if char_length(btrim(coalesce(p_group_name,''))) not between 1 and 60 then
     raise exception 'Group name must be 1 to 60 characters';
   end if;
