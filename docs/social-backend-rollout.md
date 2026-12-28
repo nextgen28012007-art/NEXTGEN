@@ -1,14 +1,16 @@
 # NEXTGEN Home Feed and Messaging backend rollout
 
-This feature is delivered as a migration and browser integration. It is intentionally not activated in the production Supabase project until an authorized rollout.
+This feature is delivered through reviewed database migrations and browser integration. The live NEXTGEN database migration history currently includes:
+- `20261228095700_home_feed_and_direct_messaging`
+- `20261228100621_enable_home_feed_realtime`
 
-## Before rollout
+## Before any future rollout changes
 
-1. Review `supabase/migrations/20261228170000_home_feed_and_direct_messaging.sql`.
-2. Confirm the intended Supabase project is NEXTGEN (`pmxplsuezcyxcvypvkmt`).
-3. Apply the migration only after explicit approval. Do not paste service-role credentials into browser code.
-4. Confirm the `home-feed` Storage bucket exists, is public-read, has a 1 MiB limit, and allows only JPEG, PNG, and WebP.
-5. Confirm the `public` schema is exposed through the Data API and the new tables have RLS enabled.
+1. Confirm the intended Supabase project is NEXTGEN (`pmxplsuezcyxcvypvkmt`).
+2. Do not apply duplicate schema migrations; the two versions above are already present in live migration history.
+3. Never paste service-role credentials into browser code.
+4. Confirm the `home-feed` Storage bucket has a 1 MiB limit and allows only JPEG, PNG, and WebP.
+5. Keep RLS enabled on every exposed table and verify grants separately from row policies.
 
 ## Home Feed checks
 
@@ -21,31 +23,32 @@ This feature is delivered as a migration and browser integration. It is intentio
 
 ## Messaging checks
 
-Use two separate test accounts, plus a third account for the isolation check.
+Use two separate dedicated test accounts, plus a third account for the isolation check.
 
-- Account A can search for Account B without reading private profile fields.
-- A and B can open one private one-to-one conversation and exchange text messages up to 4,000 characters.
-- Reopening the same pair must reuse the existing conversation.
-- Account C must not be able to list, read, or insert messages into A/B's conversation.
-- Verify realtime delivery and reload history after reconnecting.
-- Signed-out visitors must be sent to the sign-in page.
+- Account A can search for Account B without exposing email, phone, or other private account fields.
+- A and B can open one one-to-one conversation and exchange text messages up to 4,000 characters.
+- Reopening the same pair reuses the existing conversation.
+- Account C cannot list, read, or insert messages into A/B's conversation.
+- Verify realtime delivery, reconnect behavior, and message history pagination.
+- Signed-out visitors cannot search, view conversation history, or send messages.
+- Message text is rendered as text, never interpreted as HTML.
 
 ## Automated checks
 
-The Playwright smoke tests validate the Home Feed and Messaging page controls. The authenticated two-account test in `tests/e2e/messaging-multiuser-realtime.spec.ts` signs in two independent browser contexts, verifies bidirectional private-message delivery, and checks Home Feed post, like, and comment updates across the two accounts. Configure these GitHub Actions/local environment secrets to run it:
+The Playwright smoke test validates the Messaging page controls and message-history pagination affordance. The authenticated multi-user test in `tests/e2e/messaging-multiuser-realtime.spec.ts` signs in two independent browser contexts, verifies bidirectional message delivery and history, then checks Home Feed post, like, and comment updates. An optional third account verifies non-member isolation.
 
+Configure these GitHub Actions secrets to run the live two-account checks:
 - `NEXTGEN_E2E_USER_A_EMAIL` and `NEXTGEN_E2E_USER_A_PASSWORD`
 - `NEXTGEN_E2E_USER_B_EMAIL` and `NEXTGEN_E2E_USER_B_PASSWORD`
-- Optional third-account isolation probe: `NEXTGEN_E2E_USER_C_EMAIL` and `NEXTGEN_E2E_USER_C_PASSWORD`
+- Optional isolation account: `NEXTGEN_E2E_USER_C_EMAIL` and `NEXTGEN_E2E_USER_C_PASSWORD`
 
-The test intentionally skips accounts that require an additional TOTP step until a dedicated test-account MFA flow is configured. Do not use personal production accounts as test credentials. The third account, when configured, must receive zero message rows and be denied inserts into A/B's conversation.
+Do not use personal production accounts as test credentials. The current workflow skips the multi-user test when dedicated credentials are absent or when a test account requires an unconfigured TOTP flow.
 
 ## Current rollout status
 
-- Migration committed to the feature branch only.
-- No migration has been applied to the live Supabase database.
-- No production deployment or merge has been performed.
-- Browser smoke tests cover the Home Feed and Messaging page controls.
-- Home Feed browser subscriptions now listen for INSERT/UPDATE/DELETE on posts, likes, and comments.
-- The follow-up migration adds the three Home Feed tables to `supabase_realtime`; it has now been applied to live Supabase and publication membership was verified.
-- The two-account realtime test is committed but has not been run; it requires dedicated test-account credentials.
+- Both database migrations are present in live Supabase migration history.
+- Live verification confirms RLS is enabled on `direct_conversations`, `direct_conversation_members`, and `direct_messages`.
+- Live verification confirms authenticated-only table grants and member-scoped SELECT/INSERT policies for messages.
+- Live publication includes `public.direct_messages`.
+- The Messaging browser client supports user search, one-to-one conversation creation, message send, realtime updates, refresh/reconnect, and paginated history.
+- No merge or production deployment is performed by this work.
