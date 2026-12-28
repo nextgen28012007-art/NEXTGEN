@@ -80,19 +80,59 @@ function publicImageUrl(path) {
   if (!path) return "";
   return supabase.storage.from("home-feed").getPublicUrl(path).data.publicUrl;
 }
-function renderComments(container, comments) {
+function renderComments(container, comments, postId) {
   container.replaceChildren();
   if (!comments.length) {
     container.append(make("p", "ng-comment-empty", "No comments yet."));
     return;
   }
   comments.forEach((comment) => {
-    const item = make("div", "ng-comment");
+    const item = make("div", "ng-comment" + (comment.parent_comment_id ? " ng-comment-reply" : ""));
+    item.dataset.commentId = comment.id;
     item.append(
       make("strong", "", comment.author_label || "NEXTGEN Member"),
       make("p", "", comment.body),
       make("time", "", formatDate(comment.created_at))
     );
+    const actions = make("div", "ng-comment-actions");
+    if (currentUser) {
+      const reply = make("button", "ng-comment-action", "Reply");
+      reply.type = "button";
+      reply.addEventListener("click", () => {
+        const input = document.querySelector("#post-" + postId + " .ng-comment-input");
+        if (!input) return;
+        input.dataset.replyTo = comment.id;
+        input.placeholder = "Replying to " + (comment.author_label || "comment") + "…";
+        input.focus();
+      });
+      actions.append(reply);
+    }
+    if (currentUser?.id === comment.user_id) {
+      const edit = make("button", "ng-comment-action", "Edit");
+      edit.type = "button";
+      edit.addEventListener("click", async () => {
+        const body = window.prompt("Edit your comment", comment.body);
+        if (body === null) return;
+        const nextBody = body.trim();
+        if (!nextBody || nextBody.length > 1000) {
+          status("Comments must contain 1–1,000 characters.", true);
+          return;
+        }
+        const { error } = await supabase.from("home_feed_comments").update({ body: nextBody }).eq("id", comment.id);
+        if (error) { status("Comment could not be updated.", true); return; }
+        await loadFeed();
+      });
+      const remove = make("button", "ng-comment-action ng-comment-delete", "Delete");
+      remove.type = "button";
+      remove.addEventListener("click", async () => {
+        if (!window.confirm("Delete this comment and its replies?")) return;
+        const { error } = await supabase.from("home_feed_comments").delete().eq("id", comment.id);
+        if (error) { status("Comment could not be deleted.", true); return; }
+        await loadFeed();
+      });
+      actions.append(edit, remove);
+    }
+    if (actions.childElementCount) item.append(actions);
     container.append(item);
   });
 }
@@ -154,7 +194,7 @@ function makePost(post, likes, comments) {
   const discussion = make("section", "ng-post-discussion");
   discussion.hidden = true;
   const commentList = make("div", "ng-comments");
-  renderComments(commentList, comments);
+  renderComments(commentList, comments, post.id);
   discussion.append(commentList);
 
   const form = make("form", "ng-comment-form");
@@ -224,7 +264,7 @@ async function loadFeed() {
   const [likeResult, commentResult] = await Promise.all([
     supabase.from("home_feed_likes").select("post_id,user_id").in("post_id", ids),
     supabase.from("home_feed_comments")
-      .select("id,post_id,user_id,author_label,body,created_at")
+      .select("id,post_id,user_id,author_label,body,parent_comment_id,created_at")
       .in("post_id", ids).order("created_at", { ascending: true }).limit(300)
   ]);
   if (sequence !== feedLoadSequence) return;
@@ -300,7 +340,8 @@ async function addComment(event, postId, input, button) {
   busy = true;
   button.disabled = true;
   const { error } = await supabase.from("home_feed_comments").insert({
-    post_id: postId, user_id: currentUser.id, body
+    post_id: postId, user_id: currentUser.id, body,
+    parent_comment_id: input.dataset.replyTo || null
   });
   busy = false;
   button.disabled = false;
@@ -309,6 +350,8 @@ async function addComment(event, postId, input, button) {
     return;
   }
   input.value = "";
+  delete input.dataset.replyTo;
+  input.placeholder = "Write a text comment…";
   await loadFeed();
   const discussion = $("post-" + postId)?.querySelector(".ng-post-discussion");
   if (discussion) discussion.hidden = false;
