@@ -89,6 +89,7 @@ async function searchUsers() {
     data.forEach((person) => {
       const button = node("button", "user-result");
       button.type = "button";
+      button.dataset.userId = person.user_id;
       const avatar = node("span", "avatar", initials(person.display_name));
       const copy = node("span", "person-copy");
       copy.append(
@@ -153,6 +154,7 @@ async function loadConversations() {
       const button = node("button", "conversation-item" +
         (activeConversation === item.conversation_id ? " active" : ""));
       button.type = "button";
+      button.dataset.conversationId = item.conversation_id;
       button.append(node("span", "avatar", initials(item.display_name)));
       const copy = node("span", "person-copy");
       copy.append(
