@@ -64,6 +64,11 @@ test("Friends database migration protects relationship ownership and blocks", as
   expect(migration).toContain("user_blocks_owner_create");
   expect(migration).toContain("cleanup_social_edges_on_block");
   expect(migration).toContain("prevent_blocked_social_edge");
+  expect(migration).toContain("user_block_cooldowns");
+  expect(migration).toContain("record_user_unblock_cooldown");
+  expect(migration).toContain("enforce_user_block_cooldown");
+  expect(migration).toContain("interval '16 hours'");
+  expect(migration).toContain("BLOCK_COOLDOWN_ACTIVE");
   expect(migration).toContain("search_social_users");
   expect(migration).toContain("list_social_people");
   expect(migration).toContain("list_social_requests");
