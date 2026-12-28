@@ -69,17 +69,22 @@ test("Personal Details has a separate name-change preview and 55-day cooldown", 
   const htmlResponse = await page.request.get("/account/profile.html");
   expect(htmlResponse.ok()).toBeTruthy();
   const html = await htmlResponse.text();
-  expect(html).toContain('id="name-change-form"');
-  expect(html).toContain('id="preview-name"');
-  expect(html).toContain('id="confirm-name-change"');
-  expect(html).toContain("once every 55 days");
+  expect(html).toContain('href="name-change.html"');
   expect(html).toContain('id="display-name" required minlength="2" maxlength="40" readonly');
 
-  const scriptResponse = await page.request.get("/account/profile.js");
+  const namePageResponse = await page.request.get("/account/name-change.html");
+  expect(namePageResponse.ok()).toBeTruthy();
+  const namePage = await namePageResponse.text();
+  expect(namePage).toContain('id="name-change-form"');
+  expect(namePage).toContain('id="preview-name"');
+  expect(namePage).toContain('id="confirm-name-change"');
+  expect(namePage).toContain("once every 55 days");
+  expect(namePage).toContain("Confirm only if the new name is correct");
+
+  const scriptResponse = await page.request.get("/account/name-change.js");
   expect(scriptResponse.ok()).toBeTruthy();
   const script = await scriptResponse.text();
   expect(script).toContain("55*24*60*60*1000");
-  expect(html).toContain("Confirm only if the new name is correct");
   expect(script).toContain("display_name_changed_at");
 
   const migrationResponse = await page.request.get("/supabase/migrations/20261228183000_user_display_name_change_cooldown.sql");
