@@ -10,6 +10,9 @@ const ALLOWED_TYPES = new Set(["image/jpeg", "image/png", "image/webp"]);
 let currentUser = null;
 let previewUrl = null;
 let busy = false;
+let feedChannel = null;
+let feedRefreshTimer = null;
+let feedLoadSequence = 0;
 
 function status(message, error = false) {
   const el = $("composerNotice");
@@ -169,6 +172,7 @@ function makePost(post, likes, comments) {
 }
 async function loadFeed() {
   const root = $("feedList");
+  const sequence = ++feedLoadSequence;
   root.replaceChildren(make("p", "ng-feed-loading", "Loading public posts…"));
   if (!supabase) {
     root.replaceChildren(make("p", "ng-feed-error", "NEXTGEN Supabase configuration is missing."));
@@ -179,6 +183,7 @@ async function loadFeed() {
     .select("id,user_id,author_label,body,image_path,created_at")
     .order("created_at", { ascending: false })
     .limit(30);
+  if (sequence !== feedLoadSequence) return;
   if (error) {
     root.replaceChildren(make("p", "ng-feed-error", "Feed could not load. The approved database migration must be applied first."));
     return;
@@ -191,8 +196,10 @@ async function loadFeed() {
       .select("id,user_id,author_label,body,image_path,created_at")
       .eq("id", requestedId)
       .maybeSingle();
+    if (sequence !== feedLoadSequence) return;
     if (requestedPost) list.unshift(requestedPost);
   }
+  if (sequence !== feedLoadSequence) return;
   if (!list.length) {
     root.replaceChildren(make("div", "ng-empty-feed",
       "No posts yet. Be the first to share something with NEXTGEN."));
@@ -205,6 +212,7 @@ async function loadFeed() {
       .select("id,post_id,user_id,author_label,body,created_at")
       .in("post_id", ids).order("created_at", { ascending: true }).limit(300)
   ]);
+  if (sequence !== feedLoadSequence) return;
   if (likeResult.error || commentResult.error) {
     root.replaceChildren(make("p", "ng-feed-error", "Post reactions or comments could not be loaded. Check the feed migration and access policies."));
     return;
@@ -226,6 +234,37 @@ async function loadFeed() {
     requestAnimationFrame(() => $("post-" + requestedId)?.scrollIntoView({ behavior: "smooth", block: "center" }));
   }
 }
+function scheduleFeedRefresh() {
+  window.clearTimeout(feedRefreshTimer);
+  feedRefreshTimer = window.setTimeout(() => {
+    loadFeed().catch((error) => {
+      console.error("Realtime Home Feed refresh failed", error);
+      status("A live feed update could not be loaded. Refresh the page to retry.", true);
+    });
+  }, 180);
+}
+
+function subscribeToFeed() {
+  if (!supabase || feedChannel) return;
+  feedChannel = supabase.channel("home-feed-live-updates")
+    .on("postgres_changes", {
+      event: "*", schema: "public", table: "home_feed_posts"
+    }, scheduleFeedRefresh)
+    .on("postgres_changes", {
+      event: "*", schema: "public", table: "home_feed_likes"
+    }, scheduleFeedRefresh)
+    .on("postgres_changes", {
+      event: "*", schema: "public", table: "home_feed_comments"
+    }, scheduleFeedRefresh)
+    .subscribe((state) => {
+      if (state === "SUBSCRIBED") {
+        status("Live Home Feed updates connected.");
+      } else if (state === "CHANNEL_ERROR" || state === "TIMED_OUT") {
+        status("Live Home Feed updates are disconnected. Refresh the page to retry.", true);
+      }
+    });
+}
+
 async function toggleLike(postId, liked, button) {
   if (!currentUser || button.disabled) return;
   button.disabled = true;
@@ -346,6 +385,7 @@ async function init() {
   }
   const { data } = await supabase.auth.getUser();
   currentUser = data?.user || null;
+  subscribeToFeed();
   setComposerEnabled(Boolean(currentUser));
   $("postPhoto").addEventListener("change", renderPreview);
   $("postComposer").addEventListener("submit", publishPost);
