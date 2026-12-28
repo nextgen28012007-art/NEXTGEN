@@ -26,7 +26,7 @@ test("Messaging page exposes one-to-one text messaging controls", async ({ page 
 
 test("Messaging database migration includes sender and stable pagination indexes", async () => {
   const migration = readFileSync(
-    new URL("../../supabase/migrations/20261228130000_messaging_query_indexes.sql", import.meta.url),
+    "supabase/migrations/20261228130000_messaging_query_indexes.sql",
     "utf8"
   );
   expect(migration).toContain("direct_messages_sender_created_idx");
