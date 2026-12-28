@@ -106,6 +106,27 @@ as $$
   );
 $$;
 
+create or replace function private.enforce_direct_message_identity()
+returns trigger
+language plpgsql
+security definer
+set search_path = ''
+as $
+begin
+  if auth.uid() is null then
+    raise exception using errcode='42501', message='Authentication required';
+  end if;
+  new.sender_id := auth.uid();
+  new.created_at := clock_timestamp();
+  return new;
+end;
+$;
+revoke all on function private.enforce_direct_message_identity() from public,anon,authenticated;
+drop trigger if exists direct_messages_enforce_identity on public.direct_messages;
+create trigger direct_messages_enforce_identity
+before insert on public.direct_messages
+for each row execute function private.enforce_direct_message_identity();
+
 revoke all on function private.can_access_direct_conversation(uuid) from public, anon;
 revoke all on function private.can_read_direct_message(uuid,timestamptz) from public, anon;
 grant execute on function private.can_access_direct_conversation(uuid) to authenticated;
@@ -127,6 +148,14 @@ on public.direct_messages for insert to authenticated
 with check (
   sender_id = (select auth.uid())
   and char_length(btrim(body)) between 1 and 4000
+  and created_at <= clock_timestamp()
+  and exists (
+    select 1 from public.direct_conversation_members m
+     where m.conversation_id=direct_messages.conversation_id
+       and m.user_id=(select auth.uid())
+       and m.left_at is null
+       and created_at >= m.joined_at
+  )
   and private.can_access_direct_conversation(conversation_id)
 );
 
@@ -232,7 +261,7 @@ begin
   insert into public.direct_conversation_members(conversation_id,user_id,member_role,joined_at,left_at)
   values (p_conversation_id,p_user_id,'member',now(),null)
   on conflict (conversation_id,user_id) do update
-    set member_role='member', joined_at=now(), left_at=null
+    set member_role='member', joined_at=clock_timestamp(), left_at=null
     where public.direct_conversation_members.left_at is not null;
   return true;
 end;
@@ -269,7 +298,7 @@ begin
     raise exception 'Owner cannot be removed; use Leave Group to transfer ownership';
   end if;
   update public.direct_conversation_members
-     set left_at=now()
+     set left_at=clock_timestamp()
    where conversation_id=p_conversation_id and user_id=p_user_id and left_at is null;
   return true;
 end;
