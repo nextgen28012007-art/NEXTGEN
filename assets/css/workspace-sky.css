@@ -47,3 +47,13 @@ body :where(.artboard,.artboard *,iframe){isolation:isolate}
 @media(prefers-reduced-motion:reduce){
  body :where(button,.feature,.course){transition:none!important}
 }
+
+/* Requested accessibility preference: all interface text is black. */
+body,body *{color:#000!important}
+body :where(.primary,.btn-primary,.action,.course button,.tool-btn:not(.secondary),.tab.active,.filters button.active){
+  background:#c8e7ff!important;color:#000!important;border-color:#8dbfe6!important
+}
+body :where(.secondary,.tool-btn.secondary){background:#f3f9ff!important;color:#000!important}
+body :where(.toast){background:#e5f3ff!important;color:#000!important;border-color:#9fc9e8!important}
+body :where(.hero,.course-top,.orb,.art,.intro-mark,.symbol){color:#000!important}
+body :where(.footer,footer){color:#000!important}
