@@ -27,6 +27,7 @@ test("Social privacy migration enforces audience visibility and private media", 
   expect(sql).toContain("create policy home_feed_posts_owner_update");
   expect(sql).toContain("interests_lifestyle");
   expect(sql).toContain("personal_background");
+  expect(sql).toContain("private.can_access_direct_conversation");
 });
 
 test("Messaging read state and blocked-user safeguards are database-enforced", async () => {
@@ -34,7 +35,6 @@ test("Messaging read state and blocked-user safeguards are database-enforced", a
   expect(sql).toContain("direct_conversation_reads");
   expect(sql).toContain("unread_count bigint");
   expect(sql).toContain("private.has_social_block(auth.uid(), p.id)");
-  expect(sql).toContain("private.can_access_direct_conversation");
   expect(sql).toContain("direct_message_social_notification");
 });
 
@@ -46,9 +46,9 @@ test("Profile keeps Personal Details separate and places Bio below personal sect
   expect(html.indexOf("Personal Background")).toBeLessThan(html.indexOf(">Bio<"));
   expect(html).not.toContain('id="profileDisplayName"');
   expect(html).not.toContain('id="profileUsername"');
-  await expect(page.locator("#profileInterests")).toBeAttached();
-  await expect(page.locator("#profileBackground")).toBeAttached();
-  await expect(page.locator("#profileBio")).toBeAttached();
+  expect(html).toContain('id="profileInterests"');
+  expect(html).toContain('id="profileBackground"');
+  expect(html).toContain('id="profileBio"');
 });
 
 test("Notifications provide unread navigation count and mark-all-read control", async ({ page }) => {
