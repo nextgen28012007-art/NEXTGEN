@@ -95,6 +95,7 @@ async function downloadOffer(signal) {
       throw new Error("Incoming media metadata is invalid or unsupported.");
     }
     status("Encrypted media is waiting. Downloading automatically…");
+    if ($("p2p-retry-button")) $("p2p-retry-button").hidden = true;
     const headers = await authHeaders();
     const response = await fetch(relayUrl + "/v1/transfers/" + encodeURIComponent(payload.relayTransferId), { headers });
     if (!response.ok) {
@@ -133,6 +134,7 @@ async function downloadOffer(signal) {
     status("Download started. The encrypted temporary copy and pending offer were deleted.", "success");
   } catch (error) {
     status(error.message || "Media download failed. The sender's device does not need to be online; retry when the relay is available.", "error");
+    if ($("p2p-retry-button")) $("p2p-retry-button").hidden = false;
     console.error("NEXTGEN encrypted media receive failed", error);
   } finally {
     activeTransfers.delete(signal.transfer_id);
@@ -184,6 +186,7 @@ async function init() {
     .subscribe();
   await loadPendingOffers();
   $("p2p-send-button")?.addEventListener("click", () => $("p2p-file-input")?.click());
+  $("p2p-retry-button")?.addEventListener("click", loadPendingOffers);
   $("p2p-file-input")?.addEventListener("change", async (event) => {
     const file = event.target.files?.[0];
     event.target.value = "";
