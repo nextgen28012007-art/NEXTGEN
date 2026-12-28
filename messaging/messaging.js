@@ -6,6 +6,8 @@ const $ = (id) => document.getElementById(id);
 let user = null;
 let activeConversation = null;
 let activeChannel = null;
+let loadingConversationId = null;
+const pendingRealtimeMessages = new Map();
 let searchTimer = null;
 let searchSequence = 0;
 
@@ -123,16 +125,23 @@ async function loadConversations() {
   });
 }
 async function openConversation(id, person) {
+  const previousConversation = activeConversation;
   activeConversation = id;
+  if (previousConversation && previousConversation !== id) {
+    pendingRealtimeMessages.delete(previousConversation);
+  }
   if (activeChannel) {
     await sb.removeChannel(activeChannel);
     activeChannel = null;
   }
   $("thread-empty").hidden = true;
   $("thread-view").hidden = false;
+  $("thread-view").dataset.realtime = "connecting";
   $("thread-name").textContent = person.display_name || "NEXTGEN user";
   $("thread-handle").textContent = person.username ? "@" + person.username : "Private conversation";
   if (activeConversation !== id) return;
+  loadingConversationId = id;
+  pendingRealtimeMessages.delete(id);
   activeChannel = sb.channel("direct-messages-" + id)
     .on("postgres_changes", {
       event: "INSERT",
@@ -140,13 +149,22 @@ async function openConversation(id, person) {
       table: "direct_messages",
       filter: "conversation_id=eq." + id
     }, (payload) => {
-      if (payload.new?.conversation_id === activeConversation) {
+      if (payload.new?.conversation_id !== activeConversation) return;
+      if (loadingConversationId === id) {
+        const pending = pendingRealtimeMessages.get(id) || [];
+        pending.push(payload.new);
+        pendingRealtimeMessages.set(id, pending);
+      } else {
         appendMessage(payload.new);
-        loadConversations();
       }
+      loadConversations();
     })
     .subscribe((state) => {
-      if (state === "CHANNEL_ERROR" || state === "TIMED_OUT") {
+      if (activeConversation !== id) return;
+      if (state === "SUBSCRIBED") {
+        $("thread-view").dataset.realtime = "connected";
+      } else if (state === "CHANNEL_ERROR" || state === "TIMED_OUT") {
+        $("thread-view").dataset.realtime = "disconnected";
         toast("Live message updates disconnected. Use Refresh to reload.");
       }
     });
@@ -175,10 +193,18 @@ async function loadMessages(conversationId = activeConversation) {
   root.replaceChildren();
   if (error) {
     root.append(node("p", "muted", "Messages could not be loaded. Check conversation access and migration status."));
+    if (loadingConversationId === conversationId) loadingConversationId = null;
+    pendingRealtimeMessages.delete(conversationId);
     return;
   }
   if (!data?.length) root.append(node("p", "muted", "No messages yet. Send the first message."));
   (data || []).forEach(appendMessage);
+  if (loadingConversationId === conversationId) {
+    loadingConversationId = null;
+    const pending = pendingRealtimeMessages.get(conversationId) || [];
+    pendingRealtimeMessages.delete(conversationId);
+    pending.forEach(appendMessage);
+  }
 }
 $("send-form").addEventListener("submit", async (event) => {
   event.preventDefault();
