@@ -145,21 +145,22 @@ async function handleSignal(signal) {
 }
 async function loadPendingOffers() {
   if (!sb || !user || !relayUrl || !navigator.onLine) return;
-  let offset = 0;
-  const pageSize = 20;
+  const attempted = new Set();
   while (true) {
     const { data, error } = await sb.from("p2p_media_signals")
       .select("id,conversation_id,sender_id,recipient_id,transfer_id,signal_type,payload,expires_at")
       .eq("recipient_id", user.id).eq("signal_type", "offer")
-      .gt("expires_at", new Date().toISOString()).order("created_at", { ascending: true })
-      .range(offset, offset + pageSize - 1);
+      .gt("expires_at", new Date().toISOString()).order("created_at", { ascending: true }).limit(20);
     if (error) {
       console.warn("Could not load pending encrypted media", error);
       return;
     }
-    for (const signal of data || []) await handleSignal(signal);
-    if (!data || data.length < pageSize) break;
-    offset += pageSize;
+    const pending = (data || []).filter((signal) => !attempted.has(signal.id));
+    if (!pending.length) break;
+    for (const signal of pending) {
+      attempted.add(signal.id);
+      await handleSignal(signal);
+    }
   }
 }
 async function init() {
