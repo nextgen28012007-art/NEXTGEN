@@ -6,7 +6,8 @@ const form = document.getElementById("profileForm");
 form.hidden = true;
 const emailEl = document.getElementById("profileEmail");
 const nameEl = document.getElementById("profileDisplayName");
-const usernameEl = document.getElementById("profileUsername");
+const interestsEl = document.getElementById("profileInterests");
+const backgroundEl = document.getElementById("profileBackground");
 const bioEl = document.getElementById("profileBio");
 const languageEl = document.getElementById("profileLanguage");
 const saveButton = document.getElementById("saveProfile");
@@ -33,7 +34,7 @@ async function initProfile() {
   emailEl.textContent = user.email || "Email not available";
   let profile = null;
   const { data: loadedProfile, error } = await client.from("user_profiles")
-    .select("id,username,display_name,bio,preferred_language,avatar_path")
+    .select("id,display_name,bio,interests_lifestyle,personal_background,preferred_language,avatar_path")
     .eq("id", user.id)
     .maybeSingle();
   if (error) {
@@ -42,7 +43,8 @@ async function initProfile() {
   }
   profile = loadedProfile;
   nameEl.value = profile?.display_name || user.user_metadata?.display_name || "";
-  usernameEl.value = profile?.username || "";
+  interestsEl.value = profile?.interests_lifestyle || "";
+  backgroundEl.value = profile?.personal_background || "";
   bioEl.value = profile?.bio || "";
   languageEl.value = profile?.preferred_language || "bn";
   document.getElementById("profileInitial").textContent = (nameEl.value || user.email || "N").trim().slice(0,1).toUpperCase();
@@ -50,18 +52,12 @@ async function initProfile() {
   form.hidden = false;
   form.addEventListener("submit", async event => {
     event.preventDefault();
-    const display_name = nameEl.value.trim();
-    const username = usernameEl.value.trim();
+    const interests_lifestyle = interestsEl.value.trim();
+    const personal_background = backgroundEl.value.trim();
     const bio = bioEl.value.trim();
     const preferred_language = languageEl.value;
-    if (!display_name || display_name.length > 60) {
-      setStatus("Display name must contain 1–60 characters.", true);
-      nameEl.focus();
-      return;
-    }
-    if (username && !/^[A-Za-z0-9_]{3,30}$/.test(username)) {
-      setStatus("Username must be 3–30 characters using letters, numbers or underscore.", true);
-      usernameEl.focus();
+    if (interests_lifestyle.length > 1000 || personal_background.length > 1000) {
+      setStatus("Interests and Personal Background must each be 1,000 characters or fewer.", true);
       return;
     }
     if (bio.length > 280) {
@@ -71,7 +67,7 @@ async function initProfile() {
     }
     saveButton.disabled = true;
     saveButton.textContent = "Saving…";
-    const values = { username: username || null, display_name, bio: bio || null, preferred_language, updated_at: new Date().toISOString() };
+    const values = { interests_lifestyle: interests_lifestyle || null, personal_background: personal_background || null, bio: bio || null, preferred_language, updated_at: new Date().toISOString() };
     const write = profile
       ? await client.from("user_profiles").update(values).eq("id", user.id).select("id").single()
       : await client.from("user_profiles").insert({ id: user.id, ...values }).select("id").single();
@@ -82,7 +78,6 @@ async function initProfile() {
       return;
     }
     profile = write.data;
-    document.getElementById("profileInitial").textContent = display_name.slice(0,1).toUpperCase();
     setStatus("Profile saved successfully.");
   });
 }
