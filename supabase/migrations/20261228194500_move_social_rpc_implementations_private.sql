@@ -4,6 +4,7 @@
 begin;
 create schema if not exists private;
 revoke all on schema private from public, anon;
+grant usage on schema private to anon;
 grant usage on schema private to authenticated;
 create or replace function private.search_social_users_impl(p_query text)
 returns table(
