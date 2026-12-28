@@ -360,7 +360,7 @@ as $$
          coalesce(latest.created_at,c.created_at),
          (select count(*)::bigint from public.direct_messages unread
            where unread.conversation_id=c.id and unread.sender_id<>auth.uid()
-             and unread.created_at>coalesce(read_state.last_read_at,'-infinity'::timestamptz)),
+             and unread.created_at>coalesce(read_state.last_read_at,'-infinity'::timestamptz)\n             and unread.created_at>=mine.joined_at),
          c.conversation_type
     from public.direct_conversations c
     join public.direct_conversation_members mine
