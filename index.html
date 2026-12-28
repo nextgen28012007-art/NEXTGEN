@@ -19,13 +19,13 @@
 .ng-home-search-link small{font-size:11px;color:#426487}
 .ng-home-search-link>span:last-child{font-size:20px}
 .ng-home-search-link:hover{background:#e5f3ff;border-color:#87bde8}
-</style>
+.ng-home-search-actions{display:flex;align-items:center;gap:8px}.ng-home-search-link{flex:1;min-width:0}.ng-messaging-shortcut{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:48px;padding:8px 12px;border:1px solid #9fc7e8;border-radius:12px;background:#fff;color:#092b55;text-decoration:none;font-weight:750;white-space:nowrap}.ng-messaging-shortcut:hover{background:#e5f3ff}@media(max-width:420px){.ng-home-search-actions{flex-wrap:wrap}.ng-home-search-link{flex-basis:100%}}</style>
 </head>
 <body>
 <header class="ng-topbar">
 <a class="ng-brand" href="index.html"><img src="assets/brand/nextgen-logo.svg" alt="NEXTGEN"></a>
 <nav class="ng-nav" aria-label="Main navigation">
-<a class="active" aria-current="page" href="index.html"><span aria-hidden="true">⌂</span>Home</a><a href="profile/"><span aria-hidden="true">◉</span>Profile</a><a href="features/"><span aria-hidden="true">▦</span>Features</a><a href="messaging/"><span aria-hidden="true">✉</span>Messaging</a><a href="more/"><span aria-hidden="true">⋯</span>More</a>
+<a class="active" aria-current="page" href="index.html"><span aria-hidden="true">⌂</span>Home</a><a href="profile/"><span aria-hidden="true">◉</span>Profile</a><a href="features/"><span aria-hidden="true">▦</span>Features</a><a class="ng-notification" id="notificationLink" href="account/notifications.html" aria-label="Notifications"><span aria-hidden="true">🔔</span><span class="ng-notification-label">Notifications</span><span class="ng-notification-count" id="notificationUnreadCount" hidden></span></a><a href="more/"><span aria-hidden="true">⋯</span>More</a>
 </nav>
 <a class="ng-notification" id="notificationLink" href="account/notifications.html" aria-label="Notifications"><span aria-hidden="true">🔔</span><span class="ng-notification-label">Notifications</span><span class="ng-notification-count" id="notificationUnreadCount" hidden></span></a>
 <button class="ng-account" id="accountMenuButton" type="button" aria-expanded="false"><span class="ng-avatar">S</span><span>My Account</span><span>⌄</span></button>
@@ -33,7 +33,7 @@
 </header>
 <main class="ng-layout">
 <aside class="ng-left">
-<section class="ng-card ng-home-search"><a class="ng-home-search-link" href="search/" aria-label="Open NEXTGEN Search"><span aria-hidden="true">⌕</span><span><strong>Search NEXTGEN</strong><small>Find features, people and IDs</small></span><span aria-hidden="true">→</span></a></section>
+<section class="ng-card ng-home-search"><div class="ng-home-search-actions"><a class="ng-home-search-link" href="search/" aria-label="Open NEXTGEN Search"><span aria-hidden="true">⌕</span><span><strong>Search NEXTGEN</strong><small>Find features, people and IDs</small></span><span aria-hidden="true">→</span></a><a class="ng-messaging-shortcut" href="messaging/" aria-label="Open Messaging">✉ <span>Messaging</span></a></div></section>
 <section class="ng-card ng-welcome"><img class="ng-mark" src="assets/brand/nextgen-logo.svg" alt="NEXTGEN"><h2>Welcome to NEXTGEN</h2><p>Dream · Learn · Grow</p><div class="ng-user"><span class="ng-avatar large">S</span><div><strong>My NEXTGEN Profile</strong><small>Signed-in account details load here</small></div></div></section>
 <section class="ng-card"><h3>Quick Access</h3><a href="features/">Explore Features</a><a href="messaging/">Messages</a><a href="more/#security">Security</a><a href="more/#support">Help &amp; Support</a></section>
 </aside>
