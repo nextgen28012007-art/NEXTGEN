@@ -56,3 +56,17 @@ This is a read-only inspection of the live NEXTGEN Supabase project and the GitH
 4. Confirm the public-read table and Storage policies match intended visibility.
 5. Reconcile repository migration history with the live project before applying any additional schema changes.
 6. Obtain explicit Owner approval before applying the migration, merging the PR, or deploying.
+
+## Latest live recheck — 2026-12-28 13:40 UTC
+
+A fresh read-only Supabase Advisor and catalog check was completed after the branch review:
+
+- Private schema: all 8 tables still have RLS enabled, 0 policies, and **0 table grants** to either `anon` or `authenticated`. This is intentional default-deny isolation; do not add policies just to silence the informational Advisor notice.
+- Public SECURITY DEFINER functions: the 3 Messaging RPCs are executable by `authenticated`, not by `anon`; all 3 have `search_path = ''` and contain caller identity checks or member scoping. The Home Feed author-label trigger function is not executable by either client role. Keep the 3 RPCs as documented exceptions until a tested private-helper/wrapper refactor preserves the existing API and Messaging behavior.
+- Performance Advisor still reports 3 unindexed foreign keys: `direct_messages.sender_id`, `education_classes.created_by`, and `home_feed_comments.user_id`. The repository's staged Messaging index migration includes a sender index, but it has not been applied to the live project; the other two indexes need workload review and a separately validated migration.
+- Performance Advisor also reports 29 unused indexes. No indexes were dropped; low traffic and recent schema changes can make usage statistics incomplete.
+- Leaked Password Protection remains disabled. The project owner previously reported this setting is unavailable on the current Free plan; treat it as a plan limitation, not a control that this repository can enable.
+- Owner Security Center CI: 5/5 static/browser checks passed in run [52302360023](https://github.com/nextgen28012007-art/NEXTGEN/actions/runs/52302360023). This does not validate the staged migration against a disposable database or prove live Owner/AAL2 access.
+- Friends branch Browser E2E on the latest commit: 30 passed, 1 skipped; Friends-specific suite 5/5 passed in run [52306900945](https://github.com/nextgen28012007-art/NEXTGEN/actions/runs/52306900945). The skipped test is the two-account Messaging Realtime/privacy test because dedicated A/B/C account secrets are not configured.
+
+No database DDL, Auth settings, Cloudflare settings, merge, or deployment was changed during this recheck. Cloudflare WAF and rate-limit rules still require verification in the Cloudflare dashboard and against the production hostname. The current environment does not have the Supabase CLI installed; an attempted `npx supabase@latest` bootstrap timed out, so no new SQL migration was generated or claimed as validated.
