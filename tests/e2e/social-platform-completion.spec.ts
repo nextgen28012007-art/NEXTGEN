@@ -80,6 +80,8 @@ test("Exposed RPCs use invoker wrappers and keep privileged implementations priv
     expect(sql).toContain("private." + fn + "_impl");
   }
   expect(sql).toContain("grant usage on schema private to authenticated");
+  expect(sql).toContain("unread_count bigint");
+  expect(sql).toContain("left join public.direct_conversation_reads read_state");
 });
 
 test("Home Feed supports post reactions, threaded replies and owner comment controls", async () => {
