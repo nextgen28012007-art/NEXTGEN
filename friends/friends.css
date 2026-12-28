@@ -1,0 +1,46 @@
+.social-shell{max-width:1080px;margin:28px auto;padding:0 20px;display:grid;gap:18px}
+.social-intro{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:8px 2px}
+.social-eyebrow{color:#237db7;font-size:11px;font-weight:850;letter-spacing:.13em}
+.social-intro h1{margin:5px 0;color:#123b5b;font-size:clamp(25px,4vw,34px)}
+.social-intro p,.social-section-head p{margin:0;color:#607b91}
+.social-panel{background:#fff;border:1px solid #d4e5f1;border-radius:20px;padding:20px;box-shadow:0 10px 28px #125b9410}
+.social-stats{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:12px}
+.social-stats>div{display:grid;gap:5px;text-align:center;background:#fff;border:1px solid #d4e5f1;border-radius:16px;padding:14px 8px}
+.social-stats strong{font-size:24px;color:#176eaa}
+.social-stats span{font-size:12px;color:#607b91;font-weight:700}
+.social-tabs{display:flex;gap:7px;overflow-x:auto;padding:0 0 14px;border-bottom:1px solid #e0edf6}
+.social-tabs button,.social-subtabs button{flex:0 0 auto;border:0;border-radius:999px;padding:10px 14px;background:#eff7fd;color:#315a78;font-weight:750;cursor:pointer}
+.social-tabs button.active,.social-subtabs button.active{background:#1479bd;color:#fff}
+.social-panel-body{padding-top:18px}
+.social-section-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:14px}
+.social-section-head h2{margin:0 0 5px;color:#153e5d;font-size:20px}
+.social-subtabs{display:flex;gap:8px;margin:0 0 14px}
+.social-list{display:grid;gap:10px}
+.social-person{display:flex;align-items:center;justify-content:space-between;gap:14px;padding:12px;border:1px solid #e0edf6;border-radius:15px;background:#fbfdff;min-width:0}
+.social-identity{display:flex;align-items:center;gap:11px;min-width:0}
+.social-avatar{width:42px;height:42px;flex:0 0 42px;display:grid;place-items:center;overflow:hidden;border-radius:50%;background:linear-gradient(135deg,#d4efff,#eaf6ff);color:#176eaa;font-weight:850}
+.social-avatar img{width:100%;height:100%;object-fit:cover}
+.social-person-copy{display:grid;gap:4px;min-width:0}
+.social-person-copy strong,.social-person-copy small{overflow-wrap:anywhere}
+.social-person-copy strong{color:#173b57}
+.social-person-copy small{color:#68839a}
+.social-person-actions{display:flex;align-items:center;justify-content:flex-end;gap:7px;flex-wrap:wrap}
+.social-button,.social-more,.social-primary{border:1px solid #c8e0f1;border-radius:999px;padding:8px 13px;background:#edf7ff;color:#17649a;font-weight:750;cursor:pointer;text-decoration:none;white-space:nowrap}
+.social-button:hover,.social-more:hover{background:#dff0fc}
+.social-button.danger{color:#a53b45;background:#fff4f4;border-color:#f0d1d4}
+.social-button:disabled{opacity:.55;cursor:not-allowed}
+.social-empty{margin:0;padding:20px;text-align:center;color:#6b8498;background:#f7fbfe;border-radius:13px}
+.social-search-label{display:block;margin:12px 0 7px;color:#315a78;font-weight:750}
+#socialSearch{width:100%;min-height:46px;border:1px solid #cbdfea;border-radius:12px;padding:10px 13px;font:inherit;color:#173b57;background:#fff}
+#socialSearch:focus{outline:3px solid #b6def7;outline-offset:1px}
+.social-search-label~.social-list{margin-top:14px}
+.social-more{display:block;margin:16px auto 0}
+.social-status{min-height:20px;margin:0;color:#286c9c;font-size:13px}
+.social-status[data-state=error]{color:#a53b45}
+.social-footnote{margin:0;color:#6b8498;font-size:12px;line-height:1.5}
+.social-signed-out{text-align:center;padding:38px 20px}
+.social-signed-out h2{color:#153e5d}
+.social-primary{display:inline-block;background:#1479bd;color:#fff;margin-top:8px}
+[hidden]{display:none!important}
+@media(max-width:760px){.social-shell{margin:18px auto;padding:0 12px}.social-panel{padding:14px;border-radius:16px}.social-stats{grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}.social-stats>div{padding:10px 5px}.social-stats strong{font-size:20px}.social-tabs{margin-right:-4px}.social-person{align-items:flex-start;flex-direction:column}.social-person-actions{justify-content:flex-start;width:100%}.social-intro{align-items:flex-start}.social-intro .social-button{padding:8px 11px}}
+@media(max-width:480px){.social-stats{grid-template-columns:repeat(2,minmax(0,1fr))}.social-intro h1{font-size:25px}.social-tabs button{padding:9px 12px;font-size:13px}}

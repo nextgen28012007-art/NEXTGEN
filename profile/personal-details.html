@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#0878df"><title>Personal Details | NEXTGEN</title>
+<link rel="stylesheet" href="../assets/css/winter-theme.css?v=black-text-1">
+<link rel="stylesheet" href="../assets/css/social-platform.css?v=4">
+<script src="../admin/config.js"></script>
+<script type="module" src="personal-details.js"></script>
+</head>
+<body>
+<header class="ng-topbar"><a class="ng-brand" href="../index.html"><img src="../assets/brand/nextgen-logo.svg" alt="NEXTGEN"></a>
+<nav class="ng-nav" aria-label="Main navigation"><a href="../index.html">Home</a><a class="active" href="./">Profile</a><a href="../friends/">Friends</a><a href="../messaging/">Messaging</a><a href="../more/">More</a></nav>
+<a class="ng-account" href="../more/#switch-account">My Account</a></header>
+<main class="ng-layout" style="grid-template-columns:minmax(0,1fr)"><section class="ng-feed"><section class="ng-card">
+<div class="ng-section-title"><div><h1>Personal Details</h1><p>Manage the name shown on your NEXTGEN profile.</p></div></div>
+<form id="personalDetailsForm" class="ng-profile-form" hidden>
+<label class="ng-profile-field">Display name<input id="displayName" maxlength="60" required autocomplete="name"></label>
+<div class="ng-profile-wide"><button class="ng-primary" id="saveName" type="submit">Save name</button></div>
+</form>
+<p id="personalDetailsStatus" class="ng-hint" role="status" aria-live="polite">Loading…</p>
+<p><a href="./">← Back to Profile</a></p>
+</section></section></main>
+<footer class="ng-footer">© 2026 NEXTGEN · One Platform. Endless Possibilities.</footer>
+</body></html>
