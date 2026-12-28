@@ -26,3 +26,11 @@
  .inbox,.thread{border-radius:14px}
 }
 @media(prefers-reduced-motion:reduce){*{scroll-behavior:auto!important;transition:none!important;animation:none!important}}
+
+/* Requested accessibility preference: all interface text is black. */
+body,body *{color:#000!important}
+.topbar,.intro{color:#000!important}
+.back-link,.eyebrow,.secure-label,.private-pill,#conversation-count,.text-button{color:#000!important}
+.send-form button{background:#c8e7ff!important;color:#000!important;border:1px solid #8dbfe6!important}
+#toast{background:#e5f3ff!important;color:#000!important;border:1px solid #9fc9e8}
+.avatar{color:#000!important}
