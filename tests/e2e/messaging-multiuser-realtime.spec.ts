@@ -183,10 +183,10 @@ test("two separate accounts exchange messages in realtime and outsiders cannot r
       await attachTestClient(pageA);
       await pageA.locator("#group-mode-toggle").click();
       await pageA.locator("#user-search").fill(termB);
-      await expect(pageA.locator(".user-result[data-user-id=\\" + signedB.userId + "\\"]")).toBeVisible({ timeout: 15000 });
+      await expect(pageA.locator(".user-result[data-user-id=" + signedB.userId + "]")).toBeVisible({ timeout: 15000 });
       await pageA.locator(".user-result[data-user-id=\\" + signedB.userId + "\\"]").click();
       await pageA.locator("#user-search").fill(profileC.username || profileC.display_name);
-      await expect(pageA.locator(".user-result[data-user-id=\\" + signedC.userId + "\\"]")).toBeVisible({ timeout: 15000 });
+      await expect(pageA.locator(".user-result[data-user-id=" + signedC.userId + "]")).toBeVisible({ timeout: 15000 });
       await pageA.locator(".user-result[data-user-id=\\" + signedC.userId + "\\"]").click();
       await pageA.locator("#group-name").fill(groupName);
       await expect(pageA.locator("#create-group-button")).toBeEnabled();
