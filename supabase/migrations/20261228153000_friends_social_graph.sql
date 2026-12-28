@@ -382,4 +382,71 @@ begin
 end
 $$;
 
+
+-- After an unblock, the same pair cannot be blocked again for 16 hours.
+-- Cooldown history is private and writable only by trigger functions.
+create table if not exists public.user_block_cooldowns (
+  blocker_id uuid not null references auth.users(id) on delete cascade,
+  blocked_id uuid not null references auth.users(id) on delete cascade,
+  unblocked_at timestamptz not null,
+  primary key (blocker_id, blocked_id),
+  constraint user_block_cooldowns_no_self check (blocker_id <> blocked_id)
+);
+alter table public.user_block_cooldowns enable row level security;
+revoke all on public.user_block_cooldowns from anon, authenticated;
+
+create or replace function public.record_user_unblock_cooldown()
+returns trigger
+language plpgsql
+security definer
+set search_path = ''
+as $
+begin
+  insert into public.user_block_cooldowns (blocker_id, blocked_id, unblocked_at)
+  values (old.blocker_id, old.blocked_id, pg_catalog.now())
+  on conflict (blocker_id, blocked_id)
+  do update set unblocked_at = excluded.unblocked_at;
+  return old;
+end;
+$;
+revoke all on function public.record_user_unblock_cooldown() from public, anon, authenticated;
+
+drop trigger if exists user_blocks_record_unblock_cooldown on public.user_blocks;
+create trigger user_blocks_record_unblock_cooldown
+after delete on public.user_blocks
+for each row execute function public.record_user_unblock_cooldown();
+
+create or replace function public.enforce_user_block_cooldown()
+returns trigger
+language plpgsql
+security definer
+set search_path = ''
+as $
+declare
+  v_unblocked_at timestamptz;
+begin
+  select c.unblocked_at
+    into v_unblocked_at
+    from public.user_block_cooldowns c
+   where c.blocker_id = new.blocker_id
+     and c.blocked_id = new.blocked_id
+   for update;
+
+  if found and v_unblocked_at > pg_catalog.now() - interval '16 hours' then
+    raise exception using
+      errcode = 'P0001',
+      message = 'BLOCK_COOLDOWN_ACTIVE',
+      detail = 'This user can be blocked again 16 hours after unblocking.';
+  end if;
+
+  return new;
+end;
+$;
+revoke all on function public.enforce_user_block_cooldown() from public, anon, authenticated;
+
+drop trigger if exists user_blocks_enforce_cooldown on public.user_blocks;
+create trigger user_blocks_enforce_cooldown
+before insert on public.user_blocks
+for each row execute function public.enforce_user_block_cooldown();
+
 commit;
