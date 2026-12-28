@@ -234,7 +234,7 @@ async function startConversation(person, button) {
     $("user-search").value = "";
     $("search-results").replaceChildren();
     await loadConversations();
-    await openConversation(data, person);
+    await openConversation(data, { ...person, conversation_type: "direct" });
   } catch (error) {
     console.error("NEXTGEN Messaging conversation creation failed", error);
     toast("Could not start the conversation. Check your connection.");
