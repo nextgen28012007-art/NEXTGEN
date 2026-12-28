@@ -191,3 +191,7 @@ body,body *{color:#000!important}
 .ng-comment-action{border:0;background:transparent;color:#176eaa;font-size:12px;font-weight:750;cursor:pointer;padding:3px 0}
 .ng-comment-delete{color:#a33a43}
 @media(max-width:520px){.ng-reaction-select{max-width:105px}.ng-comment-reply{margin-left:12px}}
+
+.ng-feed-more{display:block;width:100%;min-height:42px;margin:14px 0;padding:10px 16px;border:1px solid #b8d6eb;border-radius:12px;background:#f0f8fe;color:#176eaa;font-weight:800;cursor:pointer}
+.ng-feed-more[hidden]{display:none}
+.ng-feed-more:disabled{opacity:.6;cursor:wait}
