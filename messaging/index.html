@@ -12,7 +12,7 @@
 <link rel="stylesheet" href="p2p-media.css">
 <script src="../admin/config.js"></script>
 <script type="module" src="messaging.js"></script>
-<script type="module" src="p2p-media.js"></script>
+<script type="module" src="p2p-media-relay.js"></script>
 <script type="module" src="../assets/js/topbar-friend-requests.js?v=1"></script>
 <script type="module" src="../assets/js/topbar-notifications.js?v=1"></script></head>
 <body>
@@ -64,7 +64,7 @@
         <div class="p2p-composer" aria-label="Direct media transfer">
           <button id="p2p-send-button" class="p2p-send-button" type="button">Send photo/video directly</button>
           <input id="p2p-file-input" type="file" accept="image/*,video/*" hidden>
-          <p id="p2p-status" class="p2p-status" role="status" aria-live="polite">Peer-to-peer only · No previews · Maximum 100 MB per file.</p>
+          <p id="p2p-status" class="p2p-status" role="status" aria-live="polite">Encrypted temporary relay · No previews or streaming · Maximum 100 MB per file.</p>
         </div>
       </div>
     </section>
