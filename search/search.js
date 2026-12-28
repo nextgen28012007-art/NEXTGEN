@@ -43,6 +43,69 @@ function renderCatalog(query){
   a.append(small,strong,p);root.append(a);
  }
 }
+function isSafeHistoryQuery(query){
+ const value=normalize(query);
+ if(value.includes("@"))return false;
+ if(/^[+()\\d\\s.-]{7,}$/.test(value))return false;
+ return value.length>=2&&value.length<=80;
+}
+async function loadSearchHistory(){
+ const list=$("historyList"),summary=$("historySummary"),clear=$("clearHistory");
+ if(!list||!summary)return;
+ list.replaceChildren();
+ if(!client){summary.textContent="Search history is unavailable until the secure service loads.";if(clear)clear.disabled=true;return}
+ try{
+  const {data:sessionData,error:sessionError}=await client.auth.getSession();
+  if(sessionError)throw sessionError;
+  if(!sessionData?.session){summary.textContent="Sign in to save and view your private search history.";if(clear)clear.disabled=true;return}
+  if(clear)clear.disabled=false;
+  const {data,error}=await client.from("profile_search_history").select("id,search_query,created_at").order("created_at",{ascending:false}).limit(20);
+  if(error)throw error;
+  if(!data?.length){summary.textContent="No recent searches yet.";return}
+  summary.textContent="Your latest 20 searches are saved privately to your account.";
+  for(const item of data){
+   const row=document.createElement("div");row.className="history-item";
+   const run=document.createElement("button");run.type="button";run.className="history-run";run.textContent=item.search_query;
+   run.addEventListener("click",()=>{$("query").value=item.search_query;$("searchForm").requestSubmit();});
+   const remove=document.createElement("button");remove.type="button";remove.className="history-delete";remove.textContent="Delete";
+   remove.setAttribute("aria-label","Delete search "+item.search_query);
+   remove.addEventListener("click",async()=>{
+    remove.disabled=true;
+    const {error:deleteError}=await client.from("profile_search_history").delete().eq("id",item.id);
+    if(deleteError){remove.disabled=false;summary.textContent=deleteError.message;return}
+    await loadSearchHistory();
+   });
+   row.append(run,remove);list.append(row);
+  }
+ }catch(error){summary.textContent=error?.message||"Could not load search history."}
+}
+async function saveSearchHistory(query){
+ if(!client||!isSafeHistoryQuery(query))return;
+ try{
+  const {data:sessionData}=await client.auth.getSession();
+  if(!sessionData?.session)return;
+  const {error}=await client.from("profile_search_history").insert({user_id:sessionData.session.user.id,search_query:query});
+  if(error)throw error;
+  await loadSearchHistory();
+ }catch(error){
+  const summary=$("historySummary");
+  if(summary)summary.textContent="Search worked, but history could not be saved: "+(error?.message||"Please try again.");
+ }
+}
+async function clearSearchHistory(){
+ if(!client)return;
+ const button=$("clearHistory");if(button)button.disabled=true;
+ try{
+  const {data:sessionData,error:sessionError}=await client.auth.getSession();
+  if(sessionError)throw sessionError;
+  if(!sessionData?.session)return;
+  const {error}=await client.from("profile_search_history").delete().eq("user_id",sessionData.session.user.id);
+  if(error)throw error;
+  await loadSearchHistory();
+ }catch(error){
+  $("historySummary").textContent=error?.message||"Could not delete search history.";
+ }finally{if(button)button.disabled=false}
+}
 function renderAccountResults(rows){
  const root=$("accounts");root.replaceChildren();
  if(!rows?.length){
@@ -76,6 +139,7 @@ async function searchAccounts(query,run){
   if(run!==sequence)return;
   if(error)throw error;
   renderAccountResults(data||[]);
+  await saveSearchHistory(query);
  }catch(error){
   if(run!==sequence)return;
   summary.textContent=error?.message||"Account search could not be completed. Please try again.";
@@ -95,7 +159,10 @@ function initialize(){
   event.preventDefault();const q=normalize($("query").value);
   history.replaceState(null,"","?q="+encodeURIComponent(q));render();
  });
- $("query").value=params.get("q")||"";render();
+ $("clearHistory")?.addEventListener("click",clearSearchHistory);
+ $("query").value=params.get("q")||"";
+ loadSearchHistory();
+ render();
 }
 initialize();
 })();
