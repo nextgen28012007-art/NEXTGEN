@@ -344,6 +344,9 @@ async function init() {
   $("socialWorkspace").hidden = false;
   await refreshCounts();
   await loadRequests();
+  const requestedTab = location.hash.replace("#", "");
+  const hashTabs = { friends: "friends", followers: "followers", following: "following", requests: "requests", blocked: "blocked" };
+  if (hashTabs[requestedTab]) setActiveTab(hashTabs[requestedTab]);
   realtimeChannel = sb.channel("social-graph-" + user.id)
     .on("postgres_changes", { event: "*", schema: "public", table: "social_friend_requests", filter: "requester_id=eq." + user.id }, refreshSocialData)
     .on("postgres_changes", { event: "*", schema: "public", table: "social_friend_requests", filter: "recipient_id=eq." + user.id }, refreshSocialData)
