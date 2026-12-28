@@ -16,6 +16,46 @@ This roadmap groups the agreed platform improvements into an ordered delivery pl
 - Do not apply live Supabase migrations, change live Auth settings, merge PRs or deploy to production without explicit owner approval.
 - A feature is complete only after its UI, backend validation, authorization, persistence, error handling and relevant tests pass. A passing UI test alone does not prove live multi-user or production behavior.
 
+## Current implementation and verification snapshot — 2026-12-28
+
+This section distinguishes branch work from production functionality. All PRs below remain unmerged unless explicitly stated.
+
+| Area | Current state | Evidence / blocker |
+|---|---|---|
+| Social navigation and page layouts | In progress | PR #31; not merged |
+| Home Feed and one-to-one Messaging | Implemented on branch; final verification blocked | PR #32; 24 browser tests passed on an earlier snapshot, but later edits need a fresh complete run. Two-account Realtime/XSS and third-account isolation are not verified. Latest preflight reported all six dedicated test-account secrets missing/empty in Actions. |
+| Registration / recovery / Profile | Implemented on branch; UI regression suite passed | PR #33; CI run #52294909289: 34 passed, 1 skipped. The skipped test is two-account Messaging Realtime. Live phone-password configuration and profile media/storage migration remain gated/unverified. |
+| Friends and Social Graph | Implemented on branch; static checks passed | PR #35; 3/3 dedicated static Playwright tests passed. Migration is not applied; real two-account friend/follow/block and privacy tests remain outstanding. |
+| Security Center / Database diagnostics | Implemented on branch; static checks passed | PR #36; 5/5 dedicated static Playwright tests passed (run #52302360023). This does not execute the SQL migration or verify live Owner/AAL2 browser access. Migration is not applied. |
+| Development roadmap | Documented | PR #34; documentation only, not merged. |
+| One-to-one calling | Specification only | No calling implementation verified. Group voice/video remain OFF / DEFERRED. |
+| Notifications, Story completion, payment verification, Owner APK | Planned / partial existing work | Require separate backend, provider, device and end-to-end verification. |
+
+### Confirmed live database observations from the 2026-12-28 audit
+- All 34 public tables and 8 private tables have RLS enabled.
+- No direct anon/authenticated table grants were found on the 8 private-schema tables.
+- Four public tables have anon table-level grants; RLS remains enabled. Home Feed posts/comments/likes currently allow public read, and posts have no audience field. Treat Home Feed content as public until audience controls are implemented.
+- Three authenticated Messaging SECURITY DEFINER RPCs are flagged for manual review; empty search_path and member/auth checks were inspected. Do not blindly revoke them.
+- Leaked-password protection is disabled in the current Auth configuration/plan.
+- Messaging directory search was found not to honor the existing profile-discoverability preference. A default-deny correction is staged in PR #36 and has not been applied live.
+
+### Latest dedicated CI evidence
+- PR #33 browser suite: 34 passed, 1 skipped, 0 failed — [run #52294909289](https://github.com/nextgen28012007-art/NEXTGEN/actions/runs/52294909289).
+- PR #35 Friends/Social static suite: 3 passed, 0 failed — [run #52301498317](https://github.com/nextgen28012007-art/NEXTGEN/actions/runs/52301498317).
+- PR #36 Security Center static suite: 5 passed, 0 failed — [run #52302360023](https://github.com/nextgen28012007-art/NEXTGEN/actions/runs/52302360023).
+- PR #35's general browser workflow also ran the dedicated social suite successfully, but its overall browser job failed at the credential preflight because six Messaging A/B/C test-account secrets were missing/empty in that Actions environment — [run #52301498641](https://github.com/nextgen28012007-art/NEXTGEN/actions/runs/52301498641). This is a test-environment blocker, not a demonstrated Friends feature failure.
+
+### Execution order selected
+1. Stabilize the shared base branch and complete the Messaging two-account/third-account tests; resolve the Actions secret scope issue without exposing secret values.
+2. Review and validate PR #36 and PR #35 SQL on a disposable non-production Supabase project; add authenticated integration tests before any live application.
+3. Resolve PR #33 base/merge conflicts and run the complete regression suite against the combined branch.
+4. Complete notifications and the Home Feed audience/privacy model before calling Feed content private or friends-only.
+5. Implement one-to-one voice, then video; group voice/video remain disabled until separate Owner approval.
+6. Complete Story, profile media backend verification, Friends public profile/privacy behavior, Admin role matrix, payments and Owner APK.
+7. Run full mobile/desktop regression and security checks, verify backups/restore and production headers, then request explicit release approval.
+
+**Release gate:** PR merge, live Supabase migrations/settings, and production deployment require explicit Owner approval. Static Playwright tests do not prove live database authorization or multi-account behavior.
+
 ## Priority 1 — Security and database foundation
 
 ### Work items
