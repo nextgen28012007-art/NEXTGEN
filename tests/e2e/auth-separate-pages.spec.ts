@@ -51,3 +51,16 @@ test("forgot password uses separate email, verification and new-password pages",
   await page.goto("/account/forgot-password/success.html");
   await expect(page.getByRole("heading", { name: "Password updated" })).toBeVisible();
 });
+
+test("login accepts an email or phone identifier while registration remains email-only", async ({ page }) => {
+  await page.goto("/account/auth.html");
+  const identifier = page.locator("#login-email");
+  await expect(identifier).toHaveAttribute("type", "text");
+  await expect(identifier).toHaveAttribute("autocomplete", "username");
+  await expect(page.getByText(/Phone login does not use SMS OTP/)).toBeVisible();
+
+  await page.locator("#register-tab").click();
+  await expect(page).toHaveURL(/\/account\/register\/$/);
+  await expect(page.locator("#register-email")).toHaveAttribute("type", "email");
+  await expect(page.locator("#register-phone")).toHaveCount(0);
+});
