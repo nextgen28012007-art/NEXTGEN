@@ -233,6 +233,9 @@ async function init() {
     return;
   }
   sb = createClient(cfg.url, cfg.publishableKey, { auth: { persistSession: true, autoRefreshToken: true } });
+  sb.auth.onAuthStateChange((event, session) => {
+    if (event === "SIGNED_OUT" && !session?.user) location.replace("../../account/auth.html");
+  });
   const { data, error } = await sb.auth.getUser();
   if (error || !data?.user) {
     showGate("Sign in is required. Continue through the secure NEXTGEN login page.");
@@ -260,9 +263,6 @@ document.getElementById("securitySignOut").addEventListener("click", async () =>
     return;
   }
   location.replace("../../account/auth.html");
-});
-sb?.auth?.onAuthStateChange?.((event, session) => {
-  if (event === "SIGNED_OUT" && !session?.user) location.replace("../../account/auth.html");
 });
 init().catch((error) => {
   console.error("NEXTGEN Owner Security Center failed", error);
