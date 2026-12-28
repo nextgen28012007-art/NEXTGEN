@@ -34,3 +34,19 @@ body,body *{color:#000!important}
 .send-form button{background:#c8e7ff!important;color:#000!important;border:1px solid #8dbfe6!important}
 #toast{background:#e5f3ff!important;color:#000!important;border:1px solid #9fc9e8}
 .avatar{color:#000!important}
+
+
+/* Conversation history pagination */
+.load-older{
+  align-self:center;
+  margin:10px auto 0;
+  padding:8px 14px;
+  border:1px solid var(--line);
+  border-radius:999px;
+  background:#f2f9ff;
+  font-weight:700;
+}
+.load-older:disabled{
+  opacity:.55;
+  cursor:wait;
+}
