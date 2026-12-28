@@ -79,12 +79,12 @@ $("#profile-form").onsubmit=async e=>{
   if(error)throw new Error("Phone number could not be linked: "+error.message);
   authPhone=normalizedPhone;
  }
- const payload={display_name:$("#display-name").value.trim(),username:$("#username").value.trim()||null,phone_number:normalizedPhone||null,bio:$("#bio").value.trim()||null,updated_at:new Date().toISOString()};
+ const payload={username:$("#username").value.trim()||null,phone_number:normalizedPhone||null,bio:$("#bio").value.trim()||null,updated_at:new Date().toISOString()};
  const{error}=await sb.from("user_profiles").upsert({id:user.id,...payload},{onConflict:"id"});
  if(error){status.textContent=authPhone===normalizedPhone&&normalizedPhone?"Phone login number was linked, but profile details could not be saved: "+error.message:"Profile could not be saved: "+error.message;return}
- await sb.from("account_activity").insert({user_id:user.id,action_code:"profile.updated",details:{fields:["display_name","username","phone_number","bio"]}});
+ await sb.from("account_activity").insert({user_id:user.id,action_code:"profile.updated",details:{fields:["username","phone_number","bio"]}});
  status.textContent="Profile saved successfully.";
- $("#avatar").textContent=payload.display_name.charAt(0).toUpperCase();
+ $("#avatar").textContent=currentDisplayName.trim().charAt(0).toUpperCase()||"U";
 };
 $("#name-change-form").onsubmit=e=>e.preventDefault();
 $("#new-display-name").addEventListener("input",()=>{
