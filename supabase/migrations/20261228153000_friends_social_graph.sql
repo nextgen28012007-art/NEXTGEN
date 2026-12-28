@@ -140,7 +140,7 @@ returns trigger
 language plpgsql
 security definer
 set search_path = ''
-as $
+as $$
 declare
   v_first uuid;
   v_second uuid;
@@ -162,7 +162,7 @@ begin
   end if;
   return new;
 end;
-$;
+$$;
 revoke all on function public.prevent_blocked_social_edge() from public, anon, authenticated;
 
 drop trigger if exists social_friend_requests_block_guard on public.social_friend_requests;
