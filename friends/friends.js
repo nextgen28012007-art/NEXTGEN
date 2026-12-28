@@ -165,6 +165,7 @@ async function followPerson(person, button) {
   }
   toast("You are now following this user.");
   if (activeList === "search") await searchUsers();
+  else if (["friends", "followers", "following", "blocked"].includes(activeList)) await loadPeople(activeList, false);
   await refreshCounts();
 }
 async function unfollowPerson(person, button) {
