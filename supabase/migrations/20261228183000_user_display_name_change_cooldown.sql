@@ -70,7 +70,7 @@ revoke all on function private.enforce_user_display_name_change() from public, a
 
 drop trigger if exists user_profiles_enforce_display_name_cooldown on public.user_profiles;
 create trigger user_profiles_enforce_display_name_cooldown
-before update of display_name on public.user_profiles
+before update on public.user_profiles
 for each row
 execute function private.enforce_user_display_name_change();
 
