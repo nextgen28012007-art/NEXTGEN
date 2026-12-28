@@ -54,6 +54,8 @@ function showSignInRequired() {
   $("thread-empty").append(link);
   $("user-search").disabled = true;
   $("refresh-conversations").disabled = true;
+  $("group-mode-toggle").disabled = true;
+  $("create-group-button").disabled = true;
   $("conversation-list").replaceChildren(node("p", "muted", "Sign in to view your conversations."));
 }
 function showMessageError(message) {
