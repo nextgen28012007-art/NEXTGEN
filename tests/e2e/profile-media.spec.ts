@@ -12,7 +12,7 @@ test("Profile exposes separate photo and cover controls without deferred items",
   const script=await page.request.get("/profile/profile.js");
   expect(script.ok()).toBeTruthy();
   const js=await script.text();
-  expect(js).toContain('from("user_profiles").select("id,nextgen_id,username,display_name,bio,preferred_language,avatar_path,cover_path")');
+  expect(js).toContain('from("user_profiles").select("id,nextgen_id,username,display_name,bio,preferred_language,avatar_path,cover_path,hometown,current_city,country,languages,education,institution,profession,workplace,hobbies,favorite_music,favorite_books,favorite_movies,favorite_activities,interest_categories,personal_quote")');
   expect(js).toContain('from(BUCKET).upload(path,blob');
   expect(js).toContain('upsert:false');
   expect(js).toContain('getPublicUrl(path)');
