@@ -20,6 +20,7 @@ grant update (interests_lifestyle, personal_background) on public.user_profiles 
 alter table public.home_feed_posts
   add column if not exists audience text not null default 'public'
     check (audience in ('public','friends','only_me'));
+grant select (audience) on public.home_feed_posts to anon, authenticated;
 grant insert (audience) on public.home_feed_posts to authenticated;
 create index if not exists home_feed_posts_audience_created_idx
   on public.home_feed_posts(audience, created_at desc, id desc);
