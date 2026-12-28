@@ -138,7 +138,7 @@ async function openConversation(id, person) {
   $("thread-view").hidden = false;
   $("thread-view").dataset.realtime = "connecting";
   $("thread-name").textContent = person.display_name || "NEXTGEN user";
-  $("thread-handle").textContent = person.username ? "@" + person.username : "Private conversation";
+  $("thread-handle").textContent = person.username ? "@" + person.username : "Conversation";
   if (activeConversation !== id) return;
   loadingConversationId = id;
   pendingRealtimeMessages.delete(id);
