@@ -189,7 +189,10 @@ async function blockPerson(person, button) {
     blocked_id: person.user_id
   });
   if (error && error.code !== "23505") {
-    toast("Could not block this user.", true);
+    const cooldownActive = String(error.message || "").includes("BLOCK_COOLDOWN_ACTIVE");
+    toast(cooldownActive
+      ? "You can block this user again 16 hours after unblocking."
+      : "Could not block this user.", true);
     button.disabled = false;
     return;
   }
