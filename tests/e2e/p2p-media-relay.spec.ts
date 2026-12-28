@@ -8,6 +8,7 @@ test("Messaging uses encrypted temporary relay for offline photo/video delivery"
   await expect(page.locator("#p2p-send-button")).toBeAttached();
   await expect(page.locator("#p2p-file-input")).toHaveAttribute("accept", "image/*,video/*");
   await expect(page.locator("#p2p-status")).toContainText("Encrypted temporary relay");
+  await expect(page.locator("#p2p-retry-button")).toBeAttached();
 });
 
 test("media client encrypts before upload and never uses Supabase Storage", async () => {
