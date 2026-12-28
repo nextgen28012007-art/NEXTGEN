@@ -40,7 +40,7 @@ create table if not exists public.home_feed_comments (
   user_id uuid not null default auth.uid() references auth.users(id) on delete cascade,
   author_label text not null default 'NEXTGEN Member'
     check (char_length(author_label) between 1 and 60),
-  body text not null check (char_length(body) between 1 and 1000),
+  body text not null check (char_length(btrim(body)) between 1 and 1000),
   created_at timestamptz not null default now()
 );
 create index if not exists home_feed_comments_post_created_idx
@@ -140,7 +140,7 @@ create policy home_feed_comments_owner_insert
 on public.home_feed_comments for insert to authenticated
 with check (
   user_id = (select auth.uid())
-  and char_length(body) between 1 and 1000
+  and char_length(btrim(body)) between 1 and 1000
 );
 
 drop policy if exists home_feed_comments_owner_delete on public.home_feed_comments;
@@ -197,7 +197,7 @@ create table if not exists public.direct_messages (
   id uuid primary key default gen_random_uuid(),
   conversation_id uuid not null references public.direct_conversations(id) on delete cascade,
   sender_id uuid not null default auth.uid() references auth.users(id) on delete cascade,
-  body text not null check (char_length(body) between 1 and 4000),
+  body text not null check (char_length(btrim(body)) between 1 and 4000),
   created_at timestamptz not null default now()
 );
 create index if not exists direct_messages_conversation_created_idx
@@ -241,7 +241,7 @@ create policy direct_messages_member_insert
 on public.direct_messages for insert to authenticated
 with check (
   sender_id = (select auth.uid())
-  and char_length(body) between 1 and 4000
+  and char_length(btrim(body)) between 1 and 4000
   and exists (
     select 1 from public.direct_conversation_members m
     where m.conversation_id = direct_messages.conversation_id
