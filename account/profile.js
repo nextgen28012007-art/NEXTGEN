@@ -1,7 +1,7 @@
 import{createClient}from"https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm";
 const $=s=>document.querySelector(s),cfg=window.NEXTGEN_SUPABASE_CONFIG||{},status=$("#profile-status");
 const sb=createClient(cfg.url,cfg.publishableKey);
-let authPhone="",profilePhone="";
+let authPhone="",profilePhone="",currentDisplayName="",nameChangeReady=false,nextNameChangeAt=null;
 function normalizePhoneNumber(raw){
  let phone=String(raw||"").trim().replace(/[\s().-]/g,"");
  if(phone.startsWith("00"))phone="+"+phone.slice(2);
@@ -9,6 +9,18 @@ function normalizePhoneNumber(raw){
  else if(/^8801[3-9]\d{8}$/.test(phone))phone="+"+phone;
  if(!/^\+[1-9]\d{7,14}$/.test(phone))throw new Error("Enter a valid phone number with country code, for example +8801XXXXXXXXX.");
  return phone;
+}
+function normalizeDisplayName(raw){
+ const name=String(raw||"").trim().replace(/\\s+/gu," ");
+ const length=Array.from(name).length;
+ if(length<2||length>40)throw new Error("Name must contain 2 to 40 characters.");
+ if(!/^[\\p{L}\\p{M}][\\p{L}\\p{M} .'-]*$/u.test(name))throw new Error("Use Bengali or English letters, spaces, hyphens, apostrophes, or periods only.");
+ if(/https?:\\/\\/|www\\./i.test(name))throw new Error("Links and URLs are not allowed in a display name.");
+ return name;
+}
+function showNameStatus(message){$("#name-change-status").textContent=message;}
+function formatNextNameDate(value){
+ return new Intl.DateTimeFormat(undefined,{dateStyle:"long",timeStyle:"short"}).format(value);
 }
 async function init(){
  const{data:{user},error:userError}=await sb.auth.getUser();
@@ -24,7 +36,27 @@ async function init(){
  $("#username").value=profile.username||"";
  $("#phone").value=authPhone||profilePhone;
  $("#bio").value=profile.bio||"";
- $("#avatar").textContent=(profile.display_name||"U").trim().charAt(0).toUpperCase();
+  $("#avatar").textContent=(profile.display_name||"U").trim().charAt(0).toUpperCase();
+ currentDisplayName=profile.display_name||"";
+ $("#current-name").textContent=currentDisplayName||"—";
+ const{data:nameMeta,error:nameMetaError}=await sb.from("user_profiles").select("display_name_changed_at").eq("id",user.id).maybeSingle();
+ if(nameMetaError){
+  showNameStatus("Name change is waiting for the approved database migration. Other profile settings remain available.");
+  $("#new-display-name").disabled=true;
+  $("#preview-name").disabled=true;
+ }else{
+  nameChangeReady=true;
+  if(nameMeta?.display_name_changed_at){
+   nextNameChangeAt=new Date(Date.parse(nameMeta.display_name_changed_at)+55*24*60*60*1000);
+  }
+  if(nextNameChangeAt&&Date.now()<nextNameChangeAt.getTime()){
+   showNameStatus("You can change your name again after "+formatNextNameDate(nextNameChangeAt)+".");
+   $("#new-display-name").disabled=true;
+   $("#preview-name").disabled=true;
+  }else{
+   showNameStatus("You can change your display name now. The 55-day limit is enforced by Supabase.");
+  }
+ }
  if(cfg.phonePasswordLoginEnabled!==true){
   status.textContent="Phone login setup is not enabled yet. It requires Supabase Phone Provider ON and Phone Confirmations OFF. No phone update or SMS request will be made until this is configured.";
  }else{
@@ -54,4 +86,49 @@ $("#profile-form").onsubmit=async e=>{
  status.textContent="Profile saved successfully.";
  $("#avatar").textContent=payload.display_name.charAt(0).toUpperCase();
 };
+$("#name-change-form").onsubmit=e=>e.preventDefault();
+$("#new-display-name").addEventListener("input",()=>{
+ $("#name-preview").hidden=true;
+ $("#confirm-name-change").disabled=true;
+});
+$("#preview-name").addEventListener("click",()=>{
+ try{
+  if(!nameChangeReady)throw new Error("Name change is not available until the database migration is applied.");
+  if(nextNameChangeAt&&Date.now()<nextNameChangeAt.getTime())throw new Error("You can change your name again after "+formatNextNameDate(nextNameChangeAt)+".");
+  const nextName=normalizeDisplayName($("#new-display-name").value);
+  if(nextName===currentDisplayName)throw new Error("Your new name is the same as your current name.");
+  $("#preview-current").textContent=currentDisplayName;
+  $("#preview-new").textContent=nextName;
+  $("#name-preview").hidden=false;
+  $("#confirm-name-change").disabled=false;
+  showNameStatus("Review the preview, then confirm to save your new name.");
+ }catch(error){showNameStatus(error.message);}
+});
+$("#confirm-name-change").addEventListener("click",async()=>{
+ const button=$("#confirm-name-change");
+ button.disabled=true;
+ try{
+  if(!nameChangeReady)throw new Error("Name change is not available until the database migration is applied.");
+  const nextName=normalizeDisplayName($("#new-display-name").value);
+  if(nextName!==$("#preview-new").textContent||$("#name-preview").hidden)throw new Error("Please preview the name again before confirming.");
+  const{data:{user},error:userError}=await sb.auth.getUser();
+  if(userError)throw userError;
+  if(!user){location.href="auth.html";return;}
+  const{data,error}=await sb.from("user_profiles").update({display_name:nextName}).eq("id",user.id).select("display_name,display_name_changed_at").single();
+  if(error)throw new Error(error.message);
+  currentDisplayName=data.display_name;
+  $("#display-name").value=currentDisplayName;
+  $("#current-name").textContent=currentDisplayName;
+  $("#avatar").textContent=currentDisplayName.trim().charAt(0).toUpperCase();
+  $("#new-display-name").value="";
+  $("#name-preview").hidden=true;
+  nextNameChangeAt=new Date(Date.parse(data.display_name_changed_at)+55*24*60*60*1000);
+  $("#new-display-name").disabled=true;
+  $("#preview-name").disabled=true;
+  showNameStatus("Name updated successfully. You can change it again after "+formatNextNameDate(nextNameChangeAt)+".");
+ }catch(error){
+  showNameStatus(error?.message||"Name could not be changed. Please try again.");
+  button.disabled=false;
+ }
+});
 init().catch(error=>{status.textContent=error?.message||"Profile could not be loaded. Please refresh and try again.";console.error(error)});
