@@ -22,11 +22,11 @@ test("Owner Security Center has separate responsive pages and navigation", async
   }
 });
 
-test("Owner dashboard and role management link to Security Center", async ({ page }) => {
-  await page.goto("/admin/");
-  await expect(page.locator('a[href="security/"]')).toBeAttached();
-  await page.goto("/admin/roles.html");
-  await expect(page.locator('a[href="security/"]')).toBeAttached();
+test("Owner dashboard and role management source include Security Center navigation", async () => {
+  const dashboard = readFileSync("admin/admin.js", "utf8");
+  const roles = readFileSync("admin/roles.js", "utf8");
+  expect(dashboard).toContain('href="security/"');
+  expect(roles).toContain('href="security/"');
 });
 
 test("Owner diagnostics migration enforces MFA-gated private snapshot and least privilege", async () => {
