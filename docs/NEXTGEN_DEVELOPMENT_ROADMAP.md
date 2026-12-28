@@ -82,7 +82,7 @@ This roadmap groups the agreed platform improvements into an ordered delivery pl
 ### Delivery phases
 1. [ ] One-to-one voice calls.
 2. [ ] One-to-one video calls.
-3. [ ] Group calls only after one-to-one reliability and capacity are measured.
+3. [ ] Group voice and group video calls are **OFF / DEFERRED for now**. Do not expose group-call UI, endpoints or enablement flags until the Owner explicitly approves a future phase.
 
 ### Architecture constraints
 - Use WebRTC for audio/video media transport; do not send media streams through Supabase database rows or Realtime.
@@ -96,7 +96,8 @@ This roadmap groups the agreed platform improvements into an ordered delivery pl
 - Two-account call setup and teardown tests pass on supported browsers/devices.
 - Unauthorized third accounts cannot join or inspect signaling.
 - Supabase stores metadata/signaling only, not audio/video media.
-- Network quality, TURN usage, failure rates and operating costs are observable before group calling is enabled.
+- Network quality, TURN usage, failure rates and operating costs are observable for one-to-one calling.
+- Group voice and video calling remain disabled; no group-call implementation or rollout is authorized by this roadmap.
 
 ## Priority 5 — Home Feed and Story
 
@@ -186,7 +187,7 @@ Do not add Verified Badge, Videos, Story Highlights, Profile QR, Website/Social 
 | 1 | Security and database | Critical authorization/security blockers resolved and verified |
 | 2 | Messaging and notifications | Two-account realtime and notification tests pass |
 | 3 | Friends and social graph | Relationship/privacy isolation tests pass |
-| 4 | One-to-one calling | Voice then video call tests pass; TURN cost observed |
+| 4 | One-to-one calling | Voice then video call tests pass; TURN cost observed; group calls remain OFF |
 | 5 | Feed and Story | Media, privacy, moderation and licensed music checks pass |
 | 6 | Account/Profile | Profile and personal details workflows pass |
 | 7 | Admin/Owner | Role matrix and privileged action tests pass |
