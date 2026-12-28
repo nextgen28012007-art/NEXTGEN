@@ -111,7 +111,7 @@ returns trigger
 language plpgsql
 security definer
 set search_path = ''
-as $
+as $$
 begin
   if auth.uid() is null then
     raise exception using errcode='42501', message='Authentication required';
@@ -120,7 +120,7 @@ begin
   new.created_at := clock_timestamp();
   return new;
 end;
-$;
+$$;
 revoke all on function private.enforce_direct_message_identity() from public,anon,authenticated;
 drop trigger if exists direct_messages_enforce_identity on public.direct_messages;
 create trigger direct_messages_enforce_identity
