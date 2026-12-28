@@ -1,0 +1,49 @@
+name: Messaging and P2P media checks
+
+on:
+  pull_request:
+    branches:
+      - feature/group-text-messaging
+    paths:
+      - "messaging/**"
+      - "supabase/migrations/**"
+      - "tests/e2e/home-feed-messaging.spec.ts"
+      - "tests/e2e/messaging-multiuser-realtime.spec.ts"
+      - "tests/e2e/p2p-media-transfer.spec.ts"
+      - "playwright.config.ts"
+      - "package.json"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: messaging-p2p-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  messaging-p2p-regression:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Install test dependencies
+        run: npm install --no-audit --no-fund
+      - name: Install Chromium
+        run: npx playwright install --with-deps chromium
+      - name: Start static site
+        run: |
+          python3 -m http.server 4173 --bind 127.0.0.1 > /tmp/nextgen-http.log 2>&1 &
+          for i in $(seq 1 30); do
+            if curl --fail http://127.0.0.1:4173/messaging/ > /dev/null; then exit 0; fi
+            sleep 1
+          done
+          cat /tmp/nextgen-http.log
+          exit 1
+      - name: Run Messaging and P2P media tests
+        env:
+          CI: "true"
+          BASE_URL: http://127.0.0.1:4173
+        run: npx playwright test tests/e2e/home-feed-messaging.spec.ts tests/e2e/messaging-multiuser-realtime.spec.ts tests/e2e/p2p-media-transfer.spec.ts
