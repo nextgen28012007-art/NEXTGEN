@@ -219,7 +219,7 @@ language sql
 stable
 security definer
 set search_path = ''
-as $
+as $$
   select c.id,
          other_member.user_id,
          coalesce(nullif(p.display_name, ''), nullif(p.username, ''), 'NEXTGEN user'),
@@ -251,7 +251,7 @@ as $
    where auth.uid() is not null
      and not private.has_social_block(auth.uid(), other_member.user_id)
    order by coalesce(latest.created_at, c.created_at) desc;
-$;
+$$;
 
 create or replace function private.search_direct_message_users_impl(p_query text)
 returns table(user_id uuid, display_name text, username text)
