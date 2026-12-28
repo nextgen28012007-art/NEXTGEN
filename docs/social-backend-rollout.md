@@ -47,5 +47,5 @@ The test intentionally skips accounts that require an additional TOTP step until
 - No production deployment or merge has been performed.
 - Browser smoke tests cover the Home Feed and Messaging page controls.
 - Home Feed browser subscriptions now listen for INSERT/UPDATE/DELETE on posts, likes, and comments.
-- A follow-up migration adds those three tables to `supabase_realtime`; it is committed to the feature branch but has not been applied to live Supabase.
+- The follow-up migration adds the three Home Feed tables to `supabase_realtime`; it has now been applied to live Supabase and publication membership was verified.
 - The two-account realtime test is committed but has not been run; it requires dedicated test-account credentials.
