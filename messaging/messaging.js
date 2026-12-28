@@ -343,6 +343,10 @@ async function openConversation(id, person) {
       }
     });
 
+  const recipientIds = activeConversationInfo?.conversation_type === "group"
+    ? [...activeGroupMembers.keys()].filter((memberId) => memberId !== user.id)
+    : [activeConversationInfo?.other_user_id || activeConversationInfo?.user_id].filter(Boolean);
+  window.dispatchEvent(new CustomEvent("nextgen:conversation-open", { detail: { conversationId: id, recipientIds } }));
   await loadMessages(id);
   await markConversationRead(id);
   await loadConversations();
