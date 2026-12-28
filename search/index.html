@@ -8,7 +8,7 @@
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.1" defer></script>
 <script src="../admin/config.js" defer></script>
 <script src="search.js" defer></script>
-<script type="module" src="../assets/js/topbar-notifications.js?v=1"></script>
+
 <style>
 #ng-search{max-width:1080px;margin:0 auto;padding:24px;color:#092b55}
 #ng-search .top{display:flex;justify-content:space-between;align-items:center;gap:16px}
@@ -39,13 +39,13 @@
 #ng-search .back-home{display:inline-flex;align-items:center;gap:6px;text-decoration:none;font-weight:750}
 @media(max-width:560px){#ng-search .search-form{flex-direction:column}}
 .ng-notification{display:inline-flex;align-items:center;gap:7px;min-height:40px;padding:7px 12px;border:1px solid #9fc7e8;border-radius:999px;background:#eff8ff;color:#092b55;text-decoration:none;font-weight:750;white-space:nowrap}.ng-notification-count{display:inline-grid;place-items:center;min-width:19px;height:19px;padding:0 5px;border-radius:999px;background:#0754bd;color:#fff;font-size:10px;font-weight:900}.ng-notification-count[hidden]{display:none}@media(max-width:560px){.ng-notification-label{display:none}}
-</style>
+.search-actions{display:flex;align-items:center;gap:10px}.search-actions .search-form{flex:1;min-width:0}.ng-messaging-shortcut{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:48px;padding:8px 14px;border:1px solid #9fc7e8;border-radius:12px;background:#fff;color:#092b55;text-decoration:none;font-weight:750;white-space:nowrap}@media(max-width:560px){.search-actions{flex-wrap:wrap}.search-actions .search-form{flex-basis:100%}}</style>
 </head>
 <body><main id="ng-search">
-<header class="top"><a class="back-home" href="../index.html">← NEXTGEN Home</a><span>GLOBAL SEARCH</span><a class="ng-notification" id="notificationLink" href="../account/notifications.html" aria-label="Notifications"><span aria-hidden="true">🔔</span><span class="ng-notification-label">Notifications</span><span class="ng-notification-count" id="notificationUnreadCount" hidden></span></a></header>
+<header class="top"><a class="back-home" href="../index.html">← NEXTGEN Home</a><span>GLOBAL SEARCH</span></header>
 <h1>Search NEXTGEN</h1>
 <p>Search tools, learning topics, modules, workspace features and NEXTGEN accounts.</p>
-<form class="search-form" id="searchForm"><input id="query" type="search" placeholder="Search modules, username, name or NEXTGEN ID…" autocomplete="off"><button type="submit">Search</button></form>
+<div class="search-actions"><form class="search-form" id="searchForm"><input id="query" type="search" placeholder="Search modules, username, name or NEXTGEN ID…" autocomplete="off"><button type="submit">Search</button></form><a class="ng-messaging-shortcut" href="../messaging/" aria-label="Open Messaging">✉ <span>Messaging</span></a></div>
 <p id="summary" aria-live="polite"></p>
 <section class="search-section" id="historySection" aria-labelledby="history-title">
 <div class="history-tools"><h2 id="history-title">Recent Searches</h2><button class="history-clear" id="clearHistory" type="button">Clear History</button></div>
