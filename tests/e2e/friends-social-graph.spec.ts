@@ -31,6 +31,11 @@ test("Friend Requests has a dedicated nav entry and live count slot on all prima
     await expect(requestLink.locator("[data-friend-request-count]")).toBeAttached();
     await expect(page.locator('script[src*="topbar-friend-requests.js"]')).toHaveCount(1);
   }
+  const navigationScript = readFileSync("assets/js/topbar-friend-requests.js", "utf8");
+  expect(navigationScript).toContain('rpc("get_social_counts")');
+  expect(navigationScript).toContain('table: "social_friend_requests"');
+  expect(navigationScript).toContain('filter: "recipient_id=eq." + nextUserId');
+  expect(navigationScript).toContain('data?.[0]?.incoming_requests');
 });
 
 test("Friend Requests deep link targets the Requests tab", async ({ page }) => {
