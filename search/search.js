@@ -47,7 +47,10 @@ function renderAccountResults(rows){
  const root=$("accounts");root.replaceChildren();
  if(!rows?.length){
   $("accountSummary").textContent="No accounts found. Try another username, display name or NEXTGEN ID.";
-  const create=document.createElement("a");create.href="../account/register/";create.textContent="Create a NEXTGEN account";root.append(create);
+  const actions=document.createElement("div");actions.className="account-empty-actions";
+  const again=document.createElement("button");again.type="button";again.textContent="Search Again";again.addEventListener("click",()=>{$("query").focus();$("query").select();});
+  const create=document.createElement("a");create.href="../account/register/";create.textContent="Create a NEXTGEN account";
+  actions.append(again,create);root.append(actions);
   return;
  }
  $("accountSummary").textContent=rows.length+" matching account"+(rows.length===1?"":"s")+" (maximum 20). Exact matches appear first.";
