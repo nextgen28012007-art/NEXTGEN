@@ -18,7 +18,7 @@ test("Friends page exposes separate social graph sections", async ({ page }) => 
 test("Friends page is linked from Home, Profile and Messaging", async ({ page }) => {
   for (const route of ["/", "/profile/", "/messaging/"]) {
     await page.goto(route);
-    await expect(page.locator('a[href*="/friends/"]').first()).toBeAttached();
+    await expect(page.locator('a[href*="friends/"]').first()).toBeAttached();
   }
 });
 
