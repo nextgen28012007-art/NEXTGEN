@@ -331,7 +331,14 @@ async function editPost(post) {
   const nextBody = body.trim();
   if (!nextBody && !post.image_path) { status("A post must contain text or a photo.", true); return; }
   if (nextBody.length > 3000) { status("Posts can contain up to 3,000 characters.", true); return; }
-  const { error } = await supabase.from("home_feed_posts").update({ body: nextBody }).eq("id", post.id);
+  const audience = window.prompt("Audience: public, friends, or only_me", post.audience || "public");
+  if (audience === null) return;
+  if (!["public", "friends", "only_me"].includes(audience.trim())) {
+    status("Choose public, friends, or only_me as the audience.", true);
+    return;
+  }
+  const { error } = await supabase.from("home_feed_posts")
+    .update({ body: nextBody, audience: audience.trim() }).eq("id", post.id);
   if (error) { status("Post could not be updated.", true); return; }
   status("Post updated.");
   await loadFeed();
