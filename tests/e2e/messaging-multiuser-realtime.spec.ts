@@ -137,6 +137,87 @@ test("two separate accounts exchange messages in realtime and outsiders cannot r
         window.__nextgenE2EClient.from("direct_messages").insert({ conversation_id: id, body: "Unauthorized isolation probe" }),
       fromA.conversation_id);
       expect(outsiderWrite.error).toBeTruthy();
+
+      // Create the other two private pairs and prove each third account is denied.
+      const directAC = await pageA.evaluate(async (targetId) => {
+        const result = await window.__nextgenE2EClient.rpc("create_direct_conversation", { p_target_user_id: targetId });
+        if (result.error) throw result.error;
+        return result.data;
+      }, signedC.userId);
+      const directCB = await pageC.evaluate(async (targetId) => {
+        const result = await window.__nextgenE2EClient.rpc("create_direct_conversation", { p_target_user_id: targetId });
+        if (result.error) throw result.error;
+        return result.data;
+      }, signedB.userId);
+      const pairMessageAC = "A-C private " + Date.now();
+      const pairMessageCB = "C-B private " + Date.now();
+      const [insertAC, insertCB] = await Promise.all([
+        pageA.evaluate(async ({ id, body }) => window.__nextgenE2EClient.from("direct_messages").insert({ conversation_id: id, body }), { id: directAC, body: pairMessageAC }),
+        pageC.evaluate(async ({ id, body }) => window.__nextgenE2EClient.from("direct_messages").insert({ conversation_id: id, body }), { id: directCB, body: pairMessageCB })
+      ]);
+      expect(insertAC.error).toBeFalsy();
+      expect(insertCB.error).toBeFalsy();
+
+      const [aSeesCB, bSeesAC, cSeesAB] = await Promise.all([
+        pageA.evaluate(async (id) => window.__nextgenE2EClient.from("direct_messages").select("id").eq("conversation_id", id), directCB),
+        pageB.evaluate(async (id) => window.__nextgenE2EClient.from("direct_messages").select("id").eq("conversation_id", id), directAC),
+        pageC.evaluate(async (id) => window.__nextgenE2EClient.from("direct_messages").select("id").eq("conversation_id", id), fromA.conversation_id)
+      ]);
+      expect(aSeesCB.error).toBeFalsy();
+      expect(aSeesCB.data).toHaveLength(0);
+      expect(bSeesAC.error).toBeFalsy();
+      expect(bSeesAC.data).toHaveLength(0);
+      expect(cSeesAB.error).toBeFalsy();
+      expect(cSeesAB.data).toHaveLength(0);
+
+      // Use the real UI to create a three-person group; all members must see it.
+      const groupName = "A-B-C group " + Date.now();
+      const termB = profileB.username || profileB.display_name;
+      const profileC = await pageC.evaluate(async (userId) => {
+        const result = await window.__nextgenE2EClient.from("user_profiles")
+          .select("display_name,username").eq("id", userId).single();
+        if (result.error) throw result.error;
+        return result.data;
+      }, signedC.userId);
+      await pageA.goto("/messaging/");
+      await attachTestClient(pageA);
+      await pageA.locator("#group-mode-toggle").click();
+      await pageA.locator("#user-search").fill(termB);
+      await expect(pageA.locator(".user-result[data-user-id=\\" + signedB.userId + "\\"]")).toBeVisible({ timeout: 15000 });
+      await pageA.locator(".user-result[data-user-id=\\" + signedB.userId + "\\"]").click();
+      await pageA.locator("#user-search").fill(profileC.username || profileC.display_name);
+      await expect(pageA.locator(".user-result[data-user-id=\\" + signedC.userId + "\\"]")).toBeVisible({ timeout: 15000 });
+      await pageA.locator(".user-result[data-user-id=\\" + signedC.userId + "\\"]").click();
+      await pageA.locator("#group-name").fill(groupName);
+      await expect(pageA.locator("#create-group-button")).toBeEnabled();
+      await pageA.locator("#create-group-button").click();
+      const groups = await pageA.evaluate(async () => {
+        const result = await window.__nextgenE2EClient.rpc("list_direct_conversations");
+        if (result.error) throw result.error;
+        return result.data;
+      });
+      const group = groups.find((item) => item.conversation_type === "group" && item.display_name === groupName);
+      expect(group).toBeTruthy();
+
+      await Promise.all([
+        openConversation(pageA, group.conversation_id),
+        openConversation(pageB, group.conversation_id),
+        openConversation(pageC, group.conversation_id)
+      ]);
+      const groupMessage = "Visible to A B and C " + Date.now();
+      await pageA.locator("#message-input").fill(groupMessage);
+      await pageA.locator("#send-button").click();
+      await expect(pageB.locator("#messages")).toContainText(groupMessage, { timeout: 15000 });
+      await expect(pageC.locator("#messages")).toContainText(groupMessage, { timeout: 15000 });
+
+      const [groupReadA, groupReadB, groupReadC] = await Promise.all([
+        pageA.evaluate(async (id) => window.__nextgenE2EClient.from("direct_messages").select("id").eq("conversation_id", id), group.conversation_id),
+        pageB.evaluate(async (id) => window.__nextgenE2EClient.from("direct_messages").select("id").eq("conversation_id", id), group.conversation_id),
+        pageC.evaluate(async (id) => window.__nextgenE2EClient.from("direct_messages").select("id").eq("conversation_id", id), group.conversation_id)
+      ]);
+      expect(groupReadA.data?.length).toBeGreaterThan(0);
+      expect(groupReadB.data?.length).toBeGreaterThan(0);
+      expect(groupReadC.data?.length).toBeGreaterThan(0);
     }
   } finally {
     await contextA.close();
