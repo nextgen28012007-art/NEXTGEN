@@ -57,3 +57,6 @@ body :where(.secondary,.tool-btn.secondary){background:#f3f9ff!important;color:#
 body :where(.toast){background:#e5f3ff!important;color:#000!important;border-color:#9fc9e8!important}
 body :where(.hero,.course-top,.orb,.art,.intro-mark,.symbol){color:#000!important}
 body :where(.footer,footer){color:#000!important}
+
+/* Keep user-created artwork colors editable; only the surrounding UI is standardized. */
+body :where(.artboard,.artboard *){color:revert!important}
