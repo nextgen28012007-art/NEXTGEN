@@ -10,6 +10,7 @@ test("registration starts on its own page and each step has a separate URL", asy
 
   await page.locator("#full-name").fill("Test Member");
   await page.locator("#register-email").fill("auth-pages-test@example.com");
+  await page.locator(".terms-check input").check();
   await page.locator("#register-details-form button[type=submit]").click();
   await expect(page).toHaveURL(/\/account\/register\/password\.html$/);
   await expect(page.locator("#register-password")).toBeVisible();
