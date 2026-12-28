@@ -98,7 +98,7 @@ Each module must respect account permissions. The list is the platform scope; in
 - Accept Bengali and English names. Trim leading/trailing spaces and normalize repeated spaces.
 - Name must contain 2–40 characters after trimming. Allow letters and normal name punctuation such as spaces, hyphens, apostrophes, and periods; reject blank names, URLs, markup/code, and abusive or impersonating content.
 - Before saving, show a preview and ask the user to confirm the new name.
-- Allow one successful name change every 30 days. Show the next eligible change date if the user is still within the cooldown. Do not consume the cooldown for invalid submissions or cancelled changes.
+- Allow one successful name change every 55 days. Show the next eligible change date if the user is still within the cooldown. Do not consume the cooldown for invalid submissions or cancelled changes.
 - A name change does not require an email OTP or SMS OTP; the user must already have an authenticated session. Apply normal session protections and server-side validation.
 - Save the new name to Supabase as the source of truth. Do not rely on localStorage for the saved value.
 - Update the name consistently anywhere the profile name appears, including profile header, posts/comments where names are dynamically displayed, notifications, and search results.
