@@ -110,3 +110,17 @@ a:focus-visible,button:focus-visible,input:focus-visible,textarea:focus-visible{
  .ng-account-menu{top:52px}
 }
 @media(prefers-reduced-motion:reduce){.ng-nav a{transition:none}}
+
+/* Authenticated own-profile editor */
+.ng-profile-form{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;margin-top:18px}
+.ng-profile-field{display:grid;gap:7px;color:var(--ng-ink);font-size:13px;font-weight:750;min-width:0}
+.ng-profile-field input,.ng-profile-field textarea,.ng-profile-field select{width:100%;min-width:0;padding:12px 13px;border:1px solid var(--ng-line);border-radius:12px;background:#f8fcff;color:var(--ng-ink);font:inherit}
+.ng-profile-field small{font-size:11px;font-weight:500;color:var(--ng-muted)}
+.ng-profile-wide{grid-column:1/-1}
+.ng-profile-subtitle{margin:24px 0 12px}
+.ng-profile-sections{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
+.ng-profile-sections>.ng-card{padding:14px;font-weight:800}
+.ng-profile-sections p{font-size:12px;font-weight:400;margin:7px 0 0}
+#profileStatus[data-state="error"]{color:#a52b36}
+#profileForm[hidden]{display:none}
+@media(max-width:760px){.ng-profile-form{grid-template-columns:minmax(0,1fr)}.ng-profile-wide{grid-column:auto}.ng-profile-sections{grid-template-columns:repeat(2,minmax(0,1fr))}}
