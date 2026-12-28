@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#ffffff">
+<meta name="description" content="NEXTGEN Owner Security Center — Access Control">
+<title>Access Control | NEXTGEN Security Center</title>
+<link rel="icon" type="image/svg+xml" href="../../assets/brand/nextgen-logo.svg">
+<link rel="stylesheet" href="../admin.css">
+<link rel="stylesheet" href="security.css">
+<link rel="stylesheet" href="/assets/css/winter-theme.css?v=light-sky-3">
+<script src="../config.js"></script>
+<script type="module" src="security.js"></script>
+</head>
+<body data-security-view="access">
+<main class="security-shell">
+<header class="security-header">
+  <a class="security-brand" href="../index.html"><img src="../../assets/brand/nextgen-logo.svg" alt="NEXTGEN"><span>Owner Security Center</span></a>
+  <nav class="security-nav" aria-label="Security navigation">
+    <a href="index.html" data-nav="overview">Overview</a>
+    <a href="database.html" data-nav="database">Database</a>
+    <a href="access.html" data-nav="access">Access Control</a>
+    <a href="audit.html" data-nav="audit">Audit Logs</a>
+    <a href="../roles.html">Role Management</a>
+  </nav>
+  <button id="securitySignOut" class="security-quiet" type="button">Sign out</button>
+</header>
+<section class="security-hero">
+  <div><span class="security-kicker">NEXTGEN · OWNER ONLY</span><h1>Access Control</h1><p>Inspect exposed database functions and table access without changing permissions.</p></div>
+  <div class="security-shield" aria-hidden="true">✓</div>
+</section>
+<div id="securityGate" class="security-panel" role="status">Checking Owner access and authenticator verification…</div>
+<section id="securityContent" hidden></section>
+<footer class="security-footer"><span>© 2026 NEXTGEN</span><span>Security data is read-only in this console.</span><a href="../index.html">Back to Owner Dashboard</a></footer>
+</main>
+</body>
+</html>
