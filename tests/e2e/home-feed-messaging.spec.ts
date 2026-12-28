@@ -56,4 +56,8 @@ test("Group messaging migration enforces membership and joined/left history boun
   expect(migration).toContain("list_group_members_impl");
   expect(migration).toContain("revoke insert, update, delete on public.direct_conversation_members");
   expect(migration).toContain("conversation_type = 'group'");
+  expect(migration).toContain("private.enforce_direct_message_identity");
+  expect(migration).toContain("new.created_at := clock_timestamp()");
+  expect(migration).toContain("created_at >= m.joined_at");
+  expect(migration).toContain("created_at <= clock_timestamp()");
 });
