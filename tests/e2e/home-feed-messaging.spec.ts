@@ -1,4 +1,5 @@
 import { test, expect } from "@playwright/test";
+import { readFileSync } from "node:fs";
 
 test("Home Feed exposes the public feed and one-photo composer", async ({ page }) => {
   const response = await page.goto("/");
@@ -21,4 +22,16 @@ test("Messaging page exposes one-to-one text messaging controls", async ({ page 
   await expect(page.locator("#message-input")).toHaveAttribute("maxlength", "4000");
   await expect(page.locator("#load-older-messages")).toBeAttached();
   await expect(page.locator("#conversation-list")).toBeVisible();
+});
+
+test("Messaging database migration includes sender and stable pagination indexes", async () => {
+  const migration = readFileSync(
+    new URL("../../supabase/migrations/20261228130000_messaging_query_indexes.sql", import.meta.url),
+    "utf8"
+  );
+  expect(migration).toContain("direct_messages_sender_created_idx");
+  expect(migration).toContain("on public.direct_messages (sender_id, created_at desc)");
+  expect(migration).toContain("direct_messages_conversation_created_id_idx");
+  expect(migration).toContain("(conversation_id, created_at desc, id desc)");
+  expect(migration).toContain("drop index if exists public.direct_messages_conversation_created_idx");
 });
