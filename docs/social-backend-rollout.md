@@ -37,12 +37,12 @@ Use two separate dedicated test accounts, plus a third account for the isolation
 
 The Playwright smoke test validates the Messaging page controls and message-history pagination affordance. The authenticated multi-user test in `tests/e2e/messaging-multiuser-realtime.spec.ts` signs in two independent browser contexts, verifies bidirectional message delivery and history, then checks Home Feed post, like, and comment updates. An optional third account verifies non-member isolation.
 
-Configure these GitHub Actions secrets to run the live two-account checks:
+Configure all six of these as **Repository Actions secrets** to run the live two-account and outsider-isolation checks:
 - `NEXTGEN_E2E_USER_A_EMAIL` and `NEXTGEN_E2E_USER_A_PASSWORD`
 - `NEXTGEN_E2E_USER_B_EMAIL` and `NEXTGEN_E2E_USER_B_PASSWORD`
-- Optional isolation account: `NEXTGEN_E2E_USER_C_EMAIL` and `NEXTGEN_E2E_USER_C_PASSWORD`
+- `NEXTGEN_E2E_USER_C_EMAIL` and `NEXTGEN_E2E_USER_C_PASSWORD`
 
-Do not use personal production accounts as test credentials. The current workflow skips the multi-user test when dedicated credentials are absent or when a test account requires an unconfigured TOTP flow.
+Do not use personal production accounts as test credentials. The workflow preflight now fails with a clear message if any of the six secrets are missing or empty; it no longer allows a green run that silently skips the live multi-user test. Dedicated test accounts must not require an unconfigured TOTP step.
 
 ## Current rollout status
 
