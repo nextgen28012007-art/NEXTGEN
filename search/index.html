@@ -28,15 +28,28 @@
 #ng-search .search-section{margin-top:30px}
 #ng-search .search-section h2{font-size:20px}
 #ng-search a{color:#075da9}
+#ng-search .history-tools{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+#ng-search .history-list{display:grid;gap:8px;margin-top:12px}
+#ng-search .history-item{display:flex;align-items:center;gap:8px;padding:10px 12px;border:1px solid #c6e1f7;border-radius:12px;background:#fff}
+#ng-search .history-run{flex:1;min-width:0;text-align:left;background:transparent!important;color:#075da9!important;padding:8px 4px!important;overflow-wrap:anywhere}
+#ng-search .history-delete{background:#eef7ff!important;color:#12385f!important;padding:8px 12px!important;border:1px solid #c6e1f7!important}
+#ng-search .history-empty{padding:12px;color:#426487}
+#ng-search .history-clear{background:#eef7ff!important;color:#12385f!important;border:1px solid #c6e1f7!important}
+#ng-search .back-home{display:inline-flex;align-items:center;gap:6px;text-decoration:none;font-weight:750}
 @media(max-width:560px){#ng-search .search-form{flex-direction:column}}
 </style>
 </head>
 <body><main id="ng-search">
-<header class="top"><a href="../index.html">← NEXTGEN Home</a><span>GLOBAL SEARCH</span></header>
+<header class="top"><a class="back-home" href="../index.html">← NEXTGEN Home</a><span>GLOBAL SEARCH</span></header>
 <h1>Search NEXTGEN</h1>
 <p>Search tools, learning topics, modules, workspace features and NEXTGEN accounts.</p>
 <form class="search-form" id="searchForm"><input id="query" type="search" placeholder="Search modules, username, name or NEXTGEN ID…" autocomplete="off"><button type="submit">Search</button></form>
 <p id="summary" aria-live="polite"></p>
+<section class="search-section" id="historySection" aria-labelledby="history-title">
+<div class="history-tools"><h2 id="history-title">Recent Searches</h2><button class="history-clear" id="clearHistory" type="button">Clear History</button></div>
+<p id="historySummary" aria-live="polite">Your recent account searches appear here.</p>
+<div id="historyList" class="history-list"></div>
+</section>
 <section class="search-section" aria-labelledby="catalog-title"><h2 id="catalog-title">Platform results</h2><section id="results" class="results"></section></section>
 <section class="search-section" aria-labelledby="accounts-title"><h2 id="accounts-title">NEXTGEN accounts</h2><p id="accountSummary" aria-live="polite">Enter at least 2 characters to search accounts.</p><section id="accounts" class="account-results"></section></section>
 </main></body></html>
