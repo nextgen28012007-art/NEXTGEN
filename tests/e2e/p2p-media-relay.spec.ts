@@ -13,6 +13,7 @@ test("Messaging exposes encrypted relay media controls", async ({ page }) => {
 
 test("relay client, Worker and database authorization enforce the intended boundaries", async () => {
   const client = readFileSync("messaging/p2p-media-relay.js", "utf8");
+  const messaging = readFileSync("messaging/messaging.js", "utf8");
   const worker = readFileSync("workers/p2p-media-relay/index.js", "utf8");
   const authorization = readFileSync("supabase/migrations/20261228233000_p2p_media_relay_authorization.sql", "utf8");
   const signaling = readFileSync("supabase/migrations/20261228230000_p2p_media_signaling.sql", "utf8");
@@ -23,6 +24,10 @@ test("relay client, Worker and database authorization enforce the intended bound
   expect(client).toContain("crypto.subtle.decrypt");
   expect(client).toContain('"/v1/transfers"');
   expect(client).toContain("loadPendingOffers");
+  expect(messaging).toContain("nextgen:last-open-conversation:");
+  expect(messaging).toContain("sessionStorage.setItem");
+  expect(messaging).toContain("sessionStorage.getItem");
+  expect(messaging).toContain("savedConversationId");
   expect(client).toContain("const attempted = new Set()");
   expect(client).toContain("acknowledge_p2p_media_delivery");
   expect(client).toContain("for (const recipientId of activeRecipients)");
