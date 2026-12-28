@@ -4,6 +4,7 @@ begin;
 alter table public.home_feed_comments
   add column if not exists parent_comment_id uuid
   references public.home_feed_comments(id) on delete cascade;
+grant select (parent_comment_id) on public.home_feed_comments to anon, authenticated;
 grant insert (parent_comment_id) on public.home_feed_comments to authenticated;
 create index if not exists home_feed_comments_parent_created_idx
   on public.home_feed_comments(parent_comment_id, created_at asc)
