@@ -169,7 +169,7 @@ async function handleSignal(signal) {
   if (signal.signal_type === "offer") {
     if (peers.has(signal.transfer_id)) return;
     const file = signal.payload?.file;
-    if (!file || !Number.isSafeInteger(file.size) || file.size < 1 || file.size > MAX_FILE_BYTES) {
+    if (!file || !Number.isSafeInteger(file.size) || file.size < 1 || file.size > MAX_FILE_BYTES || !/^(image|video)\//.test(file.mime || "")) {
       showStatus("Incoming file is not supported or exceeds the 100 MB limit.", "error");
       return;
     }
