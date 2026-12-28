@@ -36,8 +36,8 @@ function setComposerEnabled(enabled) {
   $("postPhoto").disabled = !enabled;
   $("postComposer").querySelector('button[type="submit"]').disabled = !enabled;
   $("uploadStatus").textContent = enabled
-    ? "Public posts are visible to everyone. You are signed in and can publish."
-    : "Sign in to NEXTGEN to publish a post. Anyone can view public posts.";
+    ? "Choose who can see each post before publishing."
+    : "Sign in to NEXTGEN to publish a post.";
 }
 function selectedImage() {
   const file = $("postPhoto").files?.[0] || null;
@@ -111,11 +111,14 @@ function makePost(post, likes, comments) {
   head.append(identity, meta);
   card.append(head);
 
+  const audienceLabel = post.audience === "friends" ? "Friends" : post.audience === "only_me" ? "Only Me" : "Public";
+  card.append(make("span", "ng-post-audience", audienceLabel));
   if (post.body) card.append(make("p", "ng-post-body", post.body));
   if (post.image_path) {
     const image = make("img", "ng-post-image");
-    image.src = publicImageUrl(post.image_path);
-    image.alt = "Photo shared in a NEXTGEN public post";
+    image.src = post.image_url || "";
+    image.alt = "Photo shared in a NEXTGEN post";
+    image.hidden = !post.image_url;
     image.loading = "lazy";
     card.append(image);
   }
@@ -136,6 +139,10 @@ function makePost(post, likes, comments) {
 
   actions.append(likeButton, commentButton, shareButton);
   if (currentUser?.id === post.user_id) {
+    const editButton = make("button", "ng-post-action", "Edit");
+    editButton.type = "button";
+    editButton.addEventListener("click", () => editPost(post));
+    actions.append(editButton);
     const deleteButton = make("button", "ng-post-action ng-post-delete", "Delete");
     deleteButton.type = "button";
     deleteButton.addEventListener("click", () => deletePost(post));
@@ -180,7 +187,7 @@ async function loadFeed() {
   }
   const { data: posts, error } = await supabase
     .from("home_feed_posts")
-    .select("id,user_id,author_label,body,image_path,created_at")
+    .select("id,user_id,author_label,body,image_path,audience,created_at")
     .order("created_at", { ascending: false })
     .limit(30);
   if (sequence !== feedLoadSequence) return;
@@ -189,11 +196,18 @@ async function loadFeed() {
     return;
   }
   const list = posts || [];
+  await Promise.all(list.map(async (post) => {
+    post.image_url = null;
+    if (!post.image_path) return;
+    const { data: signed, error: signError } = await supabase.storage.from("home-feed").createSignedUrl(post.image_path, 3600);
+    if (!signError) post.image_url = signed?.signedUrl || null;
+  }));
+  if (sequence !== feedLoadSequence) return;
   const requestedId = new URLSearchParams(location.search).get("post");
   if (requestedId && !list.some((post) => post.id === requestedId)) {
     const { data: requestedPost } = await supabase
       .from("home_feed_posts")
-      .select("id,user_id,author_label,body,image_path,created_at")
+      .select("id,user_id,author_label,body,image_path,audience,created_at")
       .eq("id", requestedId)
       .maybeSingle();
     if (sequence !== feedLoadSequence) return;
@@ -309,6 +323,19 @@ async function sharePost(postId) {
     status("Copy was blocked by this browser. Open the post and copy its page address.", true);
   }
 }
+async function editPost(post) {
+  if (!currentUser || currentUser.id !== post.user_id) return;
+  const body = window.prompt("Edit your post", post.body || "");
+  if (body === null) return;
+  const nextBody = body.trim();
+  if (!nextBody && !post.image_path) { status("A post must contain text or a photo.", true); return; }
+  if (nextBody.length > 3000) { status("Posts can contain up to 3,000 characters.", true); return; }
+  const { error } = await supabase.from("home_feed_posts").update({ body: nextBody }).eq("id", post.id);
+  if (error) { status("Post could not be updated.", true); return; }
+  status("Post updated.");
+  await loadFeed();
+}
+
 async function deletePost(post) {
   if (!currentUser || currentUser.id !== post.user_id) return;
   if (!window.confirm("Delete this post?")) return;
@@ -359,7 +386,8 @@ async function publishPost(event) {
     }
   }
   const { error } = await supabase.from("home_feed_posts").insert({
-    user_id: currentUser.id, body, image_path: imagePath
+    user_id: currentUser.id, body, image_path: imagePath,
+    audience: $("postAudience").value
   });
   if (error) {
     if (imagePath) await supabase.storage.from("home-feed").remove([imagePath]);
