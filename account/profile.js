@@ -18,7 +18,8 @@ async function init(){
  $("#email").value=user.email||"";
  const{data,error}=await sb.from("user_profiles").select("display_name,username,phone_number,bio").eq("id",user.id).maybeSingle();
  if(error)throw error;
- const profile=data||{};\n profileName=profile.display_name||"";
+ const profile=data||{};
+ profileName=profile.display_name||"";
  profilePhone=profile.phone_number||"";
  $("#display-name").value=profile.display_name||"";
  $("#username").value=profile.username||"";
