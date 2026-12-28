@@ -35,7 +35,14 @@
     <aside class="inbox panel">
       <div class="section-head"><h2>Messages</h2><span id="conversation-count">0</span></div>
       <label class="search-label" for="user-search">Find a user</label>
-      <input id="user-search" type="search" minlength="2" maxlength="40" placeholder="Search name or username" autocomplete="off">\n      <button id="group-mode-toggle" class="text-button group-toggle" type="button">Create Group</button>\n      <section id="group-creator" class="group-creator" hidden aria-label="Create group conversation">\n        <label class="search-label" for="group-name">Group name</label>\n        <input id="group-name" type="text" maxlength="60" placeholder="Enter a group name">\n        <p id="group-selection-count" class="muted">Select at least 2 other members from search results.</p>\n        <button id="create-group-button" class="group-create-button" type="button" disabled>Create group</button>\n      </section>
+      <input id="user-search" type="search" minlength="2" maxlength="40" placeholder="Search name or username" autocomplete="off">
+      <button id="group-mode-toggle" class="text-button group-toggle" type="button">Create Group</button>
+      <section id="group-creator" class="group-creator" hidden aria-label="Create group conversation">
+        <label class="search-label" for="group-name">Group name</label>
+        <input id="group-name" type="text" maxlength="60" placeholder="Enter a group name">
+        <p id="group-selection-count" class="muted">Select at least 2 other members from search results.</p>
+        <button id="create-group-button" class="group-create-button" type="button" disabled>Create group</button>
+      </section>
       <div id="search-results" class="search-results" aria-live="polite"></div>
       <div class="section-head conversation-heading"><h3>Conversations</h3><button id="refresh-conversations" class="text-button" type="button">Refresh</button></div>
       <div id="conversation-list" class="conversation-list" aria-live="polite"><p class="muted">Loading conversations…</p></div>
