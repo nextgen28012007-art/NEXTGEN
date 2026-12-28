@@ -53,15 +53,17 @@ async function loadSearchHistory(){
  const list=$("historyList"),summary=$("historySummary"),clear=$("clearHistory");
  if(!list||!summary)return;
  list.replaceChildren();
- if(!client){summary.textContent="Search history is unavailable until the secure service loads.";if(clear)clear.disabled=true;return}
+ list.hidden=false;
+ list.style.display="grid";
+ if(!client){summary.textContent="Search history is unavailable until the secure service loads.";const empty=document.createElement("p");empty.className="history-empty";empty.textContent="Sign in to view private search history.";list.append(empty);if(clear)clear.disabled=true;return}
  try{
   const {data:sessionData,error:sessionError}=await client.auth.getSession();
   if(sessionError)throw sessionError;
-  if(!sessionData?.session){summary.textContent="Sign in to save and view your private search history.";if(clear)clear.disabled=true;return}
+  if(!sessionData?.session){summary.textContent="Sign in to save and view your private search history.";const empty=document.createElement("p");empty.className="history-empty";empty.textContent="Sign in to view your recent searches.";list.append(empty);if(clear)clear.disabled=true;return}
   if(clear)clear.disabled=false;
   const {data,error}=await client.from("profile_search_history").select("id,search_query,created_at").order("created_at",{ascending:false}).limit(20);
   if(error)throw error;
-  if(!data?.length){summary.textContent="No recent searches yet.";return}
+  if(!data?.length){summary.textContent="No recent searches yet.";const empty=document.createElement("p");empty.className="history-empty";empty.textContent="Your recent searches will appear here.";list.append(empty);return}
   summary.textContent="Your latest 20 searches are saved privately to your account.";
   for(const item of data){
    const row=document.createElement("div");row.className="history-item";
