@@ -184,3 +184,10 @@ body,body *{color:#000!important}
 
 .ng-nav [data-notification-count]{display:inline-flex;align-items:center;justify-content:center;min-width:17px;height:17px;margin-left:4px;padding:0 5px;border:1px solid #8dbfe6;border-radius:999px;background:#e4f3ff;color:#123b5b;font-size:10px;font-weight:900;line-height:1}
 .ng-nav [data-notification-count][hidden]{display:none}
+
+.ng-reaction-select{min-height:34px;max-width:118px;padding:5px 8px;border:1px solid #c8dfef;border-radius:9px;background:#fff;color:#285b7f;font-size:12px;font-weight:700}
+.ng-comment-reply{margin-left:22px;padding-left:12px;border-left:3px solid #b9d8ec}
+.ng-comment-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:6px}
+.ng-comment-action{border:0;background:transparent;color:#176eaa;font-size:12px;font-weight:750;cursor:pointer;padding:3px 0}
+.ng-comment-delete{color:#a33a43}
+@media(max-width:520px){.ng-reaction-select{max-width:105px}.ng-comment-reply{margin-left:12px}}
