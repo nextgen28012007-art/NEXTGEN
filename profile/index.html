@@ -1,1 +1,99 @@
-<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#0878df"><title>NEXTGEN — Profile</title><link rel="stylesheet" href="../assets/css/winter-theme.css?v=black-text-1"><link rel="stylesheet" href="../assets/css/social-platform.css?v=3"><script src="../admin/config.js"></script><script src="../assets/js/social-platform.js?v=2" defer></script><script type="module" src="profile.js"></script><script type="module" src="../assets/js/topbar-notifications.js?v=1"></script></head><body><header class="ng-topbar"><a class="ng-brand" href="../index.html"><img src="../assets/brand/nextgen-logo.svg" alt="NEXTGEN"></a><nav class="ng-nav" aria-label="Main navigation"><a href="../index.html"><span aria-hidden="true">⌂</span>Home</a><a class="active" aria-current="page" href="../profile/"><span aria-hidden="true">◉</span>Profile</a><a href="../features/"><span aria-hidden="true">▦</span>Features</a><a class="ng-notification" id="notificationLink" href="../account/notifications.html" aria-label="Notifications"><span aria-hidden="true">🔔</span><span class="ng-notification-label">Notifications</span><span class="ng-notification-count" id="notificationUnreadCount" hidden></span></a><a href="../more/"><span aria-hidden="true">⋯</span>More</a></nav><a class="ng-account" href="../more/#switch-account"><span class="ng-avatar">S</span><span>My Account</span></a></header><main class="ng-layout ng-profile-layout"><section class="ng-feed"><section class="ng-card"><div class="ng-section-title"><span class="ng-house">◉</span><div><h1>My Profile</h1><p>Manage your own NEXTGEN account profile.</p></div></div><div id="profileEditor"><div class="ng-user"><span class="ng-avatar large" id="profileInitial">N</span><div><strong>My NEXTGEN account</strong><small id="profileEmail">Loading account…</small><small id="profileNextgenId">NEXTGEN ID: loading…</small></div></div><form id="profileForm" class="ng-profile-form" hidden><label class="ng-profile-field">Display name<input id="profileDisplayName" maxlength="60" required autocomplete="name"></label><label class="ng-profile-field">Username<input id="profileUsername" maxlength="30" autocomplete="username" placeholder="your_username"><small>3–30 letters, numbers or underscore.</small></label><label class="ng-profile-field ng-profile-wide">Bio<textarea id="profileBio" maxlength="280" rows="3" placeholder="A short introduction about you"></textarea></label><label class="ng-profile-field">Preferred language<select id="profileLanguage"><option value="bn">বাংলা</option><option value="en">English</option></select></label><div class="ng-profile-wide"><button class="ng-primary" id="saveProfile" type="submit">Save profile</button></div></form><p id="profileStatus" class="ng-hint" role="status" aria-live="polite">Checking your signed-in account…</p></div><h2 class="ng-profile-subtitle">Profile sections</h2><div class="ng-profile-sections"><div class="ng-card">Posts <p>Your public posts will appear here when the social feed backend is enabled.</p></div><div class="ng-card">Photos <p>Photos you have shared will appear here.</p></div><div class="ng-card">About <p>Your saved profile details are managed above.</p></div><div class="ng-card">Followers &amp; Following <p>Connections will be enabled after public profile access is securely configured.</p></div></div><p class="ng-hint">Privacy: this page currently loads and edits only your own profile. Other users’ profile visibility is not enabled in the current database access policies.</p></section></section></main><footer class="ng-footer">© 2026 NEXTGEN · One Platform. Endless Possibilities.</footer></body></html>
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#0878df"><title>NEXTGEN — Profile</title>
+<link rel="stylesheet" href="../assets/css/winter-theme.css?v=black-text-1">
+<link rel="stylesheet" href="../assets/css/social-platform.css?v=3">
+<script src="../admin/config.js"></script>
+<script src="../assets/js/social-platform.js?v=2" defer></script>
+<script type="module" src="profile.js"></script>
+<script type="module" src="../assets/js/topbar-notifications.js?v=1"></script>
+</head>
+<body>
+<header class="ng-topbar">
+<a class="ng-brand" href="../index.html"><img src="../assets/brand/nextgen-logo.svg" alt="NEXTGEN"></a>
+<nav class="ng-nav" aria-label="Main navigation">
+<a href="../index.html"><span aria-hidden="true">⌂</span>Home</a>
+<a class="active" aria-current="page" href="../profile/"><span aria-hidden="true">◉</span>Profile</a>
+<a href="../features/"><span aria-hidden="true">▦</span>Features</a>
+<a class="ng-notification" id="notificationLink" href="../account/notifications.html" aria-label="Notifications"><span aria-hidden="true">🔔</span><span class="ng-notification-label">Notifications</span><span class="ng-notification-count" id="notificationUnreadCount" hidden></span></a>
+<a href="../more/"><span aria-hidden="true">⋯</span>More</a>
+</nav>
+<a class="ng-account" href="../more/#switch-account"><span class="ng-avatar">S</span><span>My Account</span></a>
+</header>
+<main class="ng-layout ng-profile-layout">
+<section class="ng-feed">
+<section class="ng-card">
+<div class="ng-section-title"><span class="ng-house">◉</span><div><h1>My Profile</h1><p>Manage your NEXTGEN profile and public-facing photos.</p></div></div>
+<div id="profileEditor">
+<section class="ng-profile-hero" aria-label="Profile cover and photo">
+<div class="ng-cover" id="coverDisplay"><span id="coverFallback">Your cover photo</span></div>
+<div class="ng-profile-identity">
+<div class="ng-profile-avatar-wrap"><span class="ng-avatar large ng-profile-avatar" id="profileInitial">N</span></div>
+<div class="ng-profile-identity-copy"><strong id="profileDisplayLabel">My NEXTGEN account</strong><small id="profileUsernameLabel">@username</small><small id="profileEmail">Loading account…</small><small id="profileNextgenId">NEXTGEN ID: loading…</small></div>
+</div>
+</section>
+<section class="ng-photo-editors" aria-label="Profile photo settings">
+<article class="ng-photo-editor" data-kind="avatar">
+<h2>Profile Photo</h2><p>Choose a photo from your gallery or take a new photo.</p>
+<div class="ng-photo-preview ng-avatar-preview"><img id="avatarPreview" alt="Current profile photo" hidden><span id="avatarPlaceholder">Your profile photo</span></div>
+<div class="ng-photo-actions">
+<label class="ng-upload">Choose from Gallery<input id="avatarGallery" type="file" accept="image/jpeg,image/png,image/webp"></label>
+<label class="ng-upload">Take Photo<input id="avatarCamera" type="file" accept="image/jpeg,image/png,image/webp" capture="environment"></label>
+<button class="ng-photo-remove" id="removeAvatar" type="button">Remove Photo</button>
+</div>
+<div class="ng-crop-tools" id="avatarCropTools" hidden>
+<label>Zoom <input id="avatarZoom" type="range" min="1" max="3" step=".05" value="1"></label>
+<label>Horizontal position <input id="avatarX" type="range" min="0" max="100" value="50"></label>
+<label>Vertical position <input id="avatarY" type="range" min="0" max="100" value="50"></label>
+<button class="ng-primary" id="saveAvatar" type="button">Save Profile Photo</button>
+</div>
+</article>
+<article class="ng-photo-editor" data-kind="cover">
+<h2>Cover Photo</h2><p>Choose a wide image for the top of your profile.</p>
+<div class="ng-photo-preview ng-cover-preview"><img id="coverPreview" alt="Current cover photo" hidden><span id="coverPreviewPlaceholder">Your cover photo</span></div>
+<div class="ng-photo-actions">
+<label class="ng-upload">Choose from Gallery<input id="coverGallery" type="file" accept="image/jpeg,image/png,image/webp"></label>
+<label class="ng-upload">Take Photo<input id="coverCamera" type="file" accept="image/jpeg,image/png,image/webp" capture="environment"></label>
+<button class="ng-photo-remove" id="removeCover" type="button">Remove Cover</button>
+</div>
+<div class="ng-crop-tools" id="coverCropTools" hidden>
+<label>Zoom <input id="coverZoom" type="range" min="1" max="3" step=".05" value="1"></label>
+<label>Horizontal position <input id="coverX" type="range" min="0" max="100" value="50"></label>
+<label>Vertical position <input id="coverY" type="range" min="0" max="100" value="50"></label>
+<button class="ng-primary" id="saveCover" type="button">Save Cover Photo</button>
+</div>
+</article>
+</section>
+<form id="profileForm" class="ng-profile-form" hidden>
+<label class="ng-profile-field">Display name<input id="profileDisplayName" maxlength="40" readonly aria-readonly="true"><small>Change Name is managed separately in Personal Details.</small></label>
+<label class="ng-profile-field">Username<input id="profileUsername" maxlength="30" readonly aria-readonly="true"><small>Username is not changed from this Profile page.</small></label>
+<label class="ng-profile-field ng-profile-wide">Bio<textarea id="profileBio" maxlength="280" rows="3" placeholder="A short introduction about you"></textarea></label>
+<label class="ng-profile-field">Preferred language<select id="profileLanguage"><option value="bn">বাংলা</option><option value="en">English</option></select></label>
+<div class="ng-profile-wide"><button class="ng-primary" id="saveProfile" type="submit">Save Profile Details</button></div>
+</form>
+<p id="profileStatus" class="ng-hint" role="status" aria-live="polite">Checking your signed-in account…</p>
+</div>
+<div class="ng-profile-stats" aria-label="Profile statistics">
+<div><strong id="postCount">—</strong><span>Posts</span></div>
+<div><strong id="followerCount">—</strong><span>Followers</span></div>
+<div><strong id="followingCount">—</strong><span>Following</span></div>
+<div><strong id="friendCount">—</strong><span>Friends</span></div>
+</div>
+<h2 class="ng-profile-subtitle">Profile sections</h2>
+<div class="ng-profile-tabs" role="tablist" aria-label="Profile sections">
+<button class="is-active" type="button" role="tab" aria-selected="true" data-profile-tab="posts">Posts</button>
+<button type="button" role="tab" aria-selected="false" data-profile-tab="photos">Photos</button>
+<button type="button" role="tab" aria-selected="false" data-profile-tab="stories">Stories</button>
+<button type="button" role="tab" aria-selected="false" data-profile-tab="liked">Liked Posts</button>
+<button type="button" role="tab" aria-selected="false" data-profile-tab="friends">Friends</button>
+</div>
+<div class="ng-profile-tab-panel" id="profileTabPanel" role="tabpanel"><p class="ng-hint">Your posts will appear here.</p></div>
+<p class="ng-hint">Friends and Followers/Following are separate connection systems. Profile media is stored in Supabase Storage; only the signed-in owner can upload or remove their own images.</p>
+</section>
+</section>
+</main>
+<footer class="ng-footer">© 2026 NEXTGEN · One Platform. Endless Possibilities.</footer>
+</body>
+</html>
