@@ -109,6 +109,7 @@ async function searchUsers() {
         node("small", "", person.username ? "@" + person.username : "NEXTGEN user")
       );
       button.append(avatar, copy);
+      button.classList.toggle("selected", groupMode && selectedGroupMembers.has(person.user_id));
       button.addEventListener("click", () => {
         if (groupMode) {
           if (selectedGroupMembers.has(person.user_id)) selectedGroupMembers.delete(person.user_id);
@@ -141,7 +142,7 @@ function setGroupMode(enabled) {
   if (enabled) toast("Search for users, then tap each result to select group members.");
   else toast("Group creation cancelled.");
   renderGroupSelection();
-  if ($("user-search").value.trim().length >= 2) searchUsers();
+  if (enabled && $("user-search").value.trim().length >= 2) searchUsers();
 }
 async function createGroupConversation() {
   const name = $("group-name").value.trim();
