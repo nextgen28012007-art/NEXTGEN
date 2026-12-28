@@ -119,7 +119,10 @@ async function downloadOffer(signal) {
     anchor.remove();
     window.setTimeout(() => URL.revokeObjectURL(objectUrl), 60_000);
     const deleteHeaders = await authHeaders();
-    await fetch(relayUrl + "/v1/transfers/" + encodeURIComponent(payload.relayTransferId), { method: "DELETE", headers: deleteHeaders });
+    const deleted = await fetch(relayUrl + "/v1/transfers/" + encodeURIComponent(payload.relayTransferId), { method: "DELETE", headers: deleteHeaders });
+    if (!deleted.ok) throw new Error("Download started, but temporary relay cleanup could not be confirmed.");
+    const { error: ackError } = await sb.rpc("acknowledge_p2p_media_delivery", { p_transfer_id: signal.transfer_id });
+    if (ackError) throw new Error("Download started, but the pending message could not be acknowledged. It may retry.");
     await saveSignal({
       conversationId: signal.conversation_id,
       recipientId: signal.sender_id,
@@ -127,7 +130,7 @@ async function downloadOffer(signal) {
       type: "complete",
       payload: { receivedBytes: file.size, relayDeleted: true }
     });
-    status("Download complete. The encrypted temporary copy was deleted.", "success");
+    status("Download started. The encrypted temporary copy and pending offer were deleted.", "success");
   } catch (error) {
     status(error.message || "Media download failed. The sender's device does not need to be online; retry when the relay is available.", "error");
     console.error("NEXTGEN encrypted media receive failed", error);
@@ -142,15 +145,22 @@ async function handleSignal(signal) {
 }
 async function loadPendingOffers() {
   if (!sb || !user || !relayUrl || !navigator.onLine) return;
-  const { data, error } = await sb.from("p2p_media_signals")
-    .select("id,conversation_id,sender_id,recipient_id,transfer_id,signal_type,payload,expires_at")
-    .eq("recipient_id", user.id).eq("signal_type", "offer")
-    .gt("expires_at", new Date().toISOString()).order("created_at", { ascending: true }).limit(20);
-  if (error) {
-    console.warn("Could not load pending encrypted media", error);
-    return;
+  let offset = 0;
+  const pageSize = 20;
+  while (true) {
+    const { data, error } = await sb.from("p2p_media_signals")
+      .select("id,conversation_id,sender_id,recipient_id,transfer_id,signal_type,payload,expires_at")
+      .eq("recipient_id", user.id).eq("signal_type", "offer")
+      .gt("expires_at", new Date().toISOString()).order("created_at", { ascending: true })
+      .range(offset, offset + pageSize - 1);
+    if (error) {
+      console.warn("Could not load pending encrypted media", error);
+      return;
+    }
+    for (const signal of data || []) await handleSignal(signal);
+    if (!data || data.length < pageSize) break;
+    offset += pageSize;
   }
-  for (const signal of data || []) await handleSignal(signal);
 }
 async function init() {
   if (!sb || !window.crypto?.subtle || !window.crypto?.randomUUID) return;
