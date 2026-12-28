@@ -87,7 +87,29 @@ using (
   and expires_at <= clock_timestamp()
 );
 
-do $$
+
+-- Any signed-in participant may trigger bounded metadata cleanup; the function
+-- deletes only expired signaling rows and never touches message or media data.
+create or replace function public.cleanup_expired_p2p_media_signals()
+returns integer
+language plpgsql
+security definer
+set search_path = ''
+as $
+declare v_deleted integer;
+begin
+  if auth.uid() is null then raise exception 'Authentication required'; end if;
+  delete from public.p2p_media_signals
+   where expires_at <= clock_timestamp();
+  get diagnostics v_deleted = row_count;
+  return v_deleted;
+end;
+$;
+
+revoke all on function public.cleanup_expired_p2p_media_signals() from public, anon;
+grant execute on function public.cleanup_expired_p2p_media_signals() to authenticated;
+
+do $
 begin
   alter publication supabase_realtime add table public.p2p_media_signals;
 exception when duplicate_object then
