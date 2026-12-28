@@ -53,6 +53,7 @@ async function openConversation(page, displayName) {
   await expect(conversation).toBeVisible();
   await conversation.click();
   await expect(page.locator("#thread-view")).toBeVisible();
+  await expect(page.locator("#thread-view")).toHaveAttribute("data-realtime", "connected", { timeout: 15000 });
 }
 
 test("two separate accounts exchange private messages in realtime", async ({ browser }) => {
@@ -136,6 +137,36 @@ test("two separate accounts exchange private messages in realtime", async ({ bro
     expect(readB.error).toBeFalsy();
     expect(readA.data.length).toBeGreaterThanOrEqual(2);
     expect(readB.data.length).toBeGreaterThanOrEqual(2);
+
+    // Verify public Home Feed changes reach the second signed-in browser in realtime.
+    await Promise.all([pageA.goto("/"), pageB.goto("/")]);
+    await Promise.all([attachTestClient(pageA), attachTestClient(pageB)]);
+    await Promise.all([
+      expect(pageA.locator("#feedList")).toHaveAttribute("data-realtime", "connected", { timeout: 15000 }),
+      expect(pageB.locator("#feedList")).toHaveAttribute("data-realtime", "connected", { timeout: 15000 })
+    ]);
+
+    const postBody = "Realtime feed check " + Date.now();
+    await pageA.locator("#postText").fill(postBody);
+    await pageA.locator('#postComposer button[type="submit"]').click();
+    const postId = await pageA.evaluate(async (body) => {
+      const result = await window.__nextgenE2EClient.from("home_feed_posts")
+        .select("id").eq("body", body).order("created_at", { ascending: false }).limit(1).single();
+      if (result.error) throw result.error;
+      return result.data.id;
+    }, postBody);
+    const postA = pageA.locator("#post-" + postId);
+    const postB = pageB.locator("#post-" + postId);
+    await expect(postB).toBeVisible({ timeout: 15000 });
+
+    await postB.getByRole("button", { name: /♡ Like/ }).click();
+    await expect(postA.getByRole("button", { name: /♥ Liked/ })).toBeVisible({ timeout: 15000 });
+
+    const commentBody = "Realtime comment check " + Date.now();
+    await postB.getByRole("button", { name: /Comment/ }).click();
+    await postB.locator(".ng-comment-input").fill(commentBody);
+    await postB.locator(".ng-comment-submit").click();
+    await expect(postA).toContainText(commentBody, { timeout: 15000 });
 
     if (accountC.email && accountC.password) {
       contextC = await browser.newContext();
