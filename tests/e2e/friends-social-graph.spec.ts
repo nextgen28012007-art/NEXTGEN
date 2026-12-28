@@ -22,6 +22,26 @@ test("Friends page is linked from Home, Profile and Messaging", async ({ page })
   }
 });
 
+test("Friend Requests has a dedicated nav entry and live count slot on all primary pages", async ({ page }) => {
+  for (const route of ["/", "/profile/", "/features/", "/messaging/", "/more/", "/friends/"]) {
+    await page.goto(route);
+    const requestLink = page.locator("[data-friend-requests-link]");
+    await expect(requestLink).toHaveCount(1);
+    await expect(requestLink).toHaveAttribute("href", /#requests$/);
+    await expect(requestLink.locator("[data-friend-request-count]")).toBeAttached();
+    await expect(page.locator('script[src*="topbar-friend-requests.js"]')).toHaveCount(1);
+  }
+});
+
+test("Friend Requests deep link targets the Requests tab", async ({ page }) => {
+  await page.goto("/friends/#requests");
+  await expect(page.locator('[data-social-tab="requests"]')).toBeAttached();
+  const friendsScript = await page.locator('script[type="module"][src$="friends.js"]').getAttribute("src");
+  expect(friendsScript).toBeTruthy();
+  const source = readFileSync("friends/friends.js", "utf8");
+  expect(source).toContain('requests: "requests"');
+});
+
 test("Friends database migration protects relationship ownership and blocks", async () => {
   const migration = readFileSync(
     "supabase/migrations/20261228153000_friends_social_graph.sql",
