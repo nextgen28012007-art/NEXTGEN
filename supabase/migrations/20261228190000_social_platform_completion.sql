@@ -13,6 +13,9 @@ alter table public.user_profiles
     check (interests_lifestyle is null or char_length(interests_lifestyle) <= 1000),
   add column if not exists personal_background text
     check (personal_background is null or char_length(personal_background) <= 1000);
+grant select (interests_lifestyle, personal_background) on public.user_profiles to authenticated;
+grant insert (interests_lifestyle, personal_background) on public.user_profiles to authenticated;
+grant update (interests_lifestyle, personal_background) on public.user_profiles to authenticated;
 
 alter table public.home_feed_posts
   add column if not exists audience text not null default 'public'
