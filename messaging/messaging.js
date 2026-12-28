@@ -74,6 +74,15 @@ async function init() {
     return;
   }
   await loadConversations();
+  const savedConversationId = sessionStorage.getItem("nextgen:last-open-conversation:" + user.id);
+  if (savedConversationId) {
+    const { data: conversations, error: restoreError } = await sb.rpc("list_direct_conversations");
+    const savedConversation = !restoreError
+      ? (conversations || []).find((item) => item.conversation_id === savedConversationId)
+      : null;
+    if (savedConversation) await openConversation(savedConversationId, savedConversation);
+    else sessionStorage.removeItem("nextgen:last-open-conversation:" + user.id);
+  }
   inboxChannel = sb.channel("direct-message-inbox-" + user.id)
     .on("postgres_changes", { event: "INSERT", schema: "public", table: "direct_messages" }, () => {
       window.clearTimeout(window.__nextgenInboxRefresh);
@@ -199,6 +208,7 @@ async function leaveActiveGroup() {
   activeChannel = null;
   if (previous) await sb.removeChannel(previous);
   activeConversation = null;
+  sessionStorage.removeItem("nextgen:last-open-conversation:" + user.id);
   activeConversationInfo = null;
   $("thread-view").hidden = true;
   $("thread-empty").hidden = false;
@@ -293,6 +303,7 @@ async function loadConversations() {
 }
 async function openConversation(id, person) {
   activeConversation = id;
+  sessionStorage.setItem("nextgen:last-open-conversation:" + user.id, id);
   activeConversationInfo = (person && typeof person === "object") ? person : (activeConversationInfo || {});
   const sequence = ++historyLoadSequence;
   if (activeChannel) {
