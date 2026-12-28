@@ -236,8 +236,14 @@ $("refresh-conversations").addEventListener("click", async () => {
   if (activeConversation) await loadMessages(activeConversation);
 });
 if (sb) {
-  sb.auth.onAuthStateChange((_event, session) => {
-    if (!session?.user) location.replace("../account/auth.html");
+  // Supabase emits INITIAL_SESSION with a null session for signed-out visitors.
+  // Do not redirect on that initial event: keep the public Messaging shell visible
+  // and let init() show the sign-in-required state. Redirect only after a user
+  // who was signed in explicitly signs out.
+  sb.auth.onAuthStateChange((event, session) => {
+    if (event === "SIGNED_OUT" && user && !session?.user) {
+      location.replace("../account/auth.html");
+    }
   });
 }
 init().catch((error) => {
