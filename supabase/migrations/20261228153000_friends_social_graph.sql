@@ -400,7 +400,7 @@ returns trigger
 language plpgsql
 security definer
 set search_path = ''
-as $
+as $$
 begin
   insert into public.user_block_cooldowns (blocker_id, blocked_id, unblocked_at)
   values (old.blocker_id, old.blocked_id, pg_catalog.now())
@@ -408,7 +408,7 @@ begin
   do update set unblocked_at = excluded.unblocked_at;
   return old;
 end;
-$;
+$$;
 revoke all on function public.record_user_unblock_cooldown() from public, anon, authenticated;
 
 drop trigger if exists user_blocks_record_unblock_cooldown on public.user_blocks;
@@ -421,7 +421,7 @@ returns trigger
 language plpgsql
 security definer
 set search_path = ''
-as $
+as $$
 declare
   v_unblocked_at timestamptz;
 begin
@@ -441,7 +441,7 @@ begin
 
   return new;
 end;
-$;
+$$;
 revoke all on function public.enforce_user_block_cooldown() from public, anon, authenticated;
 
 drop trigger if exists user_blocks_enforce_cooldown on public.user_blocks;
