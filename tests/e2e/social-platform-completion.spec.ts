@@ -96,6 +96,12 @@ test("Home Feed supports post reactions, threaded replies and owner comment cont
   expect(replies).toContain("'New reply'");
 });
 
+test("Friends migration uses valid PL/pgSQL dollar-quote delimiters", async () => {
+  const sql = readFileSync("supabase/migrations/20261228153000_friends_social_graph.sql", "utf8");
+  expect(sql).toContain("as $");
+  expect(sql).not.toMatch(/as \$(?!\$)/);
+});
+
 test("Database policy suite covers audience visibility, blocks and the 16-hour cooldown", async () => {
   const sql = readFileSync("supabase/tests/social_platform_rls_test.sql", "utf8");
   expect(sql).toContain("a friend sees public and friends-only posts");
