@@ -163,6 +163,13 @@ function renderDatabase() {
   ])));
   app.append(storage);
 
+  const publicNames = Array.isArray(t.public_anon_access_tables) ? t.public_anon_access_tables : [];
+  if (publicNames.includes("home_feed_posts")) {
+    const warning = panel("Public Home Feed visibility", "Home Feed posts, comments and likes currently have anonymous read access protected by RLS policies. The current posts table has no audience column, so treat Home Feed content as public—not friends-only or private.");
+    warning.append(pill("Public-read content", "warning"));
+    app.append(warning);
+  }
+
   const links = panel("Supabase project tools", "Open the official project dashboard for deeper checks and configuration. These links do not change settings.");
   links.append(externalLink("Database → Advisors ↗", "https://supabase.com/dashboard/project/pmxplsuezcyxcvypvkmt/database/advisors"));
   links.append(externalLink("Database → Tables ↗", "https://supabase.com/dashboard/project/pmxplsuezcyxcvypvkmt/editor"));
