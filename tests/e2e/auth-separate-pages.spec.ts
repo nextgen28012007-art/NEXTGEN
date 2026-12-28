@@ -64,3 +64,28 @@ test("login accepts an email or phone identifier while registration remains emai
   await expect(page.locator("#register-email")).toHaveAttribute("type", "email");
   await expect(page.locator("#register-phone")).toHaveCount(0);
 });
+
+test("Personal Details has a separate name-change preview and 55-day cooldown", async ({ page }) => {
+  const htmlResponse = await page.request.get("/account/profile.html");
+  expect(htmlResponse.ok()).toBeTruthy();
+  const html = await htmlResponse.text();
+  expect(html).toContain('id="name-change-form"');
+  expect(html).toContain('id="preview-name"');
+  expect(html).toContain('id="confirm-name-change"');
+  expect(html).toContain("once every 55 days");
+  expect(html).toContain('id="display-name" required minlength="2" maxlength="40" readonly');
+
+  const scriptResponse = await page.request.get("/account/profile.js");
+  expect(scriptResponse.ok()).toBeTruthy();
+  const script = await scriptResponse.text();
+  expect(script).toContain("55*24*60*60*1000");
+  expect(script).toContain("Confirm only if the new name is correct");
+  expect(script).toContain("display_name_changed_at");
+
+  const migrationResponse = await page.request.get("/supabase/migrations/20261228183000_user_display_name_change_cooldown.sql");
+  expect(migrationResponse.ok()).toBeTruthy();
+  const migration = await migrationResponse.text();
+  expect(migration).toContain("interval '55 days'");
+  expect(migration).toContain("private.user_name_change_history");
+  expect(migration).toContain("user_profiles_enforce_display_name_cooldown");
+});
