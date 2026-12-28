@@ -218,7 +218,7 @@ begin
     from public.direct_conversation_members m
    where m.conversation_id = p_conversation_id
      and m.user_id = auth.uid() and m.left_at is null;
-  if v_role not in ('owner','admin') then
+  if coalesce(v_role,'') not in ('owner','admin') then
     raise exception using errcode='42501', message='Only group admins can add members';
   end if;
   if p_user_id is null or not exists (
@@ -329,7 +329,10 @@ begin
 end;
 $$;
 
-create or replace function private.list_direct_conversations_impl()
+drop function if exists public.list_direct_conversations();
+drop function if exists private.list_direct_conversations_impl();
+
+create function private.list_direct_conversations_impl()
 returns table(
   conversation_id uuid,
   other_user_id uuid,
