@@ -35,15 +35,27 @@ async function signInThroughSupabase(page, credentials) {
   }, credentials);
 }
 
+async function attachTestClient(page) {
+  await page.evaluate(async () => {
+    const { createClient } = await import("https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm");
+    const config = window.NEXTGEN_SUPABASE_CONFIG || {};
+    const client = createClient(config.url, config.publishableKey);
+    const current = await client.auth.getUser();
+    if (current.error || !current.data?.user) throw current.error || new Error("Test session was not restored.");
+    window.__nextgenE2EClient = client;
+  });
+}
+
 async function openConversation(page, displayName) {
   await page.goto("/messaging/");
+  await attachTestClient(page);
   const conversation = page.getByRole("button", { name: new RegExp(displayName.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")) });
   await expect(conversation).toBeVisible();
   await conversation.click();
   await expect(page.locator("#thread-view")).toBeVisible();
 }
 
-test("two separate accounts exchange private messages in realtime", async ({ browser, baseURL }) => {
+test("two separate accounts exchange private messages in realtime", async ({ browser }) => {
   test.skip(
     !accountA.email || !accountA.password || !accountB.email || !accountB.password,
     "Set NEXTGEN_E2E_USER_A_EMAIL/PASSWORD and NEXTGEN_E2E_USER_B_EMAIL/PASSWORD to run the two-account live test."
@@ -55,8 +67,8 @@ test("two separate accounts exchange private messages in realtime", async ({ bro
   try {
     const pageA = await contextA.newPage();
     const pageB = await contextB.newPage();
-    await pageA.goto(baseURL + "/account/auth.html");
-    await pageB.goto(baseURL + "/account/auth.html");
+    await pageA.goto("/account/auth.html");
+    await pageB.goto("/account/auth.html");
     const [signedA, signedB] = await Promise.all([
       signInThroughSupabase(pageA, accountA),
       signInThroughSupabase(pageB, accountB)
@@ -128,7 +140,7 @@ test("two separate accounts exchange private messages in realtime", async ({ bro
     if (accountC.email && accountC.password) {
       contextC = await browser.newContext();
       const pageC = await contextC.newPage();
-      await pageC.goto(baseURL + "/account/auth.html");
+      await pageC.goto("/account/auth.html");
       const signedC = await signInThroughSupabase(pageC, accountC);
       test.skip(signedC.mfaRequired, "The optional isolation account requires an additional TOTP step.");
       const outsiderRead = await pageC.evaluate(async (id) =>
