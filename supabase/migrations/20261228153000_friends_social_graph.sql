@@ -243,10 +243,10 @@ as $$
     from public.user_profiles p
    where auth.uid() is not null
      and p.id <> auth.uid()
-     and length(pg_catalog.btrim(coalesce(p_query, ''))) between 2 and 40
+     and length(pg_catalog.ltrim(pg_catalog.btrim(coalesce(p_query, '')), '@')) between 2 and 40
      and (
-       pg_catalog.strpos(pg_catalog.lower(coalesce(p.display_name, '')), pg_catalog.lower(pg_catalog.btrim(p_query))) > 0
-       or pg_catalog.strpos(pg_catalog.lower(coalesce(p.username, '')), pg_catalog.lower(pg_catalog.btrim(p_query))) > 0
+       pg_catalog.strpos(pg_catalog.lower(coalesce(p.display_name, '')), pg_catalog.lower(pg_catalog.ltrim(pg_catalog.btrim(p_query), '@'))) > 0
+       or pg_catalog.strpos(pg_catalog.lower(coalesce(p.username, '')), pg_catalog.lower(pg_catalog.ltrim(pg_catalog.btrim(p_query), '@'))) > 0
      )
      and not exists (
        select 1 from public.user_blocks b
