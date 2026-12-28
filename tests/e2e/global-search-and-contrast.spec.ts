@@ -34,6 +34,14 @@ test.describe("Global Search", () => {
     await expect(page.getByRole("heading", { name: "Search NEXTGEN" })).toBeVisible();
   });
 
+
+  test("Home top bar includes a Notification link to the inbox", async ({ page }) => {
+    await page.goto("/");
+    const notifications = page.getByRole("link", { name: /Notifications/ });
+    await expect(notifications).toBeVisible();
+    await expect(notifications).toHaveAttribute("href", "account/notifications.html");
+  });
+
   test("dedicated search page includes private history and delete controls", async ({ page }) => {
     await page.goto("/search/");
     await expect(page.getByRole("heading", { name: "Recent Searches" })).toBeVisible();
