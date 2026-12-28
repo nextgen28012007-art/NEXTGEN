@@ -1,92 +1,37 @@
-import { createClient } from "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.1/+esm";
-const cfg = window.NEXTGEN_SUPABASE_CONFIG || {};
-const root = document.getElementById("profileEditor");
-const statusEl = document.getElementById("profileStatus");
-const form = document.getElementById("profileForm");
-form.hidden = true;
-const emailEl = document.getElementById("profileEmail");
-const nameEl = document.getElementById("profileDisplayName");
-const usernameEl = document.getElementById("profileUsername");
-const bioEl = document.getElementById("profileBio");
-const languageEl = document.getElementById("profileLanguage");
-const saveButton = document.getElementById("saveProfile");
-const setStatus = (message, error = false) => {
-  statusEl.textContent = message;
-  statusEl.dataset.state = error ? "error" : "success";
-};
-const client = cfg.url && cfg.publishableKey ? createClient(cfg.url, cfg.publishableKey) : null;
-
-async function initProfile() {
-  if (!client) {
-    setStatus("Account configuration is unavailable. Please contact NEXTGEN Support.", true);
-    form.hidden = true;
-    return;
-  }
-  const { data: authData, error: authError } = await client.auth.getUser();
-  const user = authData?.user;
-  if (authError || !user) {
-    root.innerHTML = '<h2>Sign in required</h2><p>Sign in to view and edit your own profile.</p><a href="../account/auth.html">Go to sign in</a>';
-    form.hidden = true;
-    setStatus("You are not signed in.", true);
-    return;
-  }
-  emailEl.textContent = user.email || "Email not available";
-  let profile = null;
-  const { data: loadedProfile, error } = await client.from("user_profiles")
-    .select("id,username,display_name,bio,preferred_language,avatar_path")
-    .eq("id", user.id)
-    .maybeSingle();
-  if (error) {
-    setStatus("Profile could not be loaded: " + error.message, true);
-    return;
-  }
-  profile = loadedProfile;
-  nameEl.value = profile?.display_name || user.user_metadata?.display_name || "";
-  usernameEl.value = profile?.username || "";
-  bioEl.value = profile?.bio || "";
-  languageEl.value = profile?.preferred_language || "bn";
-  document.getElementById("profileInitial").textContent = (nameEl.value || user.email || "N").trim().slice(0,1).toUpperCase();
-  setStatus("Your private account profile is loaded. Only your own profile can be edited here.");
-  form.hidden = false;
-  form.addEventListener("submit", async event => {
-    event.preventDefault();
-    const display_name = nameEl.value.trim();
-    const username = usernameEl.value.trim();
-    const bio = bioEl.value.trim();
-    const preferred_language = languageEl.value;
-    if (!display_name || display_name.length > 60) {
-      setStatus("Display name must contain 1–60 characters.", true);
-      nameEl.focus();
-      return;
-    }
-    if (username && !/^[A-Za-z0-9_]{3,30}$/.test(username)) {
-      setStatus("Username must be 3–30 characters using letters, numbers or underscore.", true);
-      usernameEl.focus();
-      return;
-    }
-    if (bio.length > 280) {
-      setStatus("Bio must be 280 characters or fewer.", true);
-      bioEl.focus();
-      return;
-    }
-    saveButton.disabled = true;
-    saveButton.textContent = "Saving…";
-    const values = { username: username || null, display_name, bio: bio || null, preferred_language, updated_at: new Date().toISOString() };
-    const write = profile
-      ? await client.from("user_profiles").update(values).eq("id", user.id).select("id").single()
-      : await client.from("user_profiles").insert({ id: user.id, ...values }).select("id").single();
-    saveButton.disabled = false;
-    saveButton.textContent = "Save profile";
-    if (write.error) {
-      setStatus("Profile was not saved: " + write.error.message, true);
-      return;
-    }
-    profile = write.data;
-    document.getElementById("profileInitial").textContent = display_name.slice(0,1).toUpperCase();
-    setStatus("Profile saved successfully.");
-  });
+function renderProfileDetails(){
+ const bio=$("profileBioDisplay");bio.textContent=profile.bio||"Add a short introduction about you.";
+ const groups=[
+  {section:"personalBackgroundSection",list:"personalBackgroundList",items:[["Hometown",profile.hometown],["Current City",profile.current_city],["Country",profile.country],["Languages",profile.languages],["Education",profile.education],["Institution",profile.institution],["Profession",profile.profession],["Workplace",profile.workplace]]},
+  {section:"interestsLifestyleSection",list:"interestsLifestyleList",items:[["Hobbies",profile.hobbies],["Favorite Music",profile.favorite_music],["Favorite Books",profile.favorite_books],["Favorite Movies",profile.favorite_movies],["Favorite Activities",profile.favorite_activities],["Interests & Categories",profile.interest_categories],["Personal Quote",profile.personal_quote]]}
+ ];
+ for(const group of groups){const section=$(group.section),list=$(group.list);list.replaceChildren();let count=0;
+  for(const [label,raw] of group.items){const value=Array.isArray(raw)?raw.filter(Boolean).join(", "):String(raw||"").trim();if(!value)continue;
+   const dt=document.createElement("dt"),dd=document.createElement("dd");dt.textContent=label;dd.textContent=value;list.append(dt,dd);count++;
+  }section.hidden=count===0;
+ }
 }
-initProfile().catch(error => {
-  console.error("NEXTGEN profile error", error);
-  setStatus("Could not load your profile. Please try again later.", true);
-});
+import { createClient } from "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.1/+esm";
+const cfg=window.NEXTGEN_SUPABASE_CONFIG||{};
+const $=id=>document.getElementById(id);
+const statusEl=$("profileStatus"),form=$("profileForm"),saveButton=$("saveProfile");
+const client=cfg.url&&cfg.publishableKey?createClient(cfg.url,cfg.publishableKey):null;
+const BUCKET="profile-media",MAX_FILE_BYTES=5*1024*1024;
+let user=null,profile=null;
+const editors={
+ avatar:{input:["avatarGallery","avatarCamera"],preview:"avatarPreview",placeholder:"avatarPlaceholder",tools:"avatarCropTools",zoom:"avatarZoom",x:"avatarX",y:"avatarY",save:"saveAvatar",remove:"removeAvatar",column:"avatar_path",folder:"avatar",width:512,height:512},
+ cover:{input:["coverGallery","coverCamera"],preview:"coverPreview",placeholder:"coverPreviewPlaceholder",tools:"coverCropTools",zoom:"coverZoom",x:"coverX",y:"coverY",save:"saveCover",remove:"removeCover",column:"cover_path",folder:"cover",width:1500,height:500}
+};
+const drafts={avatar:null,cover:null};
+const setStatus=(message,error=false)=>{statusEl.textContent=message;statusEl.dataset.state=error?"error":"success";};
+function publicUrl(path){if(!path)return "";return client.storage.from(BUCKET).getPublicUrl(path).data.publicUrl;}
+function showCurrent(kind,path){const e=editors[kind],img=$(e.preview),placeholder=$(e.placeholder);if(path){img.src=publicUrl(path);img.hidden=false;placeholder.hidden=true;if(kind==="avatar"){const avatar=$("profileInitial");avatar.classList.add("has-photo");avatar.style.backgroundImage="url("+JSON.stringify(publicUrl(path))+")";avatar.style.backgroundSize="cover";avatar.style.backgroundPosition="center";}else{$("coverDisplay").style.backgroundImage="url("+JSON.stringify(publicUrl(path))+")";$("coverFallback").hidden=true;}}else{img.removeAttribute("src");img.hidden=true;placeholder.hidden=false;if(kind==="avatar"){const avatar=$("profileInitial");avatar.classList.remove("has-photo");avatar.style.backgroundImage="";}else{$("coverDisplay").style.backgroundImage="";$("coverFallback").hidden=false;}}}
+function imageFile(file){return file&&["image/jpeg","image/png","image/webp"].includes(file.type)&&file.size<=MAX_FILE_BYTES;}
+function previewDraft(kind,file){const e=editors[kind];if(!imageFile(file)){setStatus("Choose a JPEG, PNG or WebP image up to 5 MB.",true);return;}const url=URL.createObjectURL(file);if(drafts[kind]?.url)URL.revokeObjectURL(drafts[kind].url);drafts[kind]={file,url,image:null};const img=new Image();img.onload=()=>{drafts[kind].image=img;$(e.preview).src=url;$(e.preview).hidden=false;$(e.placeholder).hidden=true;$(e.tools).hidden=false;setStatus("Adjust the crop preview, then save your "+(kind==="avatar"?"profile photo":"cover photo")+".");};img.onerror=()=>{URL.revokeObjectURL(url);drafts[kind]=null;setStatus("This image could not be opened. Choose another image.",true);};img.src=url;}
+function cropBlob(kind){const e=editors[kind],draft=drafts[kind];if(!draft?.image)throw new Error("Choose an image first.");const canvas=document.createElement("canvas");canvas.width=e.width;canvas.height=e.height;const ctx=canvas.getContext("2d");const img=draft.image;const zoom=Number($(e.zoom).value);const scale=Math.max(e.width/img.naturalWidth,e.height/img.naturalHeight)*zoom;const w=img.naturalWidth*scale,h=img.naturalHeight*scale;const extraX=Math.max(0,w-e.width),extraY=Math.max(0,h-e.height);const x=-(extraX*Number($(e.x).value)/100),y=-(extraY*Number($(e.y).value)/100);ctx.drawImage(img,x,y,w,h);return new Promise((resolve,reject)=>canvas.toBlob(blob=>blob?resolve(blob):reject(new Error("Image processing failed. Try another image.")),"image/webp",.86));}
+async function savePhoto(kind){const e=editors[kind],button=$(e.save),draft=drafts[kind];button.disabled=true;try{if(!user||!draft?.image)throw new Error("Choose a photo and review its crop first.");const blob=await cropBlob(kind);if(blob.size>3*1024*1024)throw new Error("The processed image is too large. Reduce zoom or choose another image.");const path=user.id+"/"+e.folder+"/"+crypto.randomUUID()+".webp";const{error:uploadError}=await client.storage.from(BUCKET).upload(path,blob,{contentType:"image/webp",cacheControl:"31536000",upsert:false});if(uploadError)throw uploadError;const{error:updateError}=await client.from("user_profiles").update({[e.column]:path,updated_at:new Date().toISOString()}).eq("id",user.id);if(updateError){await client.storage.from(BUCKET).remove([path]);throw updateError;}const oldPath=profile?.[e.column];profile[e.column]=path;showCurrent(kind,path);if(oldPath&&oldPath.startsWith(user.id+"/"+e.folder+"/")){const{error:removeError}=await client.storage.from(BUCKET).remove([oldPath]);if(removeError)console.warn("Previous profile image cleanup failed",removeError);}URL.revokeObjectURL(draft.url);drafts[kind]=null;$(e.tools).hidden=true;setStatus((kind==="avatar"?"Profile photo":"Cover photo")+" saved successfully.");}catch(error){setStatus("Photo was not changed: "+(error?.message||"Please try again."),true);}finally{button.disabled=false;}}
+async function removePhoto(kind){const e=editors[kind],button=$(e.remove),oldPath=profile?.[e.column];if(!oldPath){setStatus("There is no "+(kind==="avatar"?"profile photo":"cover photo")+" to remove.");return;}if(!confirm("Remove your "+(kind==="avatar"?"profile photo":"cover photo")+"?"))return;button.disabled=true;try{const{error}=await client.from("user_profiles").update({[e.column]:null,updated_at:new Date().toISOString()}).eq("id",user.id);if(error)throw error;profile[e.column]=null;showCurrent(kind,null);if(oldPath.startsWith(user.id+"/"+e.folder+"/")){const result=await client.storage.from(BUCKET).remove([oldPath]);if(result.error)console.warn("Photo removed from profile but storage cleanup failed",result.error);}setStatus((kind==="avatar"?"Profile photo":"Cover photo")+" removed.");}catch(error){setStatus("Photo could not be removed: "+(error?.message||"Please try again."),true);}finally{button.disabled=false;}}
+async function initProfile(){if(!client){setStatus("Account configuration is unavailable. Please contact NEXTGEN Support.",true);return;}const{data,error:authError}=await client.auth.getUser();if(authError||!data?.user){$("profileEditor").innerHTML='<h2>Sign in required</h2><p>Sign in to view and edit your own profile.</p><a href="../account/auth.html">Go to sign in</a>';return;}user=data.user;$("profileEmail").textContent=user.email||"Email not available";const{data:loaded,error}=await client.from("user_profiles").select("id,nextgen_id,username,display_name,bio,preferred_language,avatar_path,cover_path,hometown,current_city,country,languages,education,institution,profession,workplace,hobbies,favorite_music,favorite_books,favorite_movies,favorite_activities,interest_categories,personal_quote").eq("id",user.id).maybeSingle();if(error)throw error;if(!loaded)throw new Error("Your profile could not be found.");profile=loaded;$("profileNextgenId").textContent=profile.nextgen_id?"NEXTGEN ID: "+profile.nextgen_id:"NEXTGEN ID will appear after account setup";$("profileDisplayName").value=profile.display_name||"";$("profileDisplayLabel").textContent=profile.display_name||"NEXTGEN Member";$("profileUsername").value=profile.username||"";$("profileUsernameLabel").textContent=profile.username?"@"+profile.username:"Username not set";$("profileBio").value=profile.bio||"";renderProfileDetails();$("profileLanguage").value=profile.preferred_language||"bn";$("profileInitial").textContent=(profile.display_name||user.email||"N").trim().slice(0,1).toUpperCase();showCurrent("avatar",profile.avatar_path);showCurrent("cover",profile.cover_path);form.hidden=false;setStatus("Your profile is loaded. Display name and username are managed separately.");}
+for(const [kind,e] of Object.entries(editors)){for(const id of e.input)$(id).addEventListener("change",event=>{const file=event.target.files?.[0];if(file)previewDraft(kind,file);event.target.value="";});$(e.save).addEventListener("click",()=>savePhoto(kind));$(e.remove).addEventListener("click",()=>removePhoto(kind));for(const id of [e.zoom,e.x,e.y])$(id).addEventListener("input",()=>{const draft=drafts[kind];if(draft?.url){const preview=$(e.preview);preview.style.objectPosition=$(e.x).value+"% "+$(e.y).value+"%";preview.style.transform="scale("+$(e.zoom).value+")";}});}
+form.addEventListener("submit",async event=>{event.preventDefault();if(!user)return;saveButton.disabled=true;const values={bio:$("profileBio").value.trim()||null,preferred_language:$("profileLanguage").value,updated_at:new Date().toISOString()};const{error}=await client.from("user_profiles").update(values).eq("id",user.id);saveButton.disabled=false;if(error){setStatus("Profile details were not saved: "+error.message,true);return;}profile={...profile,...values};setStatus("Profile details saved.");});
+document.querySelectorAll("[data-profile-tab]").forEach(button=>button.addEventListener("click",()=>{document.querySelectorAll("[data-profile-tab]").forEach(item=>{const active=item===button;item.classList.toggle("is-active",active);item.setAttribute("aria-selected",String(active));});const names={posts:"Your posts will appear here when the feed is connected.",photos:"Your shared photos will appear here.",stories:"Your active Stories will appear here.",liked:"Posts you like will appear here.",friends:"Your friends will appear here. Friends are separate from Followers and Following."};$("profileTabPanel").textContent=names[button.dataset.profileTab];}));
+initProfile().catch(error=>{console.error("NEXTGEN profile error",error);setStatus("Could not load your profile. "+(error?.message||"Please try again later."),true);});
