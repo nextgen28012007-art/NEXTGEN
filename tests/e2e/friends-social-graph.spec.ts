@@ -6,8 +6,8 @@ test("Friends page exposes separate social graph sections", async ({ page }) => 
   expect(response).not.toBeNull();
   expect(response!.status()).toBeLessThan(400);
   await expect(page.getByRole("heading", { name: "Friends & Social" })).toBeVisible();
-  for (const label of ["Requests", "Friends", "Followers", "Following", "Find People", "Blocked"]) {
-    await expect(page.getByRole("tab", { name: label })).toBeVisible();
+  for (const tab of ["requests", "friends", "followers", "following", "search", "blocked"]) {
+    await expect(page.locator('[data-social-tab="' + tab + '"]')).toBeVisible();
   }
   await expect(page.locator("#socialSearch")).toHaveAttribute("minlength", "2");
   await expect(page.locator("#socialSearch")).toHaveAttribute("maxlength", "40");
