@@ -260,6 +260,9 @@ begin
     raise exception using errcode='42501', message='Only group admins can remove members';
   end if;
   if v_target_role is null then raise exception 'Active group member not found'; end if;
+  if v_role='admin' and v_target_role='admin' then
+    raise exception using errcode='42501', message='Admins cannot remove another admin';
+  end if;
   if v_target_role='owner' or p_user_id=auth.uid() then
     raise exception 'Owner cannot be removed; use Leave Group to transfer ownership';
   end if;
