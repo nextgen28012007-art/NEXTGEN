@@ -293,8 +293,8 @@ as $$
     ) rel on true
    where auth.uid() is not null
    order by rel.connected_at desc
-   limit pg_catalog.least(pg_catalog.greatest(coalesce(p_limit, 50), 1), 50)
-   offset pg_catalog.greatest(coalesce(p_offset, 0), 0);
+   limit least(greatest(coalesce(p_limit, 50), 1), 50)
+   offset greatest(coalesce(p_offset, 0), 0);
 $$;
 
 create or replace function public.list_social_requests(
@@ -331,8 +331,8 @@ as $$
        or (p_direction = 'outgoing' and fr.requester_id = auth.uid())
      )
    order by fr.created_at desc
-   limit pg_catalog.least(pg_catalog.greatest(coalesce(p_limit, 50), 1), 50)
-   offset pg_catalog.greatest(coalesce(p_offset, 0), 0);
+   limit least(greatest(coalesce(p_limit, 50), 1), 50)
+   offset greatest(coalesce(p_offset, 0), 0);
 $$;
 
 create or replace function public.get_social_counts()
