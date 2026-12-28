@@ -67,3 +67,29 @@ test("Owner Security Center browser code does not expose privileged Supabase key
   expect(source).toContain('sb.rpc("owner_security_snapshot")');
   expect(source).toContain("onAuthStateChange");
 });
+
+test("User-generated feed and message content is rendered as text, not parsed as HTML", async () => {
+  const community = readFileSync("community/community.js", "utf8");
+  const homeFeed = readFileSync("assets/js/home-feed.js", "utf8");
+  const messaging = readFileSync("messaging/messaging.js", "utf8");
+  const moderation = readFileSync("admin/community-moderation.js", "utf8");
+
+  expect(community).toContain("n.textContent=text");
+  expect(community).toContain("document.createTextNode(c.body)");
+  expect(homeFeed).toContain("el.textContent = text");
+  expect(homeFeed).toContain('make("p", "ng-post-body", post.body)');
+  expect(messaging).toContain("el.textContent = text");
+  expect(messaging).toContain('node("span", "", message.body)');
+  expect(moderation).toContain("const esc=v=>String(v??\"\").replace(/[&<>\\\"']/g");
+  expect(moderation).toContain("esc(r.post?.body");
+});
+
+test("Cloudflare Pages baseline headers and CSP remain report-only pending compatibility review", async () => {
+  const headers = readFileSync("_headers", "utf8");
+  expect(headers).toContain("X-Content-Type-Options: nosniff");
+  expect(headers).toContain("X-Frame-Options: SAMEORIGIN");
+  expect(headers).toContain("Referrer-Policy: strict-origin-when-cross-origin");
+  expect(headers).toContain("Strict-Transport-Security:");
+  expect(headers).toContain("Content-Security-Policy-Report-Only:");
+  expect(headers).not.toMatch(/^\\s*Content-Security-Policy:/m);
+});
