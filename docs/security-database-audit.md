@@ -10,7 +10,8 @@ This is a read-only inspection of the live NEXTGEN Supabase project and the GitH
 - All 8 private-schema tables have RLS enabled.
 - No table grants to `anon` or `authenticated` were found on the 8 private-schema tables.
 - The `private` schema is not part of the exposed Data API schemas; the live Data API configuration previously showed `public` and `extensions`.
-- Four public tables have an `anon` table-level grant: `education_classes`, `home_feed_comments`, `home_feed_likes`, and `home_feed_posts`. Each has RLS enabled; anonymous grants are not equivalent to unrestricted row access. Their policies still need to be reviewed against the intended public-feed and published-class behavior.
+- Four public tables have an `anon` table-level grant: `education_classes`, `home_feed_comments`, `home_feed_likes`, and `home_feed_posts`. Each has RLS enabled. The Home Feed post/comment/like policies currently allow anonymous SELECT with a true predicate, and the posts table has no audience field. Therefore Home Feed content is public-read today; do not present it as friends-only or private until audience controls are implemented.
+- The existing Messaging directory RPC did not honor `user_privacy_preferences.profile_discoverable`, even though that preference defaults to false. The staged security migration now applies a default-deny filter: only users with an explicit `profile_discoverable = true` preference are returned in new-user search. Existing conversations remain unaffected.
 - The `home-feed` Storage bucket is public, limited to 1 MiB, and permits JPEG, PNG, and WebP. Public bucket visibility means its objects can be read without signing in; keep only intentionally public media there.
 - Password encryption reports `scram-sha-256`; PostgreSQL `row_security` is on.
 
