@@ -79,7 +79,7 @@ test("Personal Details has a separate name-change preview and 55-day cooldown", 
   expect(scriptResponse.ok()).toBeTruthy();
   const script = await scriptResponse.text();
   expect(script).toContain("55*24*60*60*1000");
-  expect(script).toContain("Confirm only if the new name is correct");
+  expect(html).toContain("Confirm only if the new name is correct");
   expect(script).toContain("display_name_changed_at");
 
   const migrationResponse = await page.request.get("/supabase/migrations/20261228183000_user_display_name_change_cooldown.sql");
