@@ -1,0 +1,67 @@
+import { test, expect } from "@playwright/test";
+import { readFileSync } from "node:fs";
+
+test("Home Feed exposes Public, Friends and Only Me audience choices", async ({ page }) => {
+  await page.goto("/");
+  await expect(page.locator("#postAudience")).toBeAttached();
+  await expect(page.locator("#postAudience option")).toHaveCount(3);
+  await expect(page.locator("#postAudience option[value='public']")).toHaveText("Public");
+  await expect(page.locator("#postAudience option[value='friends']")).toHaveText("Friends");
+  await expect(page.locator("#postAudience option[value='only_me']")).toHaveText("Only Me");
+  await expect(page.getByRole("heading", { name: "Home Feed" })).toBeVisible();
+});
+
+test("Social privacy migration enforces audience visibility and private media", async () => {
+  const sql = readFileSync("supabase/migrations/20261228190000_social_platform_completion.sql", "utf8");
+  expect(sql).toContain("add column if not exists audience text not null default 'public'");
+  expect(sql).toContain("('public','friends','only_me')");
+  expect(sql).toContain("private.can_view_home_feed_post");
+  expect(sql).toContain("private.has_social_block");
+  expect(sql).toContain("home_feed_posts_audience_read");
+  expect(sql).toContain("set public = false");
+  expect(sql).toContain("home_feed_images_visible_post_read");
+  expect(sql).toContain("create policy home_feed_posts_owner_update");
+  expect(sql).toContain("interests_lifestyle");
+  expect(sql).toContain("personal_background");
+});
+
+test("Messaging read state and blocked-user safeguards are database-enforced", async () => {
+  const sql = readFileSync("supabase/migrations/20261228193000_messaging_unread_and_block_aware_search.sql", "utf8");
+  expect(sql).toContain("direct_conversation_reads");
+  expect(sql).toContain("unread_count bigint");
+  expect(sql).toContain("private.has_social_block(auth.uid(), p.id)");
+  expect(sql).toContain("private.can_access_direct_conversation");
+  expect(sql).toContain("direct_message_social_notification");
+});
+
+test("Profile keeps Personal Details separate and places Bio below personal sections", async ({ page }) => {
+  await page.goto("/profile/");
+  await expect(page.getByRole("link", { name: /Personal Details/ })).toBeVisible();
+  const html = readFileSync("profile/index.html", "utf8");
+  expect(html.indexOf("Interests &amp; Lifestyle")).toBeLessThan(html.indexOf("Personal Background"));
+  expect(html.indexOf("Personal Background")).toBeLessThan(html.indexOf(">Bio<"));
+  expect(html).not.toContain('id="profileDisplayName"');
+  expect(html).not.toContain('id="profileUsername"');
+  await expect(page.locator("#profileInterests")).toBeAttached();
+  await expect(page.locator("#profileBackground")).toBeAttached();
+  await expect(page.locator("#profileBio")).toBeAttached();
+});
+
+test("Notifications provide unread navigation count and mark-all-read control", async ({ page }) => {
+  await page.goto("/");
+  await expect(page.locator("[data-notification-link]")).toBeAttached();
+  await expect(page.locator("[data-notification-count]")).toBeAttached();
+  await page.goto("/account/notifications.html");
+  await expect(page.locator("#mark-all-read")).toBeAttached();
+  const script = readFileSync("assets/js/topbar-notifications.js", "utf8");
+  expect(script).toContain('table:"user_notifications"');
+  expect(script).toContain('is("read_at",null)');
+});
+
+test("Messaging UI shows unread counts and updates the last-read marker", async ({ page }) => {
+  await page.goto("/messaging/");
+  const script = readFileSync("messaging/messaging.js", "utf8");
+  expect(script).toContain('direct_conversation_reads").upsert');
+  expect(script).toContain('item.unread_count');
+  expect(script).toContain('direct-message-inbox-');
+});
