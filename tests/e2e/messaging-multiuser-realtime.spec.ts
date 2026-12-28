@@ -69,7 +69,6 @@ test("two separate accounts exchange messages in realtime and outsiders cannot r
       if (result.error) throw result.error;
       return result.data;
     }, signedB.userId);
-    const displayNameB = profileB.display_name || profileB.username || "NEXTGEN user";
     const searchTerm = profileB.username || profileB.display_name;
     expect(searchTerm?.length).toBeGreaterThanOrEqual(2);
 
