@@ -9,6 +9,16 @@
 <script src="admin/config.js"></script>
 <script src="assets/js/social-platform.js?v=3" defer></script>
 <script type="module" src="assets/js/home-feed.js?v=1"></script>
+<style>
+.ng-home-search{padding:10px}
+.ng-home-search-link{display:flex;align-items:center;gap:12px;min-height:58px;padding:10px 12px;border:1px solid #b9dcf7;border-radius:14px;background:#f1f8ff;color:#092b55;text-decoration:none}
+.ng-home-search-link>span:first-child{display:grid;place-items:center;width:38px;height:38px;flex:0 0 38px;border-radius:12px;background:#dcefff;font-size:27px}
+.ng-home-search-link>span:nth-child(2){display:grid;gap:3px;flex:1;min-width:0}
+.ng-home-search-link strong{font-size:14px}
+.ng-home-search-link small{font-size:11px;color:#426487}
+.ng-home-search-link>span:last-child{font-size:20px}
+.ng-home-search-link:hover{background:#e5f3ff;border-color:#87bde8}
+</style>
 </head>
 <body>
 <header class="ng-topbar">
@@ -21,6 +31,7 @@
 </header>
 <main class="ng-layout">
 <aside class="ng-left">
+<section class="ng-card ng-home-search"><a class="ng-home-search-link" href="search/" aria-label="Open NEXTGEN Search"><span aria-hidden="true">⌕</span><span><strong>Search NEXTGEN</strong><small>Find features, people and IDs</small></span><span aria-hidden="true">→</span></a></section>
 <section class="ng-card ng-welcome"><img class="ng-mark" src="assets/brand/nextgen-logo.svg" alt="NEXTGEN"><h2>Welcome to NEXTGEN</h2><p>Dream · Learn · Grow</p><div class="ng-user"><span class="ng-avatar large">S</span><div><strong>My NEXTGEN Profile</strong><small>Signed-in account details load here</small></div></div></section>
 <section class="ng-card"><h3>Quick Access</h3><a href="features/">Explore Features</a><a href="messaging/">Messages</a><a href="more/#security">Security</a><a href="more/#support">Help &amp; Support</a></section>
 </aside>
