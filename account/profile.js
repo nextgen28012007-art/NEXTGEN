@@ -11,11 +11,11 @@ function normalizePhoneNumber(raw){
  return phone;
 }
 function normalizeDisplayName(raw){
- const name=String(raw||"").trim().replace(/\\s+/gu," ");
+ const name=String(raw||"").trim().replace(/\s+/gu," ");
  const length=Array.from(name).length;
  if(length<2||length>40)throw new Error("Name must contain 2 to 40 characters.");
- if(!/^[\\p{L}\\p{M}][\\p{L}\\p{M} .'-]*$/u.test(name))throw new Error("Use Bengali or English letters, spaces, hyphens, apostrophes, or periods only.");
- if(/https?:\\/\\/|www\\./i.test(name))throw new Error("Links and URLs are not allowed in a display name.");
+ if(!/^[\p{L}\p{M}][\p{L}\p{M} .'-]*$/u.test(name))throw new Error("Use Bengali or English letters, spaces, hyphens, apostrophes, or periods only.");
+ if(/https?:\/\/|www[.]/i.test(name))throw new Error("Links and URLs are not allowed in a display name.");
  return name;
 }
 function showNameStatus(message){$("#name-change-status").textContent=message;}
