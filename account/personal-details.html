@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#dff1ff"><title>Personal Details | NEXTGEN</title>
+<link rel="stylesheet" href="../assets/css/winter-theme.css?v=black-text-1">
+<link rel="stylesheet" href="../assets/css/social-platform.css?v=profile-details-1">
+<script src="../admin/config.js"></script>
+<script type="module" src="personal-details.js"></script>
+</head>
+<body>
+<header class="ng-topbar"><a class="ng-brand" href="../index.html"><img src="../assets/brand/nextgen-logo.svg" alt="NEXTGEN"></a><nav class="ng-nav" aria-label="Main navigation"><a href="../index.html">Home</a><a class="active" href="../profile/">Profile</a><a href="../features/">Features</a><a href="../account/notifications.html">Notifications</a><a href="../more/">More</a></nav><a class="ng-account" href="../profile/">Back to Profile</a></header>
+<main class="ng-layout ng-profile-layout"><section class="ng-feed"><section class="ng-card ng-personal-details-page">
+<div class="ng-section-title"><span class="ng-house">◉</span><div><h1>Personal Details</h1><p>Manage the details shown in your NEXTGEN Profile.</p></div></div>
+<p class="ng-personal-note">Only the information you add will appear on your Profile. Leave a field empty to keep it hidden.</p>
+<form id="personalDetailsForm" class="ng-personal-details-form">
+<section><h2>Personal Background</h2><div class="ng-personal-fields">
+<label>Hometown<input name="hometown" maxlength="100"></label><label>Current City<input name="current_city" maxlength="100"></label><label>Country<input name="country" maxlength="100"></label><label>Languages <small>Separate multiple entries with commas</small><input name="languages" maxlength="300"></label><label>Education<input name="education" maxlength="160"></label><label>Institution<input name="institution" maxlength="160"></label><label>Profession<input name="profession" maxlength="120"></label><label>Workplace<input name="workplace" maxlength="160"></label>
+</div></section>
+<section><h2>Interests &amp; Lifestyle</h2><div class="ng-personal-fields">
+<label>Hobbies <small>Separate multiple entries with commas</small><input name="hobbies" maxlength="400"></label><label>Favorite Music <small>Separate multiple entries with commas</small><input name="favorite_music" maxlength="400"></label><label>Favorite Books <small>Separate multiple entries with commas</small><input name="favorite_books" maxlength="400"></label><label>Favorite Movies <small>Separate multiple entries with commas</small><input name="favorite_movies" maxlength="400"></label><label>Favorite Activities <small>Separate multiple entries with commas</small><input name="favorite_activities" maxlength="400"></label><label>Interests &amp; Categories <small>Separate multiple entries with commas</small><input name="interest_categories" maxlength="400"></label><label class="ng-personal-wide">Personal Quote<textarea name="personal_quote" maxlength="240" rows="3"></textarea></label>
+</div></section>
+<div class="ng-personal-actions"><a class="ng-profile-details-link" href="name-change.html">Change Name</a><button class="ng-primary" id="savePersonalDetails" type="submit">Save Personal Details</button></div>
+<p id="personalDetailsStatus" class="ng-hint" role="status" aria-live="polite">Loading your details…</p>
+</form>
+</section></section></main>
+<footer class="ng-footer">© 2026 NEXTGEN · One Platform. Endless Possibilities.</footer>
+</body></html>
