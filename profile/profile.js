@@ -5,6 +5,7 @@ const statusEl = document.getElementById("profileStatus");
 const form = document.getElementById("profileForm");
 form.hidden = true;
 const emailEl = document.getElementById("profileEmail");
+const nextgenIdEl = document.getElementById("profileNextgenId");
 const nameEl = document.getElementById("profileDisplayName");
 const usernameEl = document.getElementById("profileUsername");
 const bioEl = document.getElementById("profileBio");
@@ -33,7 +34,7 @@ async function initProfile() {
   emailEl.textContent = user.email || "Email not available";
   let profile = null;
   const { data: loadedProfile, error } = await client.from("user_profiles")
-    .select("id,username,display_name,bio,preferred_language,avatar_path")
+    .select("id,nextgen_id,username,display_name,bio,preferred_language,avatar_path")
     .eq("id", user.id)
     .maybeSingle();
   if (error) {
@@ -41,6 +42,7 @@ async function initProfile() {
     return;
   }
   profile = loadedProfile;
+  if (nextgenIdEl) nextgenIdEl.textContent = profile?.nextgen_id ? "NEXTGEN ID: " + profile.nextgen_id : "NEXTGEN ID will be assigned after database setup";
   nameEl.value = profile?.display_name || user.user_metadata?.display_name || "";
   usernameEl.value = profile?.username || "";
   bioEl.value = profile?.bio || "";
