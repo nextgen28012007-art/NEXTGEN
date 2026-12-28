@@ -13,6 +13,7 @@ let busy = false;
 let feedChannel = null;
 let feedRefreshTimer = null;
 let feedLoadSequence = 0;
+let feedOffset = 0;
 
 function status(message, error = false) {
   const el = $("composerNotice");
@@ -229,26 +230,34 @@ function makePost(post, likes, comments) {
   card.append(discussion);
   return card;
 }
-async function loadFeed() {
+async function loadFeed({ append = false } = {}) {
   const root = $("feedList");
   const sequence = ++feedLoadSequence;
-  root.replaceChildren(make("p", "ng-feed-loading", "Loading public posts…"));
+  if (!append) {
+    feedOffset = 0;
+    root.replaceChildren(make("p", "ng-feed-loading", "Loading posts…"));
+  }
+  const moreButton = $("loadMorePosts");
   if (!supabase) {
     root.replaceChildren(make("p", "ng-feed-error", "NEXTGEN Supabase configuration is missing."));
+    if (moreButton) moreButton.hidden = true;
     return;
   }
+  if (moreButton) moreButton.disabled = true;
   const { data: posts, error } = await supabase
     .from("home_feed_posts")
     .select("id,user_id,author_label,body,image_path,audience,created_at")
     .order("created_at", { ascending: false })
-    .limit(30);
+    .range(feedOffset, feedOffset + 29);
   if (sequence !== feedLoadSequence) return;
   if (error) {
-    root.replaceChildren(make("p", "ng-feed-error", "Feed could not load. The approved database migration must be applied first."));
+    if (!append) root.replaceChildren(make("p", "ng-feed-error", "Feed could not load. The approved database migration must be applied first."));
+    if (moreButton) moreButton.disabled = false;
     return;
   }
   const list = posts || [];
-  const requestedId = new URLSearchParams(location.search).get("post");
+  const pageCount = list.length;
+  const requestedId = append ? null : new URLSearchParams(location.search).get("post");
   if (requestedId && !list.some((post) => post.id === requestedId)) {
     const { data: requestedPost } = await supabase
       .from("home_feed_posts")
@@ -266,9 +275,14 @@ async function loadFeed() {
     if (!signError) post.image_url = signed?.signedUrl || null;
   }));
   if (sequence !== feedLoadSequence) return;
-  if (!list.length) {
+  if (!list.length && !append) {
     root.replaceChildren(make("div", "ng-empty-feed",
       "No posts yet. Be the first to share something with NEXTGEN."));
+    if (moreButton) { moreButton.hidden = true; moreButton.disabled = false; }
+    return;
+  }
+  if (!list.length && append) {
+    if (moreButton) { moreButton.hidden = true; moreButton.disabled = false; }
     return;
   }
   const ids = list.map((post) => post.id);
@@ -280,7 +294,8 @@ async function loadFeed() {
   ]);
   if (sequence !== feedLoadSequence) return;
   if (likeResult.error || commentResult.error) {
-    root.replaceChildren(make("p", "ng-feed-error", "Post reactions or comments could not be loaded. Check the feed migration and access policies."));
+    if (!append) root.replaceChildren(make("p", "ng-feed-error", "Post reactions or comments could not be loaded. Check the feed migration and access policies."));
+    if (moreButton) moreButton.disabled = false;
     return;
   }
   const likesByPost = new Map();
@@ -293,9 +308,16 @@ async function loadFeed() {
     if (!commentsByPost.has(comment.post_id)) commentsByPost.set(comment.post_id, []);
     commentsByPost.get(comment.post_id).push(comment);
   });
-  root.replaceChildren(...list.map((post) =>
+  const cards = list.map((post) =>
     makePost(post, likesByPost.get(post.id) || [], commentsByPost.get(post.id) || [])
-  ));
+  );
+  if (append) root.append(...cards);
+  else root.replaceChildren(...cards);
+  feedOffset += pageCount;
+  if (moreButton) {
+    moreButton.hidden = pageCount < 30;
+    moreButton.disabled = false;
+  }
   if (requestedId) {
     requestAnimationFrame(() => $("post-" + requestedId)?.scrollIntoView({ behavior: "smooth", block: "center" }));
   }
@@ -490,6 +512,7 @@ async function init() {
   setComposerEnabled(Boolean(currentUser));
   $("postPhoto").addEventListener("change", renderPreview);
   $("postComposer").addEventListener("submit", publishPost);
+  $("loadMorePosts").addEventListener("click", () => loadFeed({ append: true }));
   supabase.auth.onAuthStateChange((_event, session) => {
     currentUser = session?.user || null;
     setComposerEnabled(Boolean(currentUser));
