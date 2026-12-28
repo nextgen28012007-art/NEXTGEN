@@ -256,7 +256,7 @@ begin
   select m.member_role into v_target_role
     from public.direct_conversation_members m
    where m.conversation_id=p_conversation_id and m.user_id=p_user_id and m.left_at is null;
-  if v_role not in ('owner','admin') then
+  if coalesce(v_role,'') not in ('owner','admin') then
     raise exception using errcode='42501', message='Only group admins can remove members';
   end if;
   if v_target_role is null then raise exception 'Active group member not found'; end if;
@@ -322,7 +322,7 @@ begin
   select m.member_role into v_role
     from public.direct_conversation_members m
    where m.conversation_id=p_conversation_id and m.user_id=auth.uid() and m.left_at is null;
-  if v_role not in ('owner','admin') then
+  if coalesce(v_role,'') not in ('owner','admin') then
     raise exception using errcode='42501', message='Only group admins can rename the group';
   end if;
   update public.direct_conversations
