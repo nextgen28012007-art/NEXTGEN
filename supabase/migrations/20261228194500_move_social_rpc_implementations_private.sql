@@ -212,36 +212,46 @@ returns table(
   display_name text,
   username text,
   last_message text,
-  last_message_at timestamptz
+  last_message_at timestamptz,
+  unread_count bigint
 )
 language sql
 stable
 security definer
 set search_path = ''
-as $$
+as $
   select c.id,
          other_member.user_id,
          coalesce(nullif(p.display_name, ''), nullif(p.username, ''), 'NEXTGEN user'),
          p.username,
          latest.body,
-         coalesce(latest.created_at, c.created_at)
+         coalesce(latest.created_at, c.created_at),
+         (
+           select count(*)::bigint
+             from public.direct_messages unread
+            where unread.conversation_id = c.id
+              and unread.sender_id <> auth.uid()
+              and unread.created_at > coalesce(read_state.last_read_at, '-infinity'::timestamptz)
+         )
     from public.direct_conversations c
     join public.direct_conversation_members mine
       on mine.conversation_id = c.id and mine.user_id = auth.uid()
     join public.direct_conversation_members other_member
-      on other_member.conversation_id = c.id and other_member.user_id <> auth.uid()
+      on other_member.conversation_id = mine.conversation_id and other_member.user_id <> auth.uid()
     join public.user_profiles p on p.id = other_member.user_id
+    left join public.direct_conversation_reads read_state
+      on read_state.conversation_id = c.id and read_state.user_id = auth.uid()
     left join lateral (
       select dm.body, dm.created_at
         from public.direct_messages dm
        where dm.conversation_id = c.id
-       order by dm.created_at desc
+       order by dm.created_at desc, dm.id desc
        limit 1
     ) latest on true
    where auth.uid() is not null
      and not private.has_social_block(auth.uid(), other_member.user_id)
    order by coalesce(latest.created_at, c.created_at) desc;
-$$;
+$;
 
 create or replace function private.search_direct_message_users_impl(p_query text)
 returns table(user_id uuid, display_name text, username text)
