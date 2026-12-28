@@ -132,6 +132,46 @@ on public.user_blocks for delete to authenticated
 using (blocker_id = (select auth.uid()));
 
 -- Blocking removes existing follows and friendship/request edges in both directions.
+create or replace function public.prevent_blocked_social_edge()
+returns trigger
+language plpgsql
+security definer
+set search_path = ''
+as $
+declare
+  v_first uuid;
+  v_second uuid;
+begin
+  if tg_table_name = 'social_friend_requests' then
+    v_first := new.requester_id;
+    v_second := new.recipient_id;
+  else
+    v_first := new.follower_id;
+    v_second := new.following_id;
+  end if;
+
+  if exists (
+    select 1 from public.user_blocks b
+     where (b.blocker_id = v_first and b.blocked_id = v_second)
+        or (b.blocker_id = v_second and b.blocked_id = v_first)
+  ) then
+    raise exception 'This social connection is not available';
+  end if;
+  return new;
+end;
+$;
+revoke all on function public.prevent_blocked_social_edge() from public, anon, authenticated;
+
+drop trigger if exists social_friend_requests_block_guard on public.social_friend_requests;
+create trigger social_friend_requests_block_guard
+before insert on public.social_friend_requests
+for each row execute function public.prevent_blocked_social_edge();
+
+drop trigger if exists user_follows_block_guard on public.user_follows;
+create trigger user_follows_block_guard
+before insert on public.user_follows
+for each row execute function public.prevent_blocked_social_edge();
+
 create or replace function public.cleanup_social_edges_on_block()
 returns trigger
 language plpgsql
@@ -205,8 +245,8 @@ as $$
      and p.id <> auth.uid()
      and length(pg_catalog.btrim(coalesce(p_query, ''))) between 2 and 40
      and (
-       pg_catalog.position(pg_catalog.lower(pg_catalog.btrim(p_query)) in pg_catalog.lower(coalesce(p.display_name, ''))) > 0
-       or pg_catalog.position(pg_catalog.lower(pg_catalog.btrim(p_query)) in pg_catalog.lower(coalesce(p.username, ''))) > 0
+       pg_catalog.strpos(pg_catalog.lower(coalesce(p.display_name, '')), pg_catalog.lower(pg_catalog.btrim(p_query))) > 0
+       or pg_catalog.strpos(pg_catalog.lower(coalesce(p.username, '')), pg_catalog.lower(pg_catalog.btrim(p_query))) > 0
      )
      and not exists (
        select 1 from public.user_blocks b
@@ -222,13 +262,15 @@ create or replace function public.list_social_people(
   p_limit integer default 50,
   p_offset integer default 0
 )
-returns table(user_id uuid, display_name text, username text, avatar_path text, connected_at timestamptz)
+returns table(user_id uuid, display_name text, username text, avatar_path text, connected_at timestamptz, is_following boolean)
 language sql
 stable
 security definer
 set search_path = ''
 as $$
-  select p.id, p.display_name, p.username, p.avatar_path, rel.connected_at
+  select p.id, p.display_name, p.username, p.avatar_path, rel.connected_at,
+         exists (select 1 from public.user_follows f
+                  where f.follower_id = auth.uid() and f.following_id = p.id)
     from public.user_profiles p
     join lateral (
       select fr.created_at as connected_at
