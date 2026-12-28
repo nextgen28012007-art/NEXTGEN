@@ -170,4 +170,37 @@ $function$;
 revoke all on function public.owner_security_snapshot() from public, anon;
 grant execute on function public.owner_security_snapshot() to authenticated;
 
+-- Enforce the existing user privacy preference during Messaging directory search.
+-- A missing preference row is treated as non-discoverable (default deny).
+create or replace function public.search_direct_message_users(p_query text)
+returns table(user_id uuid, display_name text, username text)
+language sql
+stable
+security definer
+set search_path = ''
+as $function$
+  select p.id,
+         coalesce(nullif(p.display_name, ''), nullif(p.username, ''), 'NEXTGEN user'),
+         p.username
+    from public.user_profiles p
+   where auth.uid() is not null
+     and p.id <> auth.uid()
+     and length(btrim(coalesce(p_query, ''))) between 2 and 40
+     and (
+       position(lower(btrim(p_query)) in lower(coalesce(p.display_name, ''))) > 0
+       or position(lower(btrim(p_query)) in lower(coalesce(p.username, ''))) > 0
+     )
+     and exists (
+       select 1
+         from public.user_privacy_preferences pref
+        where pref.user_id = p.id
+          and pref.profile_discoverable is true
+     )
+   order by coalesce(p.display_name, p.username)
+   limit 20;
+$function$;
+
+revoke all on function public.search_direct_message_users(text) from public, anon;
+grant execute on function public.search_direct_message_users(text) to authenticated;
+
 commit;
