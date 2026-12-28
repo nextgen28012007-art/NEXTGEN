@@ -34,6 +34,7 @@ function formatDate(value) {
 function setComposerEnabled(enabled) {
   $("postText").disabled = !enabled;
   $("postPhoto").disabled = !enabled;
+  $("postAudience").disabled = !enabled;
   $("postComposer").querySelector('button[type="submit"]').disabled = !enabled;
   $("uploadStatus").textContent = enabled
     ? "Choose who can see each post before publishing."
@@ -196,13 +197,6 @@ async function loadFeed() {
     return;
   }
   const list = posts || [];
-  await Promise.all(list.map(async (post) => {
-    post.image_url = null;
-    if (!post.image_path) return;
-    const { data: signed, error: signError } = await supabase.storage.from("home-feed").createSignedUrl(post.image_path, 3600);
-    if (!signError) post.image_url = signed?.signedUrl || null;
-  }));
-  if (sequence !== feedLoadSequence) return;
   const requestedId = new URLSearchParams(location.search).get("post");
   if (requestedId && !list.some((post) => post.id === requestedId)) {
     const { data: requestedPost } = await supabase
@@ -213,6 +207,13 @@ async function loadFeed() {
     if (sequence !== feedLoadSequence) return;
     if (requestedPost) list.unshift(requestedPost);
   }
+  if (sequence !== feedLoadSequence) return;
+  await Promise.all(list.map(async (post) => {
+    post.image_url = null;
+    if (!post.image_path) return;
+    const { data: signed, error: signError } = await supabase.storage.from("home-feed").createSignedUrl(post.image_path, 3600);
+    if (!signError) post.image_url = signed?.signedUrl || null;
+  }));
   if (sequence !== feedLoadSequence) return;
   if (!list.length) {
     root.replaceChildren(make("div", "ng-empty-feed",
