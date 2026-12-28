@@ -25,21 +25,26 @@ returns trigger
 language plpgsql
 security definer
 set search_path = ''
-as $$
+as $
 begin
-  if new.nextgen_id is null or btrim(new.nextgen_id) = '' then
+  if tg_op = 'UPDATE' then
+    -- NEXTGEN IDs are permanent and cannot be changed by profile edits.
+    new.nextgen_id := old.nextgen_id;
+  else
+    -- Ignore client-supplied values; the database alone assigns the ID.
     new.nextgen_id := 'NG-' || lpad(nextval('public.nextgen_id_seq')::text, 8, '0');
   end if;
   return new;
 end;
-$$;
+$;
 
 drop trigger if exists user_profiles_assign_nextgen_id on public.user_profiles;
 create trigger user_profiles_assign_nextgen_id
-before insert on public.user_profiles
+before insert or update of nextgen_id on public.user_profiles
 for each row execute function public.assign_nextgen_id();
 
 revoke all on function public.assign_nextgen_id() from public, anon, authenticated;
+revoke all on sequence public.nextgen_id_seq from public, anon, authenticated;
 
 -- Search throttling is private and writable only by the SECURITY DEFINER RPC.
 create table if not exists public.profile_search_rate_limits (
