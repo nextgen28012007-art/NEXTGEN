@@ -95,3 +95,15 @@ test("Personal Details has a separate name-change preview and 55-day cooldown", 
   expect(migration).toContain("user_profiles_enforce_display_name_cooldown");
   expect(migration).toContain("before update on public.user_profiles");
 });
+
+test("email OTP validation accepts exactly eight digits", async ({ page }) => {
+  const response = await page.request.get("/account/auth-flow.js");
+  expect(response.ok()).toBeTruthy();
+  const script = await response.text();
+  expect(script).toContain(String.raw\`/^\\d{8}$/\`);
+  expect(script).not.toContain(String.raw\`/^\\\\d{8}$/\`);
+  expect(new RegExp("^\\\\d{8}$").test("12345678")).toBeTruthy();
+  expect(new RegExp("^\\\\d{8}$").test("1234567")).toBeFalsy();
+  expect(new RegExp("^\\\\d{8}$").test("123456789")).toBeFalsy();
+});
+
