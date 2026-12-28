@@ -16,6 +16,7 @@ let searchSequence = 0;
 let conversationLoadSequence = 0;
 let historyLoadSequence = 0;
 let toastTimer = null;
+let inboxChannel = null;
 const pendingRealtimeMessages = new Map();
 const startingConversations = new Set();
 
@@ -66,6 +67,12 @@ async function init() {
     return;
   }
   await loadConversations();
+  inboxChannel = sb.channel("direct-message-inbox-" + user.id)
+    .on("postgres_changes", { event: "INSERT", schema: "public", table: "direct_messages" }, () => {
+      window.clearTimeout(window.__nextgenInboxRefresh);
+      window.__nextgenInboxRefresh = window.setTimeout(loadConversations, 180);
+    })
+    .subscribe();
 }
 async function searchUsers() {
   const query = $("user-search").value.trim();
@@ -162,6 +169,8 @@ async function loadConversations() {
         node("span", "preview", item.last_message || "Start a conversation")
       );
       button.append(copy);
+      const unread = Number(item.unread_count) || 0;
+      if (unread > 0) button.append(node("span", "unread-count", unread > 99 ? "99+" : String(unread)));
       button.addEventListener("click", () => openConversation(item.conversation_id, item));
       list.append(button);
     });
@@ -207,6 +216,7 @@ async function openConversation(id, person) {
         pendingRealtimeMessages.set(id, pending);
       } else {
         appendMessage(payload.new);
+        if (payload.new.sender_id !== user.id) markConversationRead(id);
       }
       loadConversations();
     })
@@ -221,8 +231,19 @@ async function openConversation(id, person) {
     });
 
   await loadMessages(id);
+  await markConversationRead(id);
   await loadConversations();
 }
+async function markConversationRead(conversationId) {
+  if (!sb || !user || !conversationId) return;
+  const { error } = await sb.from("direct_conversation_reads").upsert({
+    conversation_id: conversationId,
+    user_id: user.id,
+    last_read_at: new Date().toISOString()
+  }, { onConflict: "conversation_id,user_id" });
+  if (error) console.error("Could not update conversation read state", error);
+}
+
 function makeMessage(message) {
   const item = node("article", "message" + (message.sender_id === user.id ? " mine" : ""));
   item.dataset.messageId = message.id;
