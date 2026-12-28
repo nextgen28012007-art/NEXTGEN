@@ -33,8 +33,8 @@ function renderCatalog(query){
   for(const term of terms){if(title===term)score+=12;else if(title.includes(term))score+=8;if(desc.includes(term))score+=4;if(all.includes(term))score+=2;}
   return{item,score};
  }).filter(x=>x.score>0).sort((a,b)=>b.score-a.score);
- $("summary").textContent=scored.length?scored.length+" matching platform results":"No matching platform feature found.";
- if(!scored.length){const p=document.createElement("p");p.className="empty";p.textContent="No matching item is currently listed in NEXTGEN. Try another keyword.";root.append(p);return}
+ $("summary").textContent=scored.length?scored.length+" matching platform results":"No exact match found. Try a shorter or different keyword.";
+ if(!scored.length){const p=document.createElement("p");p.className="empty";p.textContent="No matching item is currently listed in NEXTGEN. This search covers the platform’s published modules and feature catalogue; it does not search the open web or private user files.";root.append(p);return}
  for(const {item} of scored){
   const a=document.createElement("a");a.className="result";a.href=item[2];
   const small=document.createElement("small");small.textContent=item[3];
