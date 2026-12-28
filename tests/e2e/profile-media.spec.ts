@@ -23,3 +23,13 @@ test("Profile exposes separate photo and cover controls without deferred items",
   expect(sql).toContain("profile-media");
   expect(sql).toContain("(select auth.uid())::text");
 });
+
+test("Profile places Bio below the identity header and exposes Personal Background and Interests & Lifestyle", async ({ page }) => {
+ const response=await page.request.get("/profile/");expect(response.ok()).toBeTruthy();const html=await response.text();
+ expect(html).toContain('id="profileBioDisplay"');expect(html).toContain('href="../account/personal-details.html"');
+ expect(html).toContain('id="personalBackgroundSection"');expect(html).toContain('id="interestsLifestyleSection"');
+ const migration=await page.request.get("/supabase/migrations/20261228210000_profile_personal_details.sql");expect(migration.ok()).toBeTruthy();
+ const sql=await migration.text();for(const column of ["hometown","current_city","languages","education","institution","profession","workplace","hobbies","favorite_music","favorite_books","favorite_movies","favorite_activities","interest_categories","personal_quote"])expect(sql).toContain("add column if not exists "+column);
+ const pageResponse=await page.request.get("/account/personal-details.html");expect(pageResponse.ok()).toBeTruthy();const details=await pageResponse.text();
+ expect(details).toContain("Personal Background");expect(details).toContain("Interests &amp; Lifestyle");expect(details).toContain('href="name-change.html"');
+});
