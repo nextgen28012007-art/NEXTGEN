@@ -75,3 +75,17 @@ test("Exposed RPCs use invoker wrappers and keep privileged implementations priv
   }
   expect(sql).toContain("grant usage on schema private to authenticated");
 });
+
+test("Home Feed supports post reactions, threaded replies and owner comment controls", async () => {
+  const js = readFileSync("assets/js/home-feed.js", "utf8");
+  const reactions = readFileSync("supabase/migrations/20261228200000_home_feed_reactions.sql", "utf8");
+  const replies = readFileSync("supabase/migrations/20261228195000_home_feed_replies.sql", "utf8");
+  expect(js).toContain("ng-reaction-select");
+  expect(js).toContain("parent_comment_id");
+  expect(js).toContain("Edit your comment");
+  expect(js).toContain("Delete this comment and its replies");
+  expect(reactions).toContain("'celebrate'");
+  expect(reactions).toContain("'insightful'");
+  expect(replies).toContain("home_feed_comments_parent_created_idx");
+  expect(replies).toContain("'New reply'");
+});
