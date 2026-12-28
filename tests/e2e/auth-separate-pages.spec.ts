@@ -88,4 +88,5 @@ test("Personal Details has a separate name-change preview and 55-day cooldown", 
   expect(migration).toContain("interval '55 days'");
   expect(migration).toContain("private.user_name_change_history");
   expect(migration).toContain("user_profiles_enforce_display_name_cooldown");
+  expect(migration).toContain("before update on public.user_profiles");
 });
