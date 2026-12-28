@@ -18,6 +18,8 @@ update public.user_profiles
    set nextgen_id = 'NG-' || lpad(nextval('public.nextgen_id_seq')::text, 8, '0')
  where nextgen_id is null;
 
+alter table public.user_profiles alter column nextgen_id set not null;
+
 create or replace function public.assign_nextgen_id()
 returns trigger
 language plpgsql
