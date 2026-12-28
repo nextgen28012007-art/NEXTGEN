@@ -9,25 +9,14 @@ create unique index if not exists user_profiles_nextgen_id_unique
   on public.user_profiles(nextgen_id)
   where nextgen_id is not null;
 
+-- A database sequence guarantees collision-free IDs even for concurrent sign-ups.
+create sequence if not exists public.nextgen_id_seq
+  as bigint start with 10000000 increment by 1 maxvalue 99999999 no cycle;
+
 -- Backfill existing profiles with permanent NG-######## IDs.
-do $$
-declare
-  v_row record;
-  v_candidate text;
-begin
-  for v_row in
-    select id from public.user_profiles where nextgen_id is null
-  loop
-    loop
-      v_candidate := 'NG-' || lpad((floor(random() * 100000000)::bigint)::text, 8, '0');
-      exit when not exists (
-        select 1 from public.user_profiles p where p.nextgen_id = v_candidate
-      );
-    end loop;
-    update public.user_profiles set nextgen_id = v_candidate where id = v_row.id;
-  end loop;
-end
-$$;
+update public.user_profiles
+   set nextgen_id = 'NG-' || lpad(nextval('public.nextgen_id_seq')::text, 8, '0')
+ where nextgen_id is null;
 
 create or replace function public.assign_nextgen_id()
 returns trigger
@@ -35,17 +24,9 @@ language plpgsql
 security definer
 set search_path = ''
 as $$
-declare
-  v_candidate text;
 begin
   if new.nextgen_id is null or btrim(new.nextgen_id) = '' then
-    loop
-      v_candidate := 'NG-' || lpad((floor(random() * 100000000)::bigint)::text, 8, '0');
-      exit when not exists (
-        select 1 from public.user_profiles p where p.nextgen_id = v_candidate
-      );
-    end loop;
-    new.nextgen_id := v_candidate;
+    new.nextgen_id := 'NG-' || lpad(nextval('public.nextgen_id_seq')::text, 8, '0');
   end if;
   return new;
 end;
