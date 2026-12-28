@@ -42,6 +42,16 @@ test.describe("Global Search", () => {
     await expect(notifications).toHaveAttribute("href", "account/notifications.html");
   });
 
+
+  test("Notification shortcut is present across the social navigation pages", async ({ page }) => {
+    for (const path of ["/", "/profile/", "/features/", "/messaging/", "/more/", "/search/"]) {
+      await page.goto(path);
+      const notificationLink = page.locator("#notificationLink");
+      await expect(notificationLink, path).toBeVisible();
+      await expect(notificationLink, path).toHaveAttribute("href", /account\/notifications\.html$/);
+    }
+  });
+
   test("dedicated search page includes private history and delete controls", async ({ page }) => {
     await page.goto("/search/");
     await expect(page.getByRole("heading", { name: "Recent Searches" })).toBeVisible();
