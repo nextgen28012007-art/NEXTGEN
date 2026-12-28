@@ -39,6 +39,7 @@ function avatar(person) {
 }
 function personCard(person, actions = []) {
   const card = element("article", "social-person");
+  if (person.user_id) card.dataset.userId = person.user_id;
   const identity = element("div", "social-identity");
   identity.append(avatar(person));
   const details = element("div", "social-person-copy");
@@ -281,6 +282,8 @@ async function loadRequests() {
 }
 async function loadPeople(list, append) {
   const root = $("socialPeopleList");
+  const headings = { friends: "Friends", followers: "Followers", following: "Following", blocked: "Blocked Users" };
+  $("socialListHeading").textContent = headings[list] || "Connections";
   if (!append) {
     root.replaceChildren(emptyMessage("Loading…"));
     listOffset = 0;
@@ -303,10 +306,11 @@ async function loadPeople(list, append) {
     let actions = [];
     if (list === "friends") actions = [
       { label: "Unfriend", danger: true, action: unfriendPerson },
+      { label: person.is_following ? "Unfollow" : "Follow", action: person.is_following ? unfollowPerson : followPerson },
       { label: "Block", danger: true, action: blockPerson }
     ];
     else if (list === "followers") actions = [
-      { label: "Follow back", action: followPerson },
+      { label: person.is_following ? "Following" : "Follow back", disabled: !!person.is_following, action: followPerson },
       { label: "Block", danger: true, action: blockPerson }
     ];
     else if (list === "following") actions = [
