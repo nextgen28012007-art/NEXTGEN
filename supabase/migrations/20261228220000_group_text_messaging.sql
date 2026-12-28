@@ -360,7 +360,8 @@ as $$
          coalesce(latest.created_at,c.created_at),
          (select count(*)::bigint from public.direct_messages unread
            where unread.conversation_id=c.id and unread.sender_id<>auth.uid()
-             and unread.created_at>coalesce(read_state.last_read_at,'-infinity'::timestamptz)\n             and unread.created_at>=mine.joined_at),
+             and unread.created_at>coalesce(read_state.last_read_at,'-infinity'::timestamptz)
+             and unread.created_at>=mine.joined_at),
          c.conversation_type
     from public.direct_conversations c
     join public.direct_conversation_members mine
@@ -375,7 +376,7 @@ as $$
       on read_state.conversation_id=c.id and read_state.user_id=auth.uid()
     left join lateral (
       select dm.body,dm.created_at from public.direct_messages dm
-       where dm.conversation_id=c.id
+       where dm.conversation_id=c.id and dm.created_at>=mine.joined_at
        order by dm.created_at desc,dm.id desc limit 1
     ) latest on true
    where auth.uid() is not null
