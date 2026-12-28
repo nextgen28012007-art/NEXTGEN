@@ -120,4 +120,30 @@ $$;
 revoke all on function public.search_nextgen_users(text) from public, anon;
 grant execute on function public.search_nextgen_users(text) to authenticated;
 
+
+-- Per-user search history. Users can read and delete only their own entries.
+create table if not exists public.profile_search_history (
+  id bigint generated always as identity primary key,
+  user_id uuid not null references auth.users(id) on delete cascade,
+  search_query text not null check (char_length(search_query) between 2 and 80),
+  created_at timestamptz not null default now()
+);
+create index if not exists profile_search_history_user_created_idx
+  on public.profile_search_history(user_id, created_at desc);
+alter table public.profile_search_history enable row level security;
+revoke all on public.profile_search_history from public, anon;
+grant select, insert, delete on public.profile_search_history to authenticated;
+drop policy if exists "Users read own search history" on public.profile_search_history;
+create policy "Users read own search history"
+  on public.profile_search_history for select to authenticated
+  using (user_id = (select auth.uid()));
+drop policy if exists "Users add own search history" on public.profile_search_history;
+create policy "Users add own search history"
+  on public.profile_search_history for insert to authenticated
+  with check (user_id = (select auth.uid()));
+drop policy if exists "Users delete own search history" on public.profile_search_history;
+create policy "Users delete own search history"
+  on public.profile_search_history for delete to authenticated
+  using (user_id = (select auth.uid()));
+
 commit;
