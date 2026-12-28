@@ -124,3 +124,17 @@ a:focus-visible,button:focus-visible,input:focus-visible,textarea:focus-visible{
 #profileStatus[data-state="error"]{color:#a52b36}
 #profileForm[hidden]{display:none}
 @media(max-width:760px){.ng-profile-form{grid-template-columns:minmax(0,1fr)}.ng-profile-wide{grid-column:auto}.ng-profile-sections{grid-template-columns:repeat(2,minmax(0,1fr))}}
+
+/* Global readable-text mode: black text across the social experience. */
+:root{--ng-ink:#000;--ng-muted:#000}
+body,body *{color:#000!important}
+.ng-topbar{background:linear-gradient(105deg,#dff1ff,#c7e6fb 58%,#dff1ff)!important}
+.ng-brand img{filter:none}
+.ng-nav a,.ng-nav a.active,.ng-account,.ng-avatar{color:#000!important}
+.ng-nav a:hover,.ng-nav a.active{background:#b9dcf7!important;box-shadow:inset 0 0 0 1px #8dbfe6}
+.ng-account{background:#eff8ff!important;border-color:#8dbfe6}
+.ng-avatar{background:#d7edff!important}
+.ng-primary{background:#c9e8ff!important;border:1px solid #8bbfe6!important}
+.ng-public-pill,.ng-house{background:#e4f3ff!important}
+.ng-upload{background:#f4faff!important}
+.ng-footer{color:#000!important}
