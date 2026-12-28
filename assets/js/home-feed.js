@@ -257,9 +257,12 @@ function subscribeToFeed() {
       event: "*", schema: "public", table: "home_feed_comments"
     }, scheduleFeedRefresh)
     .subscribe((state) => {
+      const feed = $("feedList");
       if (state === "SUBSCRIBED") {
+        if (feed) feed.dataset.realtime = "connected";
         status("Live Home Feed updates connected.");
       } else if (state === "CHANNEL_ERROR" || state === "TIMED_OUT") {
+        if (feed) feed.dataset.realtime = "disconnected";
         status("Live Home Feed updates are disconnected. Refresh the page to retry.", true);
       }
     });
