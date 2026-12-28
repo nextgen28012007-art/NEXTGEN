@@ -175,3 +175,9 @@ body,body *{color:#000!important}
 .ng-nav a .ng-friend-request-count{display:inline-flex;align-items:center;justify-content:center;min-width:17px;height:17px;padding:0 5px;border:1px solid #8dbfe6;border-radius:999px;background:#e4f3ff;color:#000;font-size:10px!important;font-weight:900;line-height:1}
 .ng-nav a .ng-friend-request-count[hidden]{display:none}
 @media(max-width:700px){.ng-nav{grid-template-columns:repeat(7,minmax(0,1fr))}.ng-nav a .ng-friend-request-count{min-width:15px;height:15px;padding:0 4px;font-size:9px!important}}
+
+/* Home Feed privacy controls */
+.ng-audience-control{display:grid;gap:6px;margin:12px 0;color:#315a78;font-size:13px;font-weight:750}
+.ng-audience-control select{width:100%;max-width:260px;min-height:42px;padding:9px 12px;border:1px solid #b8d6eb;border-radius:10px;background:#fff;color:#123b5b;font:inherit}
+.ng-post-audience{display:inline-flex;align-items:center;width:max-content;margin:8px 0;padding:4px 9px;border:1px solid #c8dfef;border-radius:999px;background:#f0f8fe;color:#285b7f;font-size:11px;font-weight:800}
+.ng-post-image[hidden]{display:none}
