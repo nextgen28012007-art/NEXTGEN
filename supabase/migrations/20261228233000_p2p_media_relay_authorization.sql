@@ -1,7 +1,8 @@
--- NEXTGEN relay authorization. No media bytes or object contents are stored in Supabase.
+-- Relay authorization is implemented in a private SECURITY DEFINER function;
+-- the exposed public RPC is SECURITY INVOKER and has explicit grants.
 begin;
 
-create or replace function public.authorize_p2p_media_relay(
+create or replace function private.authorize_p2p_media_relay_impl(
   p_conversation_id uuid,
   p_recipient_id uuid
 )
@@ -26,6 +27,22 @@ as $$
          and recipient_member.user_id = p_recipient_id
          and recipient_member.left_at is null
     );
+$$;
+
+revoke all on function private.authorize_p2p_media_relay_impl(uuid,uuid) from public, anon;
+grant execute on function private.authorize_p2p_media_relay_impl(uuid,uuid) to authenticated;
+
+create or replace function public.authorize_p2p_media_relay(
+  p_conversation_id uuid,
+  p_recipient_id uuid
+)
+returns boolean
+language sql
+stable
+security invoker
+set search_path = ''
+as $$
+  select private.authorize_p2p_media_relay_impl(p_conversation_id, p_recipient_id);
 $$;
 
 revoke all on function public.authorize_p2p_media_relay(uuid,uuid) from public, anon;
