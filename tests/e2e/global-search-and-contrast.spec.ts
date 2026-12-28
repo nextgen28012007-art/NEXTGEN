@@ -24,6 +24,23 @@ test.describe("Global Search", () => {
     await expect(page.locator("#results .empty")).toContainText("does not search the open web");
   });
 
+
+  test("home page shows a left-side Search shortcut that opens the dedicated search page", async ({ page }) => {
+    await page.goto("/");
+    const shortcut = page.getByRole("link", { name: /Search NEXTGEN/ }).first();
+    await expect(shortcut).toBeVisible();
+    await shortcut.click();
+    await expect(page).toHaveURL(/\\/search\\/$/);
+    await expect(page.getByRole("heading", { name: "Search NEXTGEN" })).toBeVisible();
+  });
+
+  test("dedicated search page includes private history and delete controls", async ({ page }) => {
+    await page.goto("/search/");
+    await expect(page.getByRole("heading", { name: "Recent Searches" })).toBeVisible();
+    await expect(page.getByRole("button", { name: "Clear History" })).toBeVisible();
+    await expect(page.locator("#historyList")).toBeVisible();
+  });
+
   test("search form adapts to a narrow mobile viewport", async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 844 });
     await page.goto("/search/");
