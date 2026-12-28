@@ -223,7 +223,8 @@ async function init() {
   user = data?.user || null;
   if (error || !user) return;
   // Expired signaling metadata is removed by participants; media bytes are never stored here.
-  await sb.from("p2p_media_signals").delete().lte("expires_at", new Date().toISOString());
+  const cleanup = await sb.rpc("cleanup_expired_p2p_media_signals");
+  if (cleanup.error) console.warn("Expired P2P signaling cleanup was unavailable", cleanup.error);
   sb.channel("nextgen-p2p-incoming-" + user.id)
     .on("postgres_changes", { event: "INSERT", schema: "public", table: "p2p_media_signals", filter: "recipient_id=eq." + user.id },
       (payload) => handleSignal(payload.new))
