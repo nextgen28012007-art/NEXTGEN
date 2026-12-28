@@ -3,29 +3,39 @@ import { createClient } from "https://cdn.jsdelivr.net/npm/@supabase/supabase-js
 const cfg = window.NEXTGEN_SUPABASE_CONFIG || {};
 const sb = cfg.url && cfg.publishableKey ? createClient(cfg.url, cfg.publishableKey) : null;
 const $ = (id) => document.getElementById(id);
+const PAGE_SIZE = 50;
 let user = null;
 let activeConversation = null;
 let activeChannel = null;
 let loadingConversationId = null;
-const pendingRealtimeMessages = new Map();
+let oldestMessage = null;
+let hasOlderMessages = false;
+let historyLoading = false;
 let searchTimer = null;
 let searchSequence = 0;
+let conversationLoadSequence = 0;
+let historyLoadSequence = 0;
+let toastTimer = null;
+const pendingRealtimeMessages = new Map();
+const startingConversations = new Set();
 
-const toast = (message) => {
+function toast(message) {
   const el = $("toast");
   if (!el) return;
   el.textContent = message;
   el.classList.add("show");
-  window.setTimeout(() => el.classList.remove("show"), 2800);
-};
-const node = (tag, cls, text) => {
+  window.clearTimeout(toastTimer);
+  toastTimer = window.setTimeout(() => el.classList.remove("show"), 2800);
+}
+function node(tag, cls, text) {
   const el = document.createElement(tag);
   if (cls) el.className = cls;
   if (text !== undefined) el.textContent = text;
   return el;
-};
-const initials = (name) => (name || "U").trim().slice(0, 1).toUpperCase();
-
+}
+function initials(name) {
+  return (name || "U").trim().slice(0, 1).toUpperCase();
+}
 function showSignInRequired() {
   $("thread-view").hidden = true;
   $("thread-empty").hidden = false;
@@ -36,6 +46,13 @@ function showSignInRequired() {
   const link = node("a", "back-link", "Go to sign in");
   link.href = "../account/auth.html";
   $("thread-empty").append(link);
+  $("user-search").disabled = true;
+  $("refresh-conversations").disabled = true;
+  $("conversation-list").replaceChildren(node("p", "muted", "Sign in to view your conversations."));
+}
+function showMessageError(message) {
+  $("messages").replaceChildren(node("p", "muted", message));
+  $("load-older-messages").hidden = true;
 }
 async function init() {
   if (!sb) {
@@ -57,91 +74,123 @@ async function searchUsers() {
   root.replaceChildren();
   if (query.length < 2 || !sb || !user) return;
   root.append(node("p", "muted", "Searching…"));
-  const { data, error } = await sb.rpc("search_direct_message_users", { p_query: query });
-  if (sequence !== searchSequence) return;
-  root.replaceChildren();
-  if (error) {
-    root.append(node("p", "muted", "User search is unavailable. Apply the reviewed Messaging migration first."));
-    return;
+  try {
+    const { data, error } = await sb.rpc("search_direct_message_users", { p_query: query });
+    if (sequence !== searchSequence) return;
+    root.replaceChildren();
+    if (error) {
+      root.append(node("p", "muted", "User search is unavailable. Please refresh and try again."));
+      return;
+    }
+    if (!data?.length) {
+      root.append(node("p", "muted", "No matching NEXTGEN users found."));
+      return;
+    }
+    data.forEach((person) => {
+      const button = node("button", "user-result");
+      button.type = "button";
+      const avatar = node("span", "avatar", initials(person.display_name));
+      const copy = node("span", "person-copy");
+      copy.append(
+        node("strong", "", person.display_name || "NEXTGEN user"),
+        node("small", "", person.username ? "@" + person.username : "NEXTGEN user")
+      );
+      button.append(avatar, copy);
+      button.addEventListener("click", () => startConversation(person, button));
+      root.append(button);
+    });
+  } catch (error) {
+    if (sequence === searchSequence) {
+      root.replaceChildren(node("p", "muted", "Search failed. Check your connection and try again."));
+    }
+    console.error("NEXTGEN Messaging user search failed", error);
   }
-  if (!data?.length) {
-    root.append(node("p", "muted", "No matching NEXTGEN users found."));
-    return;
-  }
-  data.forEach((person) => {
-    const button = node("button", "user-result");
-    button.type = "button";
-    const avatar = node("span", "avatar", initials(person.display_name));
-    const copy = node("span", "person-copy");
-    copy.append(
-      node("strong", "", person.display_name),
-      node("small", "", person.username ? "@" + person.username : "NEXTGEN user")
-    );
-    button.append(avatar, copy);
-    button.addEventListener("click", () => startConversation(person));
-    root.append(button);
-  });
 }
-async function startConversation(person) {
-  const { data, error } = await sb.rpc("create_direct_conversation", {
-    p_target_user_id: person.user_id
-  });
-  if (error || !data) {
-    toast("Could not start the conversation. Please try again.");
-    return;
+async function startConversation(person, button) {
+  if (!sb || !user || startingConversations.has(person.user_id)) return;
+  startingConversations.add(person.user_id);
+  if (button) button.disabled = true;
+  try {
+    const { data, error } = await sb.rpc("create_direct_conversation", {
+      p_target_user_id: person.user_id
+    });
+    if (error || !data) {
+      toast("Could not start the conversation. Please try again.");
+      return;
+    }
+    $("user-search").value = "";
+    $("search-results").replaceChildren();
+    await loadConversations();
+    await openConversation(data, person);
+  } catch (error) {
+    console.error("NEXTGEN Messaging conversation creation failed", error);
+    toast("Could not start the conversation. Check your connection.");
+  } finally {
+    startingConversations.delete(person.user_id);
+    if (button) button.disabled = false;
   }
-  $("user-search").value = "";
-  $("search-results").replaceChildren();
-  await loadConversations();
-  await openConversation(data, person);
 }
 async function loadConversations() {
-  const { data, error } = await sb.rpc("list_direct_conversations");
+  if (!sb || !user) return;
+  const sequence = ++conversationLoadSequence;
   const list = $("conversation-list");
-  list.replaceChildren();
-  if (error) {
-    list.append(node("p", "muted", "Messaging database is not ready. Apply the reviewed migration first."));
-    $("conversation-count").textContent = "0";
-    return;
+  list.replaceChildren(node("p", "muted", "Loading conversations…"));
+  try {
+    const { data, error } = await sb.rpc("list_direct_conversations");
+    if (sequence !== conversationLoadSequence) return;
+    list.replaceChildren();
+    if (error) {
+      list.append(node("p", "muted", "Conversations could not be loaded. Refresh and try again."));
+      $("conversation-count").textContent = "0";
+      return;
+    }
+    $("conversation-count").textContent = String(data?.length || 0);
+    if (!data?.length) {
+      list.append(node("p", "muted", "No conversations yet. Search for a user above to start one."));
+      return;
+    }
+    data.forEach((item) => {
+      const button = node("button", "conversation-item" +
+        (activeConversation === item.conversation_id ? " active" : ""));
+      button.type = "button";
+      button.append(node("span", "avatar", initials(item.display_name)));
+      const copy = node("span", "person-copy");
+      copy.append(
+        node("strong", "", item.display_name || "NEXTGEN user"),
+        node("span", "preview", item.last_message || "Start a conversation")
+      );
+      button.append(copy);
+      button.addEventListener("click", () => openConversation(item.conversation_id, item));
+      list.append(button);
+    });
+  } catch (error) {
+    if (sequence === conversationLoadSequence) {
+      list.replaceChildren(node("p", "muted", "Conversations could not be loaded. Check your connection."));
+      $("conversation-count").textContent = "0";
+    }
+    console.error("NEXTGEN Messaging conversation list failed", error);
   }
-  $("conversation-count").textContent = String(data?.length || 0);
-  if (!data?.length) {
-    list.append(node("p", "muted", "No conversations yet. Search for a user above to start one."));
-    return;
-  }
-  data.forEach((item) => {
-    const button = node("button", "conversation-item" +
-      (activeConversation === item.conversation_id ? " active" : ""));
-    button.type = "button";
-    button.append(node("span", "avatar", initials(item.display_name)));
-    const copy = node("span", "person-copy");
-    copy.append(
-      node("strong", "", item.display_name),
-      node("span", "preview", item.last_message || "Start a conversation")
-    );
-    button.append(copy);
-    button.addEventListener("click", () => openConversation(item.conversation_id, item));
-    list.append(button);
-  });
 }
 async function openConversation(id, person) {
-  const previousConversation = activeConversation;
   activeConversation = id;
-  if (previousConversation && previousConversation !== id) {
-    pendingRealtimeMessages.delete(previousConversation);
-  }
+  const sequence = ++historyLoadSequence;
   if (activeChannel) {
-    await sb.removeChannel(activeChannel);
+    const previous = activeChannel;
     activeChannel = null;
+    await sb.removeChannel(previous);
   }
+  if (activeConversation !== id || sequence !== historyLoadSequence) return;
+
   $("thread-empty").hidden = true;
   $("thread-view").hidden = false;
   $("thread-view").dataset.realtime = "connecting";
   $("thread-name").textContent = person.display_name || "NEXTGEN user";
   $("thread-handle").textContent = person.username ? "@" + person.username : "Conversation";
-  if (activeConversation !== id) return;
+  $("messages").replaceChildren(node("p", "muted", "Connecting to conversation…"));
+  $("load-older-messages").hidden = true;
   loadingConversationId = id;
   pendingRealtimeMessages.delete(id);
+
   activeChannel = sb.channel("direct-messages-" + id)
     .on("postgres_changes", {
       event: "INSERT",
@@ -163,85 +212,174 @@ async function openConversation(id, person) {
       if (activeConversation !== id) return;
       if (state === "SUBSCRIBED") {
         $("thread-view").dataset.realtime = "connected";
-      } else if (state === "CHANNEL_ERROR" || state === "TIMED_OUT") {
+      } else if (state === "CHANNEL_ERROR" || state === "TIMED_OUT" || state === "CLOSED") {
         $("thread-view").dataset.realtime = "disconnected";
-        toast("Live message updates disconnected. Use Refresh to reload.");
+        toast("Live updates disconnected. Use Refresh to reconnect.");
       }
     });
+
   await loadMessages(id);
   await loadConversations();
+}
+function makeMessage(message) {
+  const item = node("article", "message" + (message.sender_id === user.id ? " mine" : ""));
+  item.dataset.messageId = message.id;
+  item.append(node("span", "", message.body));
+  const date = new Date(message.created_at);
+  item.append(node("time", "", Number.isNaN(date.getTime()) ? "" : date.toLocaleString()));
+  return item;
 }
 function appendMessage(message) {
   const root = $("messages");
   if (root.querySelector('[data-message-id="' + message.id + '"]')) return;
-  const item = node("article", "message" + (message.sender_id === user.id ? " mine" : ""));
-  item.dataset.messageId = message.id;
-  item.append(node("span", "", message.body));
-  item.append(node("time", "", new Date(message.created_at).toLocaleString()));
-  root.append(item);
+  const empty = root.querySelector(".messages-empty");
+  if (empty) empty.remove();
+  root.append(makeMessage(message));
   root.scrollTop = root.scrollHeight;
 }
 async function loadMessages(conversationId = activeConversation) {
-  const root = $("messages");
-  root.replaceChildren(node("p", "muted", "Loading messages…"));
-  const { data, error } = await sb.from("direct_messages")
-    .select("id,conversation_id,sender_id,body,created_at")
-    .eq("conversation_id", conversationId)
-    .order("created_at", { ascending: true })
-    .limit(300);
-  if (conversationId !== activeConversation) return;
-  root.replaceChildren();
-  if (error) {
-    root.append(node("p", "muted", "Messages could not be loaded. Check conversation access and migration status."));
-    if (loadingConversationId === conversationId) loadingConversationId = null;
-    pendingRealtimeMessages.delete(conversationId);
-    return;
-  }
-  if (!data?.length) root.append(node("p", "muted", "No messages yet. Send the first message."));
-  (data || []).forEach(appendMessage);
-  if (loadingConversationId === conversationId) {
+  if (!conversationId || !sb) return;
+  const sequence = ++historyLoadSequence;
+  loadingConversationId = conversationId;
+  oldestMessage = null;
+  hasOlderMessages = false;
+  $("load-older-messages").hidden = true;
+  $("messages").replaceChildren(node("p", "muted", "Loading messages…"));
+  try {
+    const { data, error } = await sb.from("direct_messages")
+      .select("id,conversation_id,sender_id,body,created_at")
+      .eq("conversation_id", conversationId)
+      .order("created_at", { ascending: false })
+      .order("id", { ascending: false })
+      .limit(PAGE_SIZE);
+    if (conversationId !== activeConversation || sequence !== historyLoadSequence) return;
+    const root = $("messages");
+    root.replaceChildren();
+    if (error) {
+      showMessageError("Messages could not be loaded. Check your connection and conversation access.");
+      loadingConversationId = null;
+      pendingRealtimeMessages.delete(conversationId);
+      return;
+    }
+    const chronological = [...(data || [])].reverse();
+    if (!chronological.length) {
+      const empty = node("p", "muted messages-empty", "No messages yet. Send the first message.");
+      root.append(empty);
+    } else {
+      chronological.forEach((message) => root.append(makeMessage(message)));
+      root.scrollTop = root.scrollHeight;
+      oldestMessage = data[data.length - 1];
+    }
+    hasOlderMessages = (data || []).length === PAGE_SIZE;
+    $("load-older-messages").hidden = !hasOlderMessages;
     loadingConversationId = null;
     const pending = pendingRealtimeMessages.get(conversationId) || [];
     pendingRealtimeMessages.delete(conversationId);
     pending.forEach(appendMessage);
+  } catch (error) {
+    if (conversationId === activeConversation && sequence === historyLoadSequence) {
+      showMessageError("Messages could not be loaded. Check your connection and try again.");
+      loadingConversationId = null;
+      pendingRealtimeMessages.delete(conversationId);
+    }
+    console.error("NEXTGEN Messaging history load failed", error);
+  }
+}
+async function loadOlderMessages() {
+  if (!sb || !activeConversation || !oldestMessage || !hasOlderMessages || historyLoading) return;
+  const conversationId = activeConversation;
+  const cursor = oldestMessage;
+  historyLoading = true;
+  const button = $("load-older-messages");
+  button.disabled = true;
+  const root = $("messages");
+  const previousHeight = root.scrollHeight;
+  const previousTop = root.scrollTop;
+  try {
+    const filter = "created_at.lt." + cursor.created_at +
+      ",and(created_at.eq." + cursor.created_at + ",id.lt." + cursor.id + ")";
+    const { data, error } = await sb.from("direct_messages")
+      .select("id,conversation_id,sender_id,body,created_at")
+      .eq("conversation_id", conversationId)
+      .or(filter)
+      .order("created_at", { ascending: false })
+      .order("id", { ascending: false })
+      .limit(PAGE_SIZE);
+    if (conversationId !== activeConversation) return;
+    if (error) throw error;
+    const page = [...(data || [])].reverse();
+    const fragment = document.createDocumentFragment();
+    page.forEach((message) => {
+      if (!root.querySelector('[data-message-id="' + message.id + '"]')) {
+        fragment.append(makeMessage(message));
+      }
+    });
+    root.prepend(fragment);
+    if (data?.length) oldestMessage = data[data.length - 1];
+    hasOlderMessages = (data || []).length === PAGE_SIZE;
+    button.hidden = !hasOlderMessages;
+    root.scrollTop = root.scrollHeight - previousHeight + previousTop;
+  } catch (error) {
+    console.error("NEXTGEN Messaging older history load failed", error);
+    toast("Older messages could not be loaded. Try again.");
+  } finally {
+    historyLoading = false;
+    button.disabled = false;
   }
 }
 $("send-form").addEventListener("submit", async (event) => {
   event.preventDefault();
-  const body = $("message-input").value.trim();
+  const input = $("message-input");
+  const body = input.value.trim();
   if (!sb || !user || !body || !activeConversation) return;
+  if (body.length > 4000) {
+    toast("Messages can contain up to 4,000 characters.");
+    return;
+  }
   const conversationId = activeConversation;
   const button = $("send-button");
   button.disabled = true;
-  const { data, error } = await sb.from("direct_messages")
-    .insert({ conversation_id: conversationId, body })
-    .select("id,conversation_id,sender_id,body,created_at")
-    .single();
-  button.disabled = false;
-  if (error) {
+  try {
+    const { data, error } = await sb.from("direct_messages")
+      .insert({ conversation_id: conversationId, body })
+      .select("id,conversation_id,sender_id,body,created_at")
+      .single();
+    if (error) throw error;
+    if (input.value.trim() === body) input.value = "";
+    if (data && activeConversation === conversationId) appendMessage(data);
+    await loadConversations();
+  } catch (error) {
+    console.error("NEXTGEN Messaging send failed", error);
     toast("Message not sent. Check your connection and conversation access.");
-    return;
+  } finally {
+    button.disabled = false;
   }
-  $("message-input").value = "";
-  if (data && activeConversation === conversationId) appendMessage(data);
-  await loadConversations();
 });
 $("user-search").addEventListener("input", () => {
+  searchSequence += 1;
   window.clearTimeout(searchTimer);
   searchTimer = window.setTimeout(searchUsers, 300);
 });
 $("refresh-conversations").addEventListener("click", async () => {
   if (!sb || !user) return;
   await loadConversations();
-  if (activeConversation) await loadMessages(activeConversation);
+  if (activeConversation) {
+    if (activeChannel) {
+      const previous = activeChannel;
+      activeChannel = null;
+      await sb.removeChannel(previous);
+    }
+    const current = activeConversation;
+    const listItem = { display_name: $("thread-name").textContent, username: $("thread-handle").textContent.replace(/^@/, "") };
+    await openConversation(current, listItem);
+  }
 });
+$("load-older-messages").addEventListener("click", loadOlderMessages);
+
 if (sb) {
-  // Supabase emits INITIAL_SESSION with a null session for signed-out visitors.
-  // Do not redirect on that initial event: keep the public Messaging shell visible
-  // and let init() show the sign-in-required state. Redirect only after a user
-  // who was signed in explicitly signs out.
   sb.auth.onAuthStateChange((event, session) => {
     if (event === "SIGNED_OUT" && user && !session?.user) {
+      user = null;
       location.replace("../account/auth.html");
     }
   });
