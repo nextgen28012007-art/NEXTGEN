@@ -170,3 +170,8 @@ body,body *{color:#000!important}
 .ng-feed-error{border:1px solid #e8b9bd;border-radius:12px;background:#fff7f7}
 #composerNotice[data-state="error"]{font-weight:700}
 @media(max-width:520px){.ng-post{padding:12px}.ng-post-head{align-items:flex-start}.ng-post-time{max-width:45%;font-size:10px}.ng-comment-form{flex-wrap:wrap}.ng-comment-input{flex-basis:100%}.ng-comment-submit{width:100%;min-height:42px}}
+
+/* Friend Requests navigation badge */
+.ng-nav a .ng-friend-request-count{display:inline-flex;align-items:center;justify-content:center;min-width:17px;height:17px;padding:0 5px;border:1px solid #8dbfe6;border-radius:999px;background:#e4f3ff;color:#000;font-size:10px!important;font-weight:900;line-height:1}
+.ng-nav a .ng-friend-request-count[hidden]{display:none}
+@media(max-width:700px){.ng-nav{grid-template-columns:repeat(7,minmax(0,1fr))}.ng-nav a .ng-friend-request-count{min-width:15px;height:15px;padding:0 4px;font-size:9px!important}}
