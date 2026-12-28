@@ -32,7 +32,7 @@ Use two separate test accounts, plus a third account for the isolation check.
 
 ## Automated checks
 
-The Playwright smoke tests validate the Home Feed and Messaging page controls. The authenticated two-account test in `tests/e2e/messaging-multiuser-realtime.spec.ts` signs in two independent browser contexts, verifies both participants can read the same conversation, and checks bidirectional realtime delivery. Configure these GitHub Actions/local environment secrets to run it:
+The Playwright smoke tests validate the Home Feed and Messaging page controls. The authenticated two-account test in `tests/e2e/messaging-multiuser-realtime.spec.ts` signs in two independent browser contexts, verifies bidirectional private-message delivery, and checks Home Feed post, like, and comment updates across the two accounts. Configure these GitHub Actions/local environment secrets to run it:
 
 - `NEXTGEN_E2E_USER_A_EMAIL` and `NEXTGEN_E2E_USER_A_PASSWORD`
 - `NEXTGEN_E2E_USER_B_EMAIL` and `NEXTGEN_E2E_USER_B_PASSWORD`
