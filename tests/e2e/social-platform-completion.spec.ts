@@ -91,3 +91,12 @@ test("Home Feed supports post reactions, threaded replies and owner comment cont
   expect(replies).toContain("home_feed_comments_parent_created_idx");
   expect(replies).toContain("'New reply'");
 });
+
+test("Database policy suite covers audience visibility, blocks and the 16-hour cooldown", async () => {
+  const sql = readFileSync("supabase/tests/social_platform_rls_test.sql", "utf8");
+  expect(sql).toContain("a friend sees public and friends-only posts");
+  expect(sql).toContain("a stranger sees only public posts");
+  expect(sql).toContain("a block prevents creating a direct conversation");
+  expect(sql).toContain("cannot be re-blocked before 16 hours");
+  expect(sql).toContain("can be blocked again after 16 hours");
+});
