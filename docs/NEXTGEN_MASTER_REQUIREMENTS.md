@@ -350,3 +350,31 @@ When the owner gives a new or revised requirement:
 2. Mark whether it is confirmed, proposed, rejected, implemented, or pending verification.
 3. If it conflicts with an older decision, preserve the history and mark the newer decision as the current one.
 4. Never silently convert a proposal into an approved requirement.
+
+
+## Profile System — confirmed owner decisions (2026-12-28)
+
+### Profile header and identity
+- Show Profile Photo, Cover Photo, Display Name, @Username, permanent NEXTGEN ID, Bio, optional Location, and Joined Date where available.
+- Do not show a Verified Badge in the initial release; defer verification for a later phase.
+- Profile Photo and Cover Photo can be changed independently.
+- Photo flow: choose from Gallery or use the device Camera; preview and crop/position with zoom controls; explicitly save; allow removal. Store media in Supabase Storage, never localStorage. Failed uploads must leave the previous image intact.
+
+### Profile sections
+- Initial tabs: Posts, Photos, Stories, Liked Posts, Friends.
+- Do not include Videos now; defer it.
+- Do not include Story Highlights now.
+- Friends is a separate relationship system from Followers and Following.
+- Friends, Followers, and Following must be represented separately; their backend and counters must be implemented with privacy-safe access controls.
+
+### Profile actions and exclusions
+- Profile actions may include Edit Profile, Change Profile Photo, Change Cover Photo, Share Profile, and Copy Profile Link.
+- Do not put Change Name or Change Username actions in the Profile actions area. Display-name changes remain in the separate Personal Details → Change Name page and keep the 55-day cooldown. Username changes are not part of this Profile flow.
+- Do not include Profile QR Code, Website/Social Links, or Change Password on this Profile page.
+- Do not show Verified Badge, Videos, or Story Highlights in the initial Profile UI.
+
+### Implementation status
+- Profile photo/cover editor UI and client upload logic are prepared on the PR #33 branch.
+- Migration supabase/migrations/20261228195000_profile_media_storage.sql adds cover_path, the public profile-media bucket (3 MiB, JPEG/PNG/WebP), and owner-folder-scoped Storage policies. It has NOT been applied to live Supabase.
+- The Profile page's Posts/Photos/Stories/Liked Posts/Friends tabs currently provide UI placeholders; live content, Friends/Followers/Following relationship backend, counters, profile visibility/privacy settings, and public profile browsing remain follow-up implementation work.
+- Do not merge, deploy, or apply the Storage migration without explicit owner approval.
