@@ -1,0 +1,60 @@
+import { test, expect } from "@playwright/test";
+import { readFileSync } from "node:fs";
+
+const pages = [
+  ["/admin/security/", "Security Overview"],
+  ["/admin/security/database.html", "Database Health"],
+  ["/admin/security/access.html", "Access Control"],
+  ["/admin/security/audit.html", "Audit Logs"]
+];
+
+test("Owner Security Center has separate responsive pages and navigation", async ({ page }) => {
+  for (const [route, heading] of pages) {
+    const response = await page.goto(route);
+    expect(response).not.toBeNull();
+    expect(response!.status()).toBeLessThan(400);
+    await expect(page.getByRole("heading", { name: heading })).toBeVisible();
+    for (const label of ["Overview", "Database", "Access Control", "Audit Logs"]) {
+      await expect(page.locator(".security-nav").getByRole("link", { name: label })).toBeAttached();
+    }
+    await expect(page.getByRole("link", { name: "Role Management" })).toBeAttached();
+    await expect(page.getByRole("button", { name: "Sign out" })).toBeVisible();
+  }
+});
+
+test("Owner dashboard and role management link to Security Center", async ({ page }) => {
+  await page.goto("/admin/");
+  await expect(page.locator('a[href="security/"]')).toBeAttached();
+  await page.goto("/admin/roles.html");
+  await expect(page.locator('a[href="security/"]')).toBeAttached();
+});
+
+test("Owner diagnostics migration enforces MFA-gated private snapshot and least privilege", async () => {
+  const migration = readFileSync(
+    "supabase/migrations/20261228180000_owner_security_snapshot.sql",
+    "utf8"
+  );
+  expect(migration).toContain("private.owner_security_snapshot()");
+  expect(migration).toContain("private.is_active_owner()");
+  expect(migration).toContain("using errcode = '42501'");
+  expect(migration).toContain("security definer");
+  expect(migration).toContain("set search_path = ''");
+  expect(migration).toContain("security invoker");
+  expect(migration).toContain("revoke all on function private.owner_security_snapshot() from public, anon, authenticated");
+  expect(migration).toContain("grant execute on function private.owner_security_snapshot() to authenticated");
+  expect(migration).toContain("revoke all on function public.owner_security_snapshot() from public, anon");
+  expect(migration).toContain("grant execute on function public.owner_security_snapshot() to authenticated");
+  expect(migration).toContain("public_rls_disabled");
+  expect(migration).toContain("private_client_grants");
+  expect(migration).toContain("public_security_definer_functions");
+  expect(migration).toContain("recent_events");
+  expect(migration).not.toMatch(/grant\s+.*\s+to\s+anon/i);
+  expect(migration).not.toMatch(/service[_-]?role/i);
+});
+
+test("Owner Security Center browser code does not expose privileged Supabase keys", async () => {
+  const source = readFileSync("admin/security/security.js", "utf8");
+  expect(source).not.toMatch(/service[_-]?role|sb_secret_/i);
+  expect(source).toContain('sb.rpc("owner_security_snapshot")');
+  expect(source).toContain("onAuthStateChange");
+});
