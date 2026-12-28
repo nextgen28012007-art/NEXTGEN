@@ -4,6 +4,8 @@ test.describe("Global Search", () => {
   test("finds English module names and opens the selected result", async ({ page }) => {
     await page.goto("/search/?q=education");
     await expect(page.getByRole("heading", { name: "Search NEXTGEN" })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "NEXTGEN accounts" })).toBeVisible();
+    await expect(page.locator("#query")).toHaveAttribute("placeholder", /NEXTGEN ID/);
     const result = page.getByRole("link", { name: /Education/ }).first();
     await expect(result).toBeVisible();
     await result.click();
