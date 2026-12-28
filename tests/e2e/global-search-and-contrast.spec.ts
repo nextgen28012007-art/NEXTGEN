@@ -30,7 +30,7 @@ test.describe("Global Search", () => {
     const shortcut = page.getByRole("link", { name: /Search NEXTGEN/ }).first();
     await expect(shortcut).toBeVisible();
     await shortcut.click();
-    await expect(page).toHaveURL(/\\/search\\/$/);
+    await expect(page).toHaveURL(/\/search\/$/);
     await expect(page.getByRole("heading", { name: "Search NEXTGEN" })).toBeVisible();
   });
 
