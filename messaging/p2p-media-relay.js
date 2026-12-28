@@ -197,9 +197,24 @@ async function init() {
     const button = $("p2p-send-button");
     button.disabled = true;
     try {
-      status("Encrypting and uploading to temporary relay…");
-      await Promise.all(activeRecipients.map((recipientId) => sendFileToRecipient(file, recipientId, activeConversation)));
-      status("Sent. The recipient can download automatically when they next come online; your device can be offline.", "success");
+      let sent = 0;
+      const failed = [];
+      for (const recipientId of activeRecipients) {
+        status("Encrypting and sending securely… " + (sent + 1) + "/" + activeRecipients.length);
+        try {
+          await sendFileToRecipient(file, recipientId, activeConversation);
+          sent += 1;
+        } catch (error) {
+          failed.push(error?.message || "Transfer failed");
+        }
+      }
+      if (sent === activeRecipients.length) {
+        status("Sent to all " + sent + " recipient(s). They can download when they next come online.", "success");
+      } else if (sent > 0) {
+        status("Sent to " + sent + " of " + activeRecipients.length + " recipients. " + failed.length + " transfer(s) failed.", "error");
+      } else {
+        throw new Error(failed[0] || "No media transfer could be sent.");
+      }
     } catch (error) {
       status(error.message || "Encrypted media could not be sent.", "error");
     } finally {
