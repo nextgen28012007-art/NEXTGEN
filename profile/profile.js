@@ -5,7 +5,6 @@ const statusEl = document.getElementById("profileStatus");
 const form = document.getElementById("profileForm");
 form.hidden = true;
 const emailEl = document.getElementById("profileEmail");
-const nameEl = document.getElementById("profileDisplayName");
 const interestsEl = document.getElementById("profileInterests");
 const backgroundEl = document.getElementById("profileBackground");
 const bioEl = document.getElementById("profileBio");
@@ -42,12 +41,11 @@ async function initProfile() {
     return;
   }
   profile = loadedProfile;
-  nameEl.value = profile?.display_name || user.user_metadata?.display_name || "";
   interestsEl.value = profile?.interests_lifestyle || "";
   backgroundEl.value = profile?.personal_background || "";
   bioEl.value = profile?.bio || "";
   languageEl.value = profile?.preferred_language || "bn";
-  document.getElementById("profileInitial").textContent = (nameEl.value || user.email || "N").trim().slice(0,1).toUpperCase();
+  document.getElementById("profileInitial").textContent = (profile?.display_name || user.email || "N").trim().slice(0,1).toUpperCase();
   setStatus("Your private account profile is loaded. Only your own profile can be edited here.");
   form.hidden = false;
   form.addEventListener("submit", async event => {
