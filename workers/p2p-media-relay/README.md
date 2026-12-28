@@ -18,3 +18,11 @@ This Worker is a temporary encrypted-byte relay for Messaging media. It is separ
 - No Supabase Storage bucket is used.
 
 The current Worker endpoint implementation is an infrastructure component; the Messaging client integration and end-to-end tests must pass before enabling it for users.
+
+
+## Security boundary and client runtime limits
+- The file is encrypted in the browser before upload, so the R2 relay receives opaque ciphertext only.
+- The current signaling offer stores the AES key and IV in the Supabase row protected by conversation RLS. This protects against the relay/storage operator reading the media, but it is not independent end-to-end encryption against a Supabase database compromise. A separate authenticated key exchange is required for that stronger threat model.
+- Web-page auto-download works only while the Messaging page is active or reopened and the browser permits the download. A closed/suspended browser cannot guarantee background downloads; a native Android app with a background transfer service and push wake-up is required for that behavior.
+- The current browser client buffers a file for AES-GCM encryption/decryption. Test on target devices before raising the 100 MB limit; low-memory phones may need a chunked native implementation.
+- The app must treat the "download" state as download initiated unless the target platform provides a reliable completion callback.
