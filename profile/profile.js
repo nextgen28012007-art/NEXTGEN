@@ -3,6 +3,7 @@ const cfg = window.NEXTGEN_SUPABASE_CONFIG || {};
 const root = document.getElementById("profileEditor");
 const statusEl = document.getElementById("profileStatus");
 const form = document.getElementById("profileForm");
+form.hidden = true;
 const emailEl = document.getElementById("profileEmail");
 const nameEl = document.getElementById("profileDisplayName");
 const usernameEl = document.getElementById("profileUsername");
@@ -44,6 +45,7 @@ async function initProfile() {
   languageEl.value = profile?.preferred_language || "bn";
   document.getElementById("profileInitial").textContent = (nameEl.value || user.email || "N").trim().slice(0,1).toUpperCase();
   setStatus("Your private account profile is loaded. Only your own profile can be edited here.");
+  form.hidden = false;
   form.addEventListener("submit", async event => {
     event.preventDefault();
     const display_name = nameEl.value.trim();
