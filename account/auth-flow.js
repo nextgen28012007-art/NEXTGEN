@@ -121,7 +121,7 @@
       $("verify-email").textContent = flow.email;
       submit("register-verify-form", "Verifying…", async () => {
         const token = $("verify-code").value.trim();
-        if (!/^\\d{8}$/.test(token)) throw new Error("Enter the 8-digit code sent to your email.");
+        if (!/^\d{8}$/.test(token)) throw new Error("Enter the 8-digit code sent to your email.");
         const result = await request(client.auth.verifyOtp({email:flow.email, token, type:"signup"}), "Email verification");
         if (result.error) throw result.error;
         if (!result.data?.user) throw new Error("Email verification did not return an account session.");
@@ -163,7 +163,7 @@
       $("recovery-email-display").textContent=flow.recoveryEmail;
       submit("recovery-verify-form","Verifying…",async()=>{
         const token=$("recovery-code").value.trim();
-        if(!/^\\d{8}$/.test(token)) throw new Error("Enter the 8-digit recovery code sent to your email.");
+        if(!/^\d{8}$/.test(token)) throw new Error("Enter the 8-digit recovery code sent to your email.");
         const result=await request(client.auth.verifyOtp({email:flow.recoveryEmail,token,type:"recovery"}),"Recovery verification");
         if(result.error) throw result.error;
         if(!result.data?.session) throw new Error("Recovery verification did not create a valid session.");
