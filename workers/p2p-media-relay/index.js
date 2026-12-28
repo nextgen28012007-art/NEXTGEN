@@ -65,23 +65,40 @@ export default {
       const conversationId = request.headers.get("x-conversation-id") || "";
       const recipientId = request.headers.get("x-recipient-id") || "";
       const expiresAt = Date.parse(request.headers.get("x-expires-at") || "");
-      const length = Number(request.headers.get("content-length") || 0);
+      const lengthHeader = request.headers.get("content-length");
+      const length = lengthHeader === null ? null : Number(lengthHeader);
       if (!UUID.test(conversationId) || !UUID.test(recipientId) || recipientId === user.id ||
           !Number.isFinite(expiresAt) || expiresAt <= Date.now() || expiresAt > Date.now() + 24*60*60*1000 ||
-          !Number.isSafeInteger(length) || length < 1 || length > MAX_BYTES + 32) {
+          (length !== null && (!Number.isSafeInteger(length) || length < 17 || length > MAX_BYTES + 16)) ||
+          !request.body) {
         return json({ error: "Invalid transfer metadata or file size" }, 400, origin);
       }
       if (!await authorizedConversation(user, conversationId, recipientId, env)) {
         return json({ error: "Conversation access denied" }, 403, origin);
       }
       const id = crypto.randomUUID();
-      await env.MEDIA_BUCKET.put(objectKey(id), request.body, {
-        httpMetadata: { contentType: "application/octet-stream", cacheControl: "no-store" },
-        customMetadata: {
-          senderId: user.id, recipientId, conversationId,
-          expiresAt: new Date(expiresAt).toISOString(), encrypted: "true"
+      let actualBytes = 0;
+      const boundedBody = request.body.pipeThrough(new TransformStream({
+        transform(chunk, controller) {
+          actualBytes += chunk.byteLength;
+          if (actualBytes > MAX_BYTES + 16) throw new Error("Encrypted media exceeds the 100 MB limit.");
+          controller.enqueue(chunk);
+        },
+        flush() {
+          if (actualBytes < 17) throw new Error("Encrypted media payload is incomplete.");
         }
-      });
+      }));
+      try {
+        await env.MEDIA_BUCKET.put(objectKey(id), boundedBody, {
+          httpMetadata: { contentType: "application/octet-stream", cacheControl: "no-store" },
+          customMetadata: {
+            senderId: user.id, recipientId, conversationId,
+            expiresAt: new Date(expiresAt).toISOString(), encrypted: "true"
+          }
+        });
+      } catch (error) {
+        return json({ error: error?.message || "Encrypted upload failed" }, 413, origin);
+      }
       return json({ transferId: id, expiresAt: new Date(expiresAt).toISOString() }, 201, origin);
     }
 
