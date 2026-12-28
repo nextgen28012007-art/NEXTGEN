@@ -31,7 +31,8 @@ async function initProfile() {
     return;
   }
   emailEl.textContent = user.email || "Email not available";
-  const { data: profile, error } = await client.from("user_profiles")
+  let profile = null;
+  const { data: loadedProfile, error } = await client.from("user_profiles")
     .select("id,username,display_name,bio,preferred_language,avatar_path")
     .eq("id", user.id)
     .maybeSingle();
@@ -39,6 +40,7 @@ async function initProfile() {
     setStatus("Profile could not be loaded: " + error.message, true);
     return;
   }
+  profile = loadedProfile;
   nameEl.value = profile?.display_name || user.user_metadata?.display_name || "";
   usernameEl.value = profile?.username || "";
   bioEl.value = profile?.bio || "";
@@ -79,6 +81,7 @@ async function initProfile() {
       setStatus("Profile was not saved: " + write.error.message, true);
       return;
     }
+    profile = write.data;
     document.getElementById("profileInitial").textContent = display_name.slice(0,1).toUpperCase();
     setStatus("Profile saved successfully.");
   });
