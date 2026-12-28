@@ -51,4 +51,7 @@ Do not use personal production accounts as test credentials. The current workflo
 - Live verification confirms authenticated-only table grants and member-scoped SELECT/INSERT policies for messages.
 - Live publication includes `public.direct_messages`.
 - The Messaging browser client supports user search, one-to-one conversation creation, message send, realtime updates, refresh/reconnect, and paginated history.
+- A follow-up migration adds a sender/created-at index and a deterministic `(conversation_id, created_at DESC, id DESC)` pagination index. It replaces the older two-column conversation-history index. This migration is committed to the feature branch but has **not** been applied to live Supabase.
+- The current live two-account Realtime CI run was executed before the user added the six dedicated account secrets; its log shows the A/B/C variables empty and the multi-user test skipped. A fresh workflow run is still required to verify the newly configured secrets and real delivery/isolation.
+- The authenticated `SECURITY DEFINER` RPCs remain an explicit security review item: they use an empty `search_path`, reject unauthenticated calls, and are executable only by `authenticated`, but Supabase Advisor still reports them as warnings. Do not mark the system production-ready until the RPC behavior and two-/three-account isolation are verified.
 - No merge or production deployment is performed by this work.
