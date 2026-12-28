@@ -23,6 +23,8 @@ test("P2P implementation transfers bytes only through WebRTC and stores signalin
   expect(moduleSource).toContain("channel.send(chunk)");
   expect(moduleSource).toContain("new Blob(state.chunks");
   expect(moduleSource).toContain("MAX_FILE_BYTES = 100 * 1024 * 1024");
+  expect(moduleSource).toContain("/^(image|video)\\//");
+  expect(migration).toContain("p2p_media_offer_payload_check");
   expect(moduleSource).not.toContain(".storage.from(");
   expect(moduleSource).not.toContain(".upload(");
   expect(moduleSource).not.toContain("createObjectURL(state.file");
