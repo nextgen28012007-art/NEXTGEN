@@ -132,7 +132,6 @@ async function openConversation(id, person) {
   $("thread-view").hidden = false;
   $("thread-name").textContent = person.display_name || "NEXTGEN user";
   $("thread-handle").textContent = person.username ? "@" + person.username : "Private conversation";
-  await loadMessages(id);
   if (activeConversation !== id) return;
   activeChannel = sb.channel("direct-messages-" + id)
     .on("postgres_changes", {
@@ -141,13 +140,17 @@ async function openConversation(id, person) {
       table: "direct_messages",
       filter: "conversation_id=eq." + id
     }, (payload) => {
-      if (payload.new?.conversation_id === activeConversation) appendMessage(payload.new);
+      if (payload.new?.conversation_id === activeConversation) {
+        appendMessage(payload.new);
+        loadConversations();
+      }
     })
     .subscribe((state) => {
       if (state === "CHANNEL_ERROR" || state === "TIMED_OUT") {
         toast("Live message updates disconnected. Use Refresh to reload.");
       }
     });
+  await loadMessages(id);
   await loadConversations();
 }
 function appendMessage(message) {
@@ -181,10 +184,11 @@ $("send-form").addEventListener("submit", async (event) => {
   event.preventDefault();
   const body = $("message-input").value.trim();
   if (!sb || !user || !body || !activeConversation) return;
+  const conversationId = activeConversation;
   const button = $("send-button");
   button.disabled = true;
   const { data, error } = await sb.from("direct_messages")
-    .insert({ conversation_id: activeConversation, body })
+    .insert({ conversation_id: conversationId, body })
     .select("id,conversation_id,sender_id,body,created_at")
     .single();
   button.disabled = false;
@@ -193,7 +197,7 @@ $("send-form").addEventListener("submit", async (event) => {
     return;
   }
   $("message-input").value = "";
-  if (data) appendMessage(data);
+  if (data && activeConversation === conversationId) appendMessage(data);
   await loadConversations();
 });
 $("user-search").addEventListener("input", () => {
