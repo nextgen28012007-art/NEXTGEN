@@ -96,7 +96,10 @@ using (
 drop policy if exists user_follows_authenticated_read on public.user_follows;
 create policy user_follows_authenticated_read
 on public.user_follows for select to authenticated
-using (true);
+using (
+  follower_id = (select auth.uid())
+  or following_id = (select auth.uid())
+);
 
 drop policy if exists user_follows_self_create on public.user_follows;
 create policy user_follows_self_create
