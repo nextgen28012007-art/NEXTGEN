@@ -33,10 +33,10 @@ async function attachTestClient(page) {
   });
 }
 
-async function openConversation(page, displayName) {
+async function openConversation(page, conversationId) {
   await page.goto("/messaging/");
   await attachTestClient(page);
-  const conversation = page.getByRole("button", { name: new RegExp(displayName.replace(/[.*+?^$\{\}()|[\]\\]/g, "\\$&")) });
+  const conversation = page.locator("#conversation-list .conversation-item[data-conversation-id=\"" + conversationId + "\"]");
   await expect(conversation).toBeVisible();
   await conversation.click();
   await expect(page.locator("#thread-view")).toBeVisible();
@@ -77,7 +77,7 @@ test("two separate accounts exchange messages in realtime and outsiders cannot r
     await pageA.goto("/messaging/");
     await attachTestClient(pageA);
     await pageA.locator("#user-search").fill(searchTerm);
-    const resultButton = pageA.locator(".user-result").filter({ hasText: displayNameB });
+    const resultButton = pageA.locator(".user-result[data-user-id=\"" + signedB.userId + "\"]");
     await expect(resultButton).toBeVisible({ timeout: 15000 });
     await resultButton.click();
 
@@ -98,8 +98,8 @@ test("two separate accounts exchange messages in realtime and outsiders cannot r
     expect(fromB).toBeTruthy();
 
     await Promise.all([
-      openConversation(pageA, fromA.display_name),
-      openConversation(pageB, fromB.display_name)
+      openConversation(pageA, fromA.conversation_id),
+      openConversation(pageB, fromB.conversation_id)
     ]);
 
     const messageA = "<img src=x onerror=alert(1)> Realtime check A " + Date.now();
