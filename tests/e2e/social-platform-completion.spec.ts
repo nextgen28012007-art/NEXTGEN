@@ -9,6 +9,10 @@ test("Home Feed exposes Public, Friends and Only Me audience choices", async ({ 
   await expect(page.locator("#postAudience option[value='friends']")).toHaveText("Friends");
   await expect(page.locator("#postAudience option[value='only_me']")).toHaveText("Only Me");
   await expect(page.getByRole("heading", { name: "Home Feed" })).toBeVisible();
+  await expect(page.locator("#loadMorePosts")).toBeAttached();
+  const feedScript = readFileSync("assets/js/home-feed.js", "utf8");
+  expect(feedScript).toContain(".range(feedOffset, feedOffset + 29)");
+  expect(feedScript).toContain('loadFeed({ append: true })');
 });
 
 test("Social privacy migration enforces audience visibility and private media", async () => {
