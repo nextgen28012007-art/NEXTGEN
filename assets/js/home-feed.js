@@ -33,7 +33,7 @@ function setComposerEnabled(enabled) {
   $("postPhoto").disabled = !enabled;
   $("postComposer").querySelector('button[type="submit"]').disabled = !enabled;
   $("uploadStatus").textContent = enabled
-    ? "Public posts are visible to everyone. Sign in to publish."
+    ? "Public posts are visible to everyone. You are signed in and can publish."
     : "Sign in to NEXTGEN to publish a post. Anyone can view public posts.";
 }
 function selectedImage() {
