@@ -25,6 +25,8 @@ test("relay client, Worker and database authorization enforce the intended bound
   expect(client).toContain("loadPendingOffers");
   expect(client).toContain("const attempted = new Set()");
   expect(client).toContain("acknowledge_p2p_media_delivery");
+  expect(client).toContain("for (const recipientId of activeRecipients)");
+  expect(client).not.toContain("Promise.all(activeRecipients");
   expect(client).not.toContain(".storage.from(");
   expect(client).not.toContain(".upload(");
 
