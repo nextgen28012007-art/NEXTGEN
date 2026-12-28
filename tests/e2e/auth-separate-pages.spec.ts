@@ -100,10 +100,9 @@ test("email OTP validation accepts exactly eight digits", async ({ page }) => {
   const response = await page.request.get("/account/auth-flow.js");
   expect(response.ok()).toBeTruthy();
   const script = await response.text();
-  expect(script).toContain(String.raw\`/^\\d{8}$/\`);
-  expect(script).not.toContain(String.raw\`/^\\\\d{8}$/\`);
-  expect(new RegExp("^\\\\d{8}$").test("12345678")).toBeTruthy();
-  expect(new RegExp("^\\\\d{8}$").test("1234567")).toBeFalsy();
-  expect(new RegExp("^\\\\d{8}$").test("123456789")).toBeFalsy();
+  expect(script).toContain("/^\\d{8}$/");
+  expect(script).not.toContain("/^\\\\d{8}$/");
+  expect(/^\d{8}$/.test("12345678")).toBeTruthy();
+  expect(/^\d{8}$/.test("1234567")).toBeFalsy();
+  expect(/^\d{8}$/.test("123456789")).toBeFalsy();
 });
-
