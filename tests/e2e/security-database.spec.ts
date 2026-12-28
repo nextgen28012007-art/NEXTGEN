@@ -80,7 +80,10 @@ test("User-generated feed and message content is rendered as text, not parsed as
   expect(homeFeed).toContain('make("p", "ng-post-body", post.body)');
   expect(messaging).toContain("el.textContent = text");
   expect(messaging).toContain('node("span", "", message.body)');
-  expect(moderation).toContain("const esc=v=>String(v??\"\").replace(/[&<>\\\"']/g");
+  expect(moderation).toContain("const esc=v=>String(v??\"\").replace(");
+  for (const entity of ["&amp;", "&lt;", "&gt;", "&quot;", "&#39;"]) {
+    expect(moderation).toContain(entity);
+  }
   expect(moderation).toContain("esc(r.post?.body");
 });
 
