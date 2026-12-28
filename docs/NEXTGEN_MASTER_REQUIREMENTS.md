@@ -91,6 +91,24 @@ Each module must respect account permissions. The list is the platform scope; in
 
 ## 5. Account, profile, and More menu
 
+### Personal Details — Name Change (planned default rules)
+- Add a **Change Name** option inside **Account → Personal Details**.
+- This changes the user's profile/display name only. It does not change the username (@username), generated NEXTGEN ID, login email, or linked phone number.
+- Show the current name in the form and let the user enter a new name.
+- Accept Bengali and English names. Trim leading/trailing spaces and normalize repeated spaces.
+- Name must contain 2–40 characters after trimming. Allow letters and normal name punctuation such as spaces, hyphens, apostrophes, and periods; reject blank names, URLs, markup/code, and abusive or impersonating content.
+- Before saving, show a preview and ask the user to confirm the new name.
+- Allow one successful name change every 30 days. Show the next eligible change date if the user is still within the cooldown. Do not consume the cooldown for invalid submissions or cancelled changes.
+- A name change does not require an email OTP or SMS OTP; the user must already have an authenticated session. Apply normal session protections and server-side validation.
+- Save the new name to Supabase as the source of truth. Do not rely on localStorage for the saved value.
+- Update the name consistently anywhere the profile name appears, including profile header, posts/comments where names are dynamically displayed, notifications, and search results.
+- Keep the previous name only in a private security/audit record if needed; do not expose name-change history publicly.
+- Keep the username and generated NEXTGEN ID unchanged. Do not automatically rename the username.
+- Rate-limit repeated requests and reject attempts to impersonate another person, use prohibited content, or bypass the cooldown.
+- If the save fails, keep the existing name and show a clear error; never display success until Supabase confirms the update.
+
+These are recommended planning defaults and remain subject to the owner's final approval before implementation.
+
 - Profile information includes display name, username, email, optional phone number, and bio where supported by the existing schema/UI.
 - A linked phone number is intended for login on an existing account.
 - Remove **Download Account Data** from the planned Account Settings page.
