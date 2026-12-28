@@ -192,7 +192,7 @@
 
     $("register-tab").addEventListener("click", () => showPanel("register"));
     $("login-tab").addEventListener("click", () => showPanel("login"));
-    $("switch-login").addEventListener("click", () => showPanel("login"));
+    $("switch-login")?.addEventListener("click", () => showPanel("login"));
     $("forgot-link").addEventListener("click", () => {
       showPanel("forgot");
       $("forgot-email").value = $("login-email").value;
