@@ -1,5 +1,59 @@
 <!doctype html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#eaf5ff"><title>Search NEXTGEN</title><link rel="stylesheet" href="../assets/css/style.css"><link rel="stylesheet" href="/assets/css/winter-theme.css?v=light-sky-3"><script src="search.js" defer></script>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#eaf5ff"><title>Search NEXTGEN</title>
+<link rel="stylesheet" href="../assets/css/style.css">
+<link rel="stylesheet" href="../assets/css/social-platform.css">
+<script type="module" src="../assets/js/topbar-notifications.js?v=1"></script>
+<link rel="stylesheet" href="/assets/css/winter-theme.css?v=light-sky-3">
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.1" defer></script>
+<script src="../admin/config.js" defer></script>
+<script src="search.js" defer></script>
+
 <style>
-#ng-search{max-width:1080px;margin:0 auto;padding:24px;color:#092b55}#ng-search .top{display:flex;justify-content:space-between;align-items:center;gap:16px}#ng-search .search-form{display:flex;gap:10px;margin:28px 0}#ng-search input{flex:1;min-width:0;padding:16px 18px;border:1px solid #9fc7e8;border-radius:14px;background:#fff;color:#12385f;font-size:17px}#ng-search button{padding:13px 20px;border:0;border-radius:12px;background:#0878d8;color:white;font-weight:800}#ng-search h1,#ng-search h2{color:#092b55}#ng-search p,#ng-search small{color:#355c82}#ng-search .results{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:14px}#ng-search .result{display:block;padding:18px;border:1px solid #b9dcf7;border-radius:16px;background:#fff;color:#12385f;text-decoration:none;box-shadow:0 6px 20px #145b9412}#ng-search .result strong{display:block;color:#092b55;margin-bottom:6px}#ng-search .result small{display:block;color:#075da9;margin-bottom:8px}#ng-search .empty{padding:24px;background:#f1f8ff;border-radius:14px;color:#355c82}@media(max-width:560px){#ng-search .search-form{flex-direction:column}}
-</style></head><body><main id="ng-search"><header class="top"><a href="../index.html">← NEXTGEN Home</a><span>GLOBAL SEARCH</span></header><h1>Search NEXTGEN</h1><p>Search tools, learning topics, modules and available workspace features.</p><form class="search-form" id="searchForm"><input id="query" type="search" placeholder="Search anything in NEXTGEN…" autocomplete="off"><button type="submit">Search</button></form><p id="summary" aria-live="polite"></p><section id="results" class="results"></section></main></body></html>
+#ng-search{max-width:1080px;margin:0 auto;padding:24px;color:#092b55}
+#ng-search .top{display:flex;justify-content:space-between;align-items:center;gap:16px}
+#ng-search .search-form{display:flex;gap:10px;margin:28px 0}
+#ng-search input{flex:1;min-width:0;padding:16px 18px;border:1px solid #9fc7e8;border-radius:14px;background:#fff;color:#12385f;font-size:17px}
+#ng-search button{padding:13px 20px;border:0;border-radius:12px;background:#0878d8;color:white;font-weight:800}
+#ng-search h1,#ng-search h2{color:#092b55}
+#ng-search p,#ng-search small{color:#355c82}
+#ng-search .results{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:14px}
+#ng-search .result{display:block;padding:18px;border:1px solid #b9dcf7;border-radius:16px;background:#fff;color:#12385f;text-decoration:none;box-shadow:0 6px 20px #145b9412}
+#ng-search .result strong{display:block;color:#092b55;margin-bottom:6px}
+#ng-search .result small{display:block;color:#075da9;margin-bottom:8px}
+#ng-search .empty{padding:24px;background:#f1f8ff;border-radius:14px;color:#355c82}
+#ng-search .account-results{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:14px}
+#ng-search .account-result{padding:16px;border:1px solid #b9dcf7;border-radius:14px;background:#fff}
+#ng-search .account-result strong,#ng-search .account-result small{display:block;overflow-wrap:anywhere}
+#ng-search .account-result small{margin-top:5px}
+#ng-search .search-section{margin-top:30px}
+#ng-search .search-section h2{font-size:20px}
+#ng-search a{color:#075da9}
+#ng-search .history-tools{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+#ng-search .history-list{display:grid;gap:8px;margin-top:12px}
+#ng-search .history-item{display:flex;align-items:center;gap:8px;padding:10px 12px;border:1px solid #c6e1f7;border-radius:12px;background:#fff}
+#ng-search .history-run{flex:1;min-width:0;text-align:left;background:transparent!important;color:#075da9!important;padding:8px 4px!important;overflow-wrap:anywhere}
+#ng-search .history-delete{background:#eef7ff!important;color:#12385f!important;padding:8px 12px!important;border:1px solid #c6e1f7!important}
+#ng-search .history-empty{padding:12px;color:#426487}
+#ng-search .history-clear{background:#eef7ff!important;color:#12385f!important;border:1px solid #c6e1f7!important}
+#ng-search .back-home{display:inline-flex;align-items:center;gap:6px;text-decoration:none;font-weight:750}
+@media(max-width:560px){#ng-search .search-form{flex-direction:column}}
+.ng-notification{display:inline-flex;align-items:center;gap:7px;min-height:40px;padding:7px 12px;border:1px solid #9fc7e8;border-radius:999px;background:#eff8ff;color:#092b55;text-decoration:none;font-weight:750;white-space:nowrap}.ng-notification-count{display:inline-grid;place-items:center;min-width:19px;height:19px;padding:0 5px;border-radius:999px;background:#0754bd;color:#fff;font-size:10px;font-weight:900}.ng-notification-count[hidden]{display:none}@media(max-width:560px){.ng-notification-label{display:none}}
+.search-actions{display:flex;align-items:center;gap:10px}.search-actions .search-form{flex:1;min-width:0}.ng-messaging-shortcut{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:48px;padding:8px 14px;border:1px solid #9fc7e8;border-radius:12px;background:#fff;color:#092b55;text-decoration:none;font-weight:750;white-space:nowrap}@media(max-width:560px){.search-actions{flex-wrap:wrap}.search-actions .search-form{flex-basis:100%}}</style>
+</head>
+<body><header class="ng-topbar"><a class="ng-brand" href="../index.html"><img src="../assets/brand/nextgen-logo.svg" alt="NEXTGEN"></a><nav class="ng-nav" aria-label="Main navigation"><a href="../index.html"><span aria-hidden="true">⌂</span>Home</a><a href="../profile/"><span aria-hidden="true">◉</span>Profile</a><a href="../features/"><span aria-hidden="true">▦</span>Features</a><a class="ng-notification" id="notificationLink" href="../account/notifications.html" aria-label="Notifications"><span aria-hidden="true">🔔</span><span class="ng-notification-label">Notifications</span><span class="ng-notification-count" id="notificationUnreadCount" hidden></span></a><a href="../more/"><span aria-hidden="true">⋯</span>More</a></nav><a class="ng-account" href="../more/#switch-account"><span class="ng-avatar">S</span><span>My Account</span></a></header><main id="ng-search">
+<header class="top"><a class="back-home" href="../index.html">← NEXTGEN Home</a><span>GLOBAL SEARCH</span></header>
+<h1>Search NEXTGEN</h1>
+<p>Search tools, learning topics, modules, workspace features and NEXTGEN accounts.</p>
+<div class="search-actions"><form class="search-form" id="searchForm"><input id="query" type="search" placeholder="Search modules, username, name or NEXTGEN ID…" autocomplete="off"><button type="submit">Search</button></form><a class="ng-messaging-shortcut" href="../messaging/" aria-label="Open Messaging">✉ <span>Messaging</span></a></div>
+<p id="summary" aria-live="polite"></p>
+<section class="search-section" id="historySection" aria-labelledby="history-title">
+<div class="history-tools"><h2 id="history-title">Recent Searches</h2><button class="history-clear" id="clearHistory" type="button">Clear History</button></div>
+<p id="historySummary" aria-live="polite">Your recent account searches appear here.</p>
+<div id="historyList" class="history-list"></div>
+</section>
+<section class="search-section" aria-labelledby="catalog-title"><h2 id="catalog-title">Platform results</h2><section id="results" class="results"></section></section>
+<section class="search-section" aria-labelledby="accounts-title"><h2 id="accounts-title">NEXTGEN accounts</h2><p id="accountSummary" aria-live="polite">Enter at least 2 characters to search accounts.</p><section id="accounts" class="account-results"></section></section>
+</main></body></html>

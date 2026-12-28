@@ -95,6 +95,17 @@
     return location.origin + location.pathname;
   }
 
+  function normalizePhoneNumber(raw) {
+    let phone = String(raw || "").trim().replace(/[\s().-]/g, "");
+    if (phone.startsWith("00")) phone = "+" + phone.slice(2);
+    if (/^01[3-9]\d{8}$/.test(phone)) phone = "+88" + phone;
+    else if (/^8801[3-9]\d{8}$/.test(phone)) phone = "+" + phone;
+    if (!/^\+[1-9]\d{7,14}$/.test(phone)) {
+      throw new Error("Enter a valid phone number with country code, for example +8801XXXXXXXXX.");
+    }
+    return phone;
+  }
+
   function requireClient() {
     if (!client) throw new Error("Authentication is not ready. Refresh this page and try again.");
     return client;
@@ -192,10 +203,11 @@
 
     $("register-tab").addEventListener("click", () => showPanel("register"));
     $("login-tab").addEventListener("click", () => showPanel("login"));
-    $("switch-login").addEventListener("click", () => showPanel("login"));
+    $("switch-login")?.addEventListener("click", () => showPanel("login"));
     $("forgot-link").addEventListener("click", () => {
       showPanel("forgot");
-      $("forgot-email").value = $("login-email").value;
+      const identifier = $("login-email").value.trim();
+      $("forgot-email").value = identifier.includes("@") ? identifier.toLowerCase() : "";
     });
     $("back-login").addEventListener("click", () => showPanel("login"));
     $("verify-otp-back-login").addEventListener("click", () => showPanel("login"));
@@ -204,10 +216,13 @@
     await runForm("login-form", "Signing in…", async () => {
       setStage("login:request");
       showMessage("Connecting securely to NEXTGEN…", "info");
-      const email = $("login-email").value.trim().toLowerCase();
+      const identifier = $("login-email").value.trim();
       const password = $("login-password").value;
+      const credentials = identifier.includes("@")
+        ? { email: identifier.toLowerCase() }
+        : { phone: normalizePhoneNumber(identifier) };
       const result = await withTimeout(
-        requireClient().auth.signInWithPassword({ email, password }),
+        requireClient().auth.signInWithPassword({ ...credentials, password }),
         "Sign-in request",
         20000
       );

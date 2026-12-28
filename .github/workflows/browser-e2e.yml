@@ -1,7 +1,7 @@
 name: NEXTGEN Browser E2E
 on:
   push:
-    branches: [main, feature/social-feed-messaging-backend]
+    branches: [main, feature/social-feed-messaging-backend, feature/separate-auth-recovery-pages]
   pull_request:
     branches: [main, feature/social-navigation-news-feed-clean]
   workflow_dispatch:

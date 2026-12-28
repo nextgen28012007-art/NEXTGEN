@@ -11,6 +11,7 @@
 <link rel="stylesheet" href="messaging.css">
 <script src="../admin/config.js"></script>
 <script type="module" src="messaging.js"></script>
+ <script type="module" src="../assets/js/topbar-notifications.js?v=1"></script>
 </head>
 <body>
 <header class="ng-topbar">
@@ -20,6 +21,7 @@
     <a href="../profile/"><span aria-hidden="true">◉</span>Profile</a>
     <a href="../features/"><span aria-hidden="true">▦</span>Features</a>
     <a class="active" aria-current="page" href="./"><span aria-hidden="true">✉</span>Messaging</a>
+    <a class="ng-notification" id="notificationLink" href="../account/notifications.html" aria-label="Notifications"><span aria-hidden="true">🔔</span><span class="ng-notification-label">Notifications</span><span class="ng-notification-count" id="notificationUnreadCount" hidden></span></a>
     <a href="../more/"><span aria-hidden="true">⋯</span>More</a>
   </nav>
   <a class="ng-account" href="../more/#switch-account"><span class="ng-avatar">S</span><span>My Account</span></a>
