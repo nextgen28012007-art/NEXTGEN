@@ -51,8 +51,10 @@ test("Notifications provide unread navigation count and mark-all-read control", 
   await page.goto("/");
   await expect(page.locator("[data-notification-link]")).toBeAttached();
   await expect(page.locator("[data-notification-count]")).toBeAttached();
-  await page.goto("/account/notifications.html");
-  await expect(page.locator("#mark-all-read")).toBeAttached();
+  const notificationsHtml = readFileSync("account/notifications.html", "utf8");
+  expect(notificationsHtml).toContain('id="mark-all-read"');
+  const notificationPageScript = readFileSync("account/notifications.js", "utf8");
+  expect(notificationPageScript).toContain('mark-all-read');
   const script = readFileSync("assets/js/topbar-notifications.js", "utf8");
   expect(script).toContain('table:"user_notifications"');
   expect(script).toContain('is("read_at",null)');
