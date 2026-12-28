@@ -549,3 +549,22 @@ body :where(.hero#ai h1,.hero#ai h2,.hero#ai h3,.hero#ai p,.hero#ai small,
 body :where(.message.user,.message.user *){color:#fff!important}
 body :where(.top-sign-out,.danger-link,.button-danger){color:#fff!important}
 body :where(.artboard *){color:inherit}
+
+
+/* Global text-contrast rule: keep all readable website text black on the
+   NEXTGEN light sky-blue / white interface, including module-specific pages. */
+:root{
+  --ng-text:#000;
+  --ng-muted:#000;
+  --ng-ink:#000;
+  --ng-ws-ink:#000;
+  --ng-ws-muted:#000;
+}
+:root body *{
+  color:#000!important;
+}
+:root body input::placeholder,
+:root body textarea::placeholder{
+  color:#000!important;
+  opacity:1!important;
+}
