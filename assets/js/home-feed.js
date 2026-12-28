@@ -1,0 +1,362 @@
+import { createClient } from "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm";
+
+const cfg = window.NEXTGEN_SUPABASE_CONFIG || {};
+const supabase = cfg.url && cfg.publishableKey
+  ? createClient(cfg.url, cfg.publishableKey)
+  : null;
+const $ = (id) => document.getElementById(id);
+const MAX_IMAGE_BYTES = 1024 * 1024;
+const ALLOWED_TYPES = new Set(["image/jpeg", "image/png", "image/webp"]);
+let currentUser = null;
+let previewUrl = null;
+let busy = false;
+
+function status(message, error = false) {
+  const el = $("composerNotice");
+  if (el) {
+    el.textContent = message;
+    el.dataset.state = error ? "error" : "ok";
+  }
+}
+function make(tag, className, text) {
+  const el = document.createElement(tag);
+  if (className) el.className = className;
+  if (text !== undefined) el.textContent = text;
+  return el;
+}
+function formatDate(value) {
+  const date = new Date(value);
+  return Number.isNaN(date.getTime()) ? "" : date.toLocaleString();
+}
+function setComposerEnabled(enabled) {
+  $("postText").disabled = !enabled;
+  $("postPhoto").disabled = !enabled;
+  $("postComposer").querySelector('button[type="submit"]').disabled = !enabled;
+  $("uploadStatus").textContent = enabled
+    ? "Public posts are visible to everyone. Sign in to publish."
+    : "Sign in to NEXTGEN to publish a post. Anyone can view public posts.";
+}
+function selectedImage() {
+  const file = $("postPhoto").files?.[0] || null;
+  if (!file) return null;
+  if (!ALLOWED_TYPES.has(file.type)) {
+    throw new Error("Choose a JPG, PNG, or WebP image.");
+  }
+  if (file.size > MAX_IMAGE_BYTES) {
+    throw new Error("Image must be 1 MB or smaller.");
+  }
+  return file;
+}
+function renderPreview() {
+  const root = $("photoPreview");
+  root.replaceChildren();
+  if (previewUrl) URL.revokeObjectURL(previewUrl);
+  previewUrl = null;
+  try {
+    const file = selectedImage();
+    if (!file) {
+      root.hidden = true;
+      status("");
+      return;
+    }
+    previewUrl = URL.createObjectURL(file);
+    const image = make("img");
+    image.src = previewUrl;
+    image.alt = "Selected image preview";
+    root.append(image);
+    root.hidden = false;
+    status("Image ready. It will be uploaded securely when you publish.");
+  } catch (error) {
+    $("postPhoto").value = "";
+    root.hidden = true;
+    status(error.message, true);
+  }
+}
+function publicImageUrl(path) {
+  if (!path) return "";
+  return supabase.storage.from("home-feed").getPublicUrl(path).data.publicUrl;
+}
+function renderComments(container, comments) {
+  container.replaceChildren();
+  if (!comments.length) {
+    container.append(make("p", "ng-comment-empty", "No comments yet."));
+    return;
+  }
+  comments.forEach((comment) => {
+    const item = make("div", "ng-comment");
+    item.append(
+      make("strong", "", comment.author_label || "NEXTGEN Member"),
+      make("p", "", comment.body),
+      make("time", "", formatDate(comment.created_at))
+    );
+    container.append(item);
+  });
+}
+function makePost(post, likes, comments) {
+  const card = make("article", "ng-post");
+  card.id = "post-" + post.id;
+  card.dataset.postId = post.id;
+
+  const head = make("header", "ng-post-head");
+  const identity = make("div", "ng-post-author");
+  identity.append(
+    make("span", "ng-post-avatar", (post.author_label || "N").trim().slice(0, 1).toUpperCase()),
+    make("span", "ng-post-author-copy",
+      post.author_label || "NEXTGEN Member")
+  );
+  const meta = make("time", "ng-post-time", formatDate(post.created_at));
+  head.append(identity, meta);
+  card.append(head);
+
+  if (post.body) card.append(make("p", "ng-post-body", post.body));
+  if (post.image_path) {
+    const image = make("img", "ng-post-image");
+    image.src = publicImageUrl(post.image_path);
+    image.alt = "Photo shared in a NEXTGEN public post";
+    image.loading = "lazy";
+    card.append(image);
+  }
+
+  const actions = make("div", "ng-post-actions");
+  const liked = likes.some((like) => like.user_id === currentUser?.id);
+  const likeButton = make("button", "ng-post-action" + (liked ? " is-liked" : ""),
+    (liked ? "♥ Liked" : "♡ Like") + " · " + likes.length);
+  likeButton.type = "button";
+  likeButton.disabled = !currentUser;
+  likeButton.addEventListener("click", () => toggleLike(post.id, liked, likeButton));
+
+  const commentButton = make("button", "ng-post-action", "Comment · " + comments.length);
+  commentButton.type = "button";
+  const shareButton = make("button", "ng-post-action", "Share link");
+  shareButton.type = "button";
+  shareButton.addEventListener("click", () => sharePost(post.id));
+
+  actions.append(likeButton, commentButton, shareButton);
+  if (currentUser?.id === post.user_id) {
+    const deleteButton = make("button", "ng-post-action ng-post-delete", "Delete");
+    deleteButton.type = "button";
+    deleteButton.addEventListener("click", () => deletePost(post));
+    actions.append(deleteButton);
+  }
+  card.append(actions);
+
+  const discussion = make("section", "ng-post-discussion");
+  discussion.hidden = true;
+  const commentList = make("div", "ng-comments");
+  renderComments(commentList, comments);
+  discussion.append(commentList);
+
+  const form = make("form", "ng-comment-form");
+  const input = make("input", "ng-comment-input");
+  input.type = "text";
+  input.maxLength = 1000;
+  input.placeholder = currentUser ? "Write a text comment…" : "Sign in to comment";
+  input.disabled = !currentUser;
+  input.required = true;
+  input.setAttribute("aria-label", "Write a text comment");
+  const submit = make("button", "ng-comment-submit", "Send");
+  submit.type = "submit";
+  submit.disabled = !currentUser;
+  form.append(input, submit);
+  form.addEventListener("submit", (event) => addComment(event, post.id, input, submit));
+  discussion.append(form);
+  commentButton.addEventListener("click", () => {
+    discussion.hidden = !discussion.hidden;
+    if (!discussion.hidden) input.focus();
+  });
+  card.append(discussion);
+  return card;
+}
+async function loadFeed() {
+  const root = $("feedList");
+  root.replaceChildren(make("p", "ng-feed-loading", "Loading public posts…"));
+  if (!supabase) {
+    root.replaceChildren(make("p", "ng-feed-error", "NEXTGEN Supabase configuration is missing."));
+    return;
+  }
+  const { data: posts, error } = await supabase
+    .from("home_feed_posts")
+    .select("id,user_id,author_label,body,image_path,created_at")
+    .order("created_at", { ascending: false })
+    .limit(30);
+  if (error) {
+    root.replaceChildren(make("p", "ng-feed-error", "Feed could not load. The approved database migration must be applied first."));
+    return;
+  }
+  const list = posts || [];
+  const requestedId = new URLSearchParams(location.search).get("post");
+  if (requestedId && !list.some((post) => post.id === requestedId)) {
+    const { data: requestedPost } = await supabase
+      .from("home_feed_posts")
+      .select("id,user_id,author_label,body,image_path,created_at")
+      .eq("id", requestedId)
+      .maybeSingle();
+    if (requestedPost) list.unshift(requestedPost);
+  }
+  if (!list.length) {
+    root.replaceChildren(make("div", "ng-empty-feed",
+      "No posts yet. Be the first to share something with NEXTGEN."));
+    return;
+  }
+  const ids = list.map((post) => post.id);
+  const [likeResult, commentResult] = await Promise.all([
+    supabase.from("home_feed_likes").select("post_id,user_id").in("post_id", ids),
+    supabase.from("home_feed_comments")
+      .select("id,post_id,user_id,author_label,body,created_at")
+      .in("post_id", ids).order("created_at", { ascending: true }).limit(300)
+  ]);
+  if (likeResult.error || commentResult.error) {
+    root.replaceChildren(make("p", "ng-feed-error", "Post reactions or comments could not be loaded. Check the feed migration and access policies."));
+    return;
+  }
+  const likesByPost = new Map();
+  const commentsByPost = new Map();
+  (likeResult.data || []).forEach((like) => {
+    if (!likesByPost.has(like.post_id)) likesByPost.set(like.post_id, []);
+    likesByPost.get(like.post_id).push(like);
+  });
+  (commentResult.data || []).forEach((comment) => {
+    if (!commentsByPost.has(comment.post_id)) commentsByPost.set(comment.post_id, []);
+    commentsByPost.get(comment.post_id).push(comment);
+  });
+  root.replaceChildren(...list.map((post) =>
+    makePost(post, likesByPost.get(post.id) || [], commentsByPost.get(post.id) || [])
+  ));
+  if (requestedId) {
+    requestAnimationFrame(() => $("post-" + requestedId)?.scrollIntoView({ behavior: "smooth", block: "center" }));
+  }
+}
+async function toggleLike(postId, liked, button) {
+  if (!currentUser || button.disabled) return;
+  button.disabled = true;
+  const result = liked
+    ? await supabase.from("home_feed_likes").delete()
+        .eq("post_id", postId).eq("user_id", currentUser.id)
+    : await supabase.from("home_feed_likes").insert({ post_id: postId, user_id: currentUser.id });
+  if (result.error) status("Like could not be saved. Please try again.", true);
+  await loadFeed();
+}
+async function addComment(event, postId, input, button) {
+  event.preventDefault();
+  const body = input.value.trim();
+  if (!body || !currentUser || busy) return;
+  busy = true;
+  button.disabled = true;
+  const { error } = await supabase.from("home_feed_comments").insert({
+    post_id: postId, user_id: currentUser.id, body
+  });
+  busy = false;
+  button.disabled = false;
+  if (error) {
+    status("Comment could not be saved. Please try again.", true);
+    return;
+  }
+  input.value = "";
+  await loadFeed();
+  const discussion = $("post-" + postId)?.querySelector(".ng-post-discussion");
+  if (discussion) discussion.hidden = false;
+}
+async function sharePost(postId) {
+  const url = new URL(location.href);
+  url.searchParams.set("post", postId);
+  url.hash = "post-" + postId;
+  try {
+    await navigator.clipboard.writeText(url.toString());
+    status("Post link copied.");
+  } catch {
+    status("Copy was blocked by this browser. Open the post and copy its page address.", true);
+  }
+}
+async function deletePost(post) {
+  if (!currentUser || currentUser.id !== post.user_id) return;
+  if (!window.confirm("Delete this post?")) return;
+  const { error } = await supabase.from("home_feed_posts").delete().eq("id", post.id);
+  if (error) {
+    status("Post could not be deleted.", true);
+    return;
+  }
+  if (post.image_path) {
+    await supabase.storage.from("home-feed").remove([post.image_path]);
+  }
+  await loadFeed();
+}
+async function publishPost(event) {
+  event.preventDefault();
+  if (!currentUser || busy) {
+    status("Sign in to publish a post.", true);
+    return;
+  }
+  const body = $("postText").value.trim();
+  let file;
+  try {
+    file = selectedImage();
+  } catch (error) {
+    status(error.message, true);
+    return;
+  }
+  if (!body && !file) {
+    status("Write something or add one photo before posting.", true);
+    return;
+  }
+  busy = true;
+  const submit = $("postComposer").querySelector('button[type="submit"]');
+  submit.disabled = true;
+  status(file ? "Uploading your photo securely…" : "Publishing your post…");
+  let imagePath = null;
+  if (file) {
+    const extension = file.type === "image/jpeg" ? "jpg" : file.type === "image/png" ? "png" : "webp";
+    imagePath = currentUser.id + "/" + crypto.randomUUID() + "." + extension;
+    const { error: uploadError } = await supabase.storage.from("home-feed").upload(imagePath, file, {
+      cacheControl: "3600", contentType: file.type, upsert: false
+    });
+    if (uploadError) {
+      busy = false;
+      submit.disabled = false;
+      status("Photo upload failed. Confirm that the Home Feed migration is active.", true);
+      return;
+    }
+  }
+  const { error } = await supabase.from("home_feed_posts").insert({
+    user_id: currentUser.id, body, image_path: imagePath
+  });
+  if (error) {
+    if (imagePath) await supabase.storage.from("home-feed").remove([imagePath]);
+    busy = false;
+    submit.disabled = false;
+    status("Post could not be saved. Confirm the database migration and try again.", true);
+    return;
+  }
+  $("postText").value = "";
+  $("postPhoto").value = "";
+  $("photoPreview").replaceChildren();
+  $("photoPreview").hidden = true;
+  if (previewUrl) URL.revokeObjectURL(previewUrl);
+  previewUrl = null;
+  busy = false;
+  submit.disabled = false;
+  status("Your post is now published.");
+  await loadFeed();
+}
+async function init() {
+  if (!supabase) {
+    setComposerEnabled(false);
+    status("NEXTGEN Supabase configuration is missing.", true);
+    await loadFeed();
+    return;
+  }
+  const { data } = await supabase.auth.getUser();
+  currentUser = data?.user || null;
+  setComposerEnabled(Boolean(currentUser));
+  $("postPhoto").addEventListener("change", renderPreview);
+  $("postComposer").addEventListener("submit", publishPost);
+  supabase.auth.onAuthStateChange((_event, session) => {
+    currentUser = session?.user || null;
+    setComposerEnabled(Boolean(currentUser));
+    loadFeed();
+  });
+  await loadFeed();
+}
+init().catch((error) => {
+  console.error("Home Feed initialization failed", error);
+  status("Home Feed could not be initialized.", true);
+});
