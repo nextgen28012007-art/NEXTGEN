@@ -1,7 +1,7 @@
 import{createClient}from"https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm";
 const $=s=>document.querySelector(s),cfg=window.NEXTGEN_SUPABASE_CONFIG||{},status=$("#profile-status");
 const sb=createClient(cfg.url,cfg.publishableKey);
-let authPhone="";
+let authPhone="",profilePhone="";
 function normalizePhoneNumber(raw){
  let phone=String(raw||"").trim().replace(/[\s().-]/g,"");
  if(phone.startsWith("00"))phone="+"+phone.slice(2);
@@ -19,9 +19,10 @@ async function init(){
  const{data,error}=await sb.from("user_profiles").select("display_name,username,phone_number,bio").eq("id",user.id).maybeSingle();
  if(error)throw error;
  const profile=data||{};
+ profilePhone=profile.phone_number||"";
  $("#display-name").value=profile.display_name||"";
  $("#username").value=profile.username||"";
- $("#phone").value=authPhone||profile.phone_number||"";
+ $("#phone").value=authPhone||profilePhone;
  $("#bio").value=profile.bio||"";
  $("#avatar").textContent=(profile.display_name||"U").trim().charAt(0).toUpperCase();
  if(cfg.phonePasswordLoginEnabled!==true){
@@ -37,8 +38,9 @@ $("#profile-form").onsubmit=async e=>{
  if(userError)throw userError;
  if(!user){location.href="auth.html";return}
  const enteredPhone=$("#phone").value.trim();
- const normalizedPhone=enteredPhone?normalizePhoneNumber(enteredPhone):"";
- if(normalizedPhone!==authPhone){
+ const unchangedProfileOnlyPhone=!authPhone&&enteredPhone===profilePhone;
+ const normalizedPhone=enteredPhone?(unchangedProfileOnlyPhone?profilePhone:normalizePhoneNumber(enteredPhone)):"";
+ if(normalizedPhone!==authPhone&&!unchangedProfileOnlyPhone){
   if(cfg.phonePasswordLoginEnabled!==true)throw new Error("Phone login is not configured yet. No SMS was sent. Enable Supabase Phone Provider and turn Phone Confirmations OFF, then enable NEXTGEN phone-password login in the public config.");
   if(!normalizedPhone&&authPhone)throw new Error("To remove a linked phone number, contact NEXTGEN Support. Clearing this field will not silently leave phone login active.");
   const{error}=await sb.auth.updateUser({phone:normalizedPhone});
