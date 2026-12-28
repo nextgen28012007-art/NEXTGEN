@@ -65,3 +65,13 @@ test("Messaging UI shows unread counts and updates the last-read marker", async 
   expect(script).toContain('item.unread_count');
   expect(script).toContain('direct-message-inbox-');
 });
+
+test("Exposed RPCs use invoker wrappers and keep privileged implementations private", async () => {
+  const sql = readFileSync("supabase/migrations/20261228194500_move_social_rpc_implementations_private.sql", "utf8");
+  for (const fn of ["search_social_users", "list_social_people", "list_social_requests", "get_social_counts", "create_direct_conversation", "list_direct_conversations", "search_direct_message_users"]) {
+    expect(sql).toContain("create or replace function public." + fn);
+    expect(sql).toContain("security invoker");
+    expect(sql).toContain("private." + fn + "_impl");
+  }
+  expect(sql).toContain("grant usage on schema private to authenticated");
+});
