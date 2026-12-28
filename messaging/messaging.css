@@ -53,3 +53,14 @@ body,body *{color:#000!important}
 
 .unread-count{display:inline-flex;align-items:center;justify-content:center;min-width:20px;height:20px;margin-left:auto;padding:0 6px;border-radius:999px;background:#1479bd;color:#fff;font-size:11px;font-weight:850;line-height:1}
 .conversation-item{gap:10px}
+
+.group-toggle{display:block;margin:8px 0 4px;padding:7px 10px;border:1px solid var(--line);border-radius:9px;background:#f2f9ff;font-weight:700}
+.group-creator{margin:10px 0;padding:12px;border:1px solid var(--line);border-radius:12px;background:#f7fbff}
+.group-creator[hidden],.group-actions [hidden]{display:none!important}
+.group-create-button{width:100%;margin-top:8px;padding:10px;border:1px solid #8dbfe6;border-radius:10px;background:#c8e7ff;color:#000;font-weight:800}
+.group-create-button:disabled{opacity:.5;cursor:not-allowed}
+.user-result.selected{background:#dcefff;border-color:#78b8e1;outline:2px solid #b5dcf4}
+.group-tag{margin-left:auto;padding:3px 7px;border-radius:20px;background:#e3f2ff;font-size:9px;font-weight:800;letter-spacing:.5px}
+.group-actions{display:flex;gap:8px;align-items:center}
+.group-actions button{padding:6px 8px;border:1px solid var(--line);border-radius:8px;background:#f5faff}
+.message-sender{display:block;margin-bottom:4px;font-size:10px;font-weight:800;opacity:.75}
