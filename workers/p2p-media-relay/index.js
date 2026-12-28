@@ -115,7 +115,7 @@ export default {
     let cursor;
     let scanned = 0;
     do {
-      const page = await env.MEDIA_BUCKET.list({ prefix: "media/", cursor, limit: 500 });
+      const page = await env.MEDIA_BUCKET.list({ prefix: "media/", cursor, limit: 500, include: ["customMetadata"] });
       const expired = page.objects.filter((item) =>
         Date.parse(item.customMetadata?.expiresAt || "9999-12-31T00:00:00.000Z") <= now
       ).map((item) => item.key);
