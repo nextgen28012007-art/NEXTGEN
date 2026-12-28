@@ -1,0 +1,79 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#eaf6ff">
+<meta name="description" content="Manage your NEXTGEN friends, followers and social connections.">
+<title>NEXTGEN — Friends &amp; Social</title>
+<link rel="stylesheet" href="../assets/css/winter-theme.css?v=black-text-1">
+<link rel="stylesheet" href="../assets/css/social-platform.css?v=4">
+<link rel="stylesheet" href="friends.css">
+<script src="../admin/config.js"></script>
+<script type="module" src="friends.js"></script>
+</head>
+<body>
+<header class="ng-topbar">
+  <a class="ng-brand" href="../index.html"><img src="../assets/brand/nextgen-logo.svg" alt="NEXTGEN"></a>
+  <nav class="ng-nav" aria-label="Main navigation">
+    <a href="../index.html"><span aria-hidden="true">⌂</span>Home</a>
+    <a href="../profile/"><span aria-hidden="true">◉</span>Profile</a>
+    <a class="active" aria-current="page" href="./"><span aria-hidden="true">♧</span>Friends</a>
+    <a href="../features/"><span aria-hidden="true">▦</span>Features</a>
+    <a href="../messaging/"><span aria-hidden="true">✉</span>Messaging</a>
+    <a href="../more/"><span aria-hidden="true">⋯</span>More</a>
+  </nav>
+  <a class="ng-account" href="../more/#switch-account"><span class="ng-avatar">S</span><span>My Account</span></a>
+</header>
+<main class="social-shell">
+  <section class="social-intro">
+    <div><span class="social-eyebrow">NEXTGEN COMMUNITY</span><h1>Friends &amp; Social</h1><p>Build your connections and manage who you follow.</p></div>
+    <button id="refreshSocial" class="social-button" type="button">Refresh</button>
+  </section>
+  <section id="socialSignedOut" class="social-panel social-signed-out" hidden>
+    <h2>Sign in required</h2><p>Sign in to manage friend requests and social connections.</p><a class="social-primary" href="../account/auth.html">Go to sign in</a>
+  </section>
+  <section id="socialWorkspace" hidden>
+    <div class="social-stats" aria-label="Social connection counts">
+      <div><strong id="countFriends">0</strong><span>Friends</span></div>
+      <div><strong id="countRequests">0</strong><span>Requests</span></div>
+      <div><strong id="countFollowers">0</strong><span>Followers</span></div>
+      <div><strong id="countFollowing">0</strong><span>Following</span></div>
+      <div><strong id="countBlocked">0</strong><span>Blocked</span></div>
+    </div>
+    <section class="social-panel">
+      <div class="social-tabs" role="tablist" aria-label="Social connections">
+        <button class="active" type="button" role="tab" aria-selected="true" data-social-tab="requests">Requests</button>
+        <button type="button" role="tab" aria-selected="false" data-social-tab="friends">Friends</button>
+        <button type="button" role="tab" aria-selected="false" data-social-tab="followers">Followers</button>
+        <button type="button" role="tab" aria-selected="false" data-social-tab="following">Following</button>
+        <button type="button" role="tab" aria-selected="false" data-social-tab="search">Find People</button>
+        <button type="button" role="tab" aria-selected="false" data-social-tab="blocked">Blocked</button>
+      </div>
+      <section id="socialRequestsPanel" class="social-panel-body">
+        <div class="social-section-head"><div><h2>Friend Requests</h2><p>Review incoming requests or manage requests you sent.</p></div></div>
+        <div class="social-subtabs">
+          <button class="active" type="button" data-request-direction="incoming" aria-pressed="true">Received</button>
+          <button type="button" data-request-direction="outgoing" aria-pressed="false">Sent</button>
+        </div>
+        <div id="socialRequestsList" class="social-list" aria-live="polite"><p class="social-empty">Loading requests…</p></div>
+      </section>
+      <section id="socialListPanel" class="social-panel-body" hidden>
+        <div class="social-section-head"><div><h2 id="socialListHeading">Friends</h2><p>Manage your connections.</p></div></div>
+        <div id="socialPeopleList" class="social-list" aria-live="polite"></div>
+        <button id="loadMoreSocial" class="social-more" type="button" hidden>Load more</button>
+      </section>
+      <section id="socialSearchPanel" class="social-panel-body" hidden>
+        <div class="social-section-head"><div><h2>Find People</h2><p>Search by display name or username. Email and phone numbers are never shown.</p></div></div>
+        <label class="social-search-label" for="socialSearch">Search NEXTGEN users</label>
+        <input id="socialSearch" type="search" minlength="2" maxlength="40" autocomplete="off" placeholder="Enter a name or @username">
+        <div id="socialSearchResults" class="social-list" aria-live="polite"><p class="social-empty">Enter at least 2 characters to search.</p></div>
+      </section>
+    </section>
+  </section>
+  <p id="socialStatus" class="social-status" role="status" aria-live="polite"></p>
+  <p class="social-footnote">Friendships, follows and blocks are separate connections. Blocking removes existing friendship and follow connections in both directions.</p>
+</main>
+<footer class="ng-footer">© 2026 NEXTGEN · One Platform. Endless Possibilities.</footer>
+</body>
+</html>
