@@ -9,12 +9,13 @@
 <script src="admin/config.js"></script>
 <script src="assets/js/social-platform.js?v=3" defer></script>
 <script type="module" src="assets/js/home-feed.js?v=1"></script>
+<script type="module" src="assets/js/topbar-friend-requests.js?v=1"></script>
 </head>
 <body>
 <header class="ng-topbar">
 <a class="ng-brand" href="index.html"><img src="assets/brand/nextgen-logo.svg" alt="NEXTGEN"></a>
 <nav class="ng-nav" aria-label="Main navigation">
-<a class="active" aria-current="page" href="index.html"><span aria-hidden="true">⌂</span>Home</a><a href="profile/"><span aria-hidden="true">◉</span>Profile</a><a href="friends/"><span aria-hidden="true">♧</span>Friends</a><a href="features/"><span aria-hidden="true">▦</span>Features</a><a href="messaging/"><span aria-hidden="true">✉</span>Messaging</a><a href="more/"><span aria-hidden="true">⋯</span>More</a>
+<a class="active" aria-current="page" href="index.html"><span aria-hidden="true">⌂</span>Home</a><a href="profile/"><span aria-hidden="true">◉</span>Profile</a><a href="friends/"><span aria-hidden="true">♧</span>Friends</a><a href="friends/#requests" data-friend-requests-link title="Friend Requests"><span aria-hidden="true">✉</span>Friend Requests<span class="ng-friend-request-count" data-friend-request-count hidden></span></a><a href="features/"><span aria-hidden="true">▦</span>Features</a><a href="messaging/"><span aria-hidden="true">✉</span>Messaging</a><a href="more/"><span aria-hidden="true">⋯</span>More</a>
 </nav>
 <button class="ng-account" id="accountMenuButton" type="button" aria-expanded="false"><span class="ng-avatar">S</span><span>My Account</span><span>⌄</span></button>
 <div class="ng-account-menu" id="accountMenu" hidden><a href="profile/">My Profile</a><a href="more/#switch-account">Switch Account</a><a href="more/#settings">Account Settings</a></div>
