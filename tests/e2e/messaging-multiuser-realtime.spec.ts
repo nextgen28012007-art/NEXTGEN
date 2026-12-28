@@ -102,16 +102,12 @@ test("two separate accounts exchange messages in realtime and outsiders cannot r
       openConversation(pageB, fromB.display_name)
     ]);
 
-    const messageA = "Realtime check A " + Date.now();
+    const messageA = "<img src=x onerror=alert(1)> Realtime check A " + Date.now();
     const messageB = "Realtime check B " + Date.now();
-    const inserted = await pageA.evaluate(async ({ conversationId, body }) => {
-      const result = await window.__nextgenE2EClient.from("direct_messages")
-        .insert({ conversation_id: conversationId, body }).select("id").single();
-      if (result.error) throw result.error;
-      return result.data;
-    }, { conversationId: fromA.conversation_id, body: messageA });
-    expect(inserted.id).toBeTruthy();
+    await pageA.locator("#message-input").fill(messageA);
+    await pageA.locator("#send-button").click();
     await expect(pageB.locator("#messages")).toContainText(messageA, { timeout: 15000 });
+    await expect(pageB.locator("#messages img")).toHaveCount(0);
 
     await pageB.locator("#message-input").fill(messageB);
     await pageB.locator("#send-button").click();
