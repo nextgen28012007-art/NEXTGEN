@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="theme-color" content="#eaf6ff">
-<meta name="description" content="NEXTGEN one-to-one messaging">
+<meta name="description" content="NEXTGEN direct and group messaging">
 <title>NEXTGEN — Messaging</title>
 <link rel="stylesheet" href="../assets/css/winter-theme.css?v=black-text-1">
 <link rel="stylesheet" href="../assets/css/social-platform.css?v=3">
@@ -28,14 +28,14 @@
 </header>
 <main class="messaging-shell">
   <section class="intro">
-    <div><span class="eyebrow">NEXTGEN CONNECT</span><h1>Messaging</h1><p>One-to-one text conversations with other NEXTGEN users.</p></div>
+    <div><span class="eyebrow">NEXTGEN CONNECT</span><h1>Messaging</h1><p>Private one-to-one and member-only group text conversations.</p></div>
     <span class="intro-icon" aria-hidden="true">✉</span>
   </section>
   <section class="messenger" aria-label="Messaging workspace">
     <aside class="inbox panel">
       <div class="section-head"><h2>Messages</h2><span id="conversation-count">0</span></div>
       <label class="search-label" for="user-search">Find a user</label>
-      <input id="user-search" type="search" minlength="2" maxlength="40" placeholder="Search name or username" autocomplete="off">
+      <input id="user-search" type="search" minlength="2" maxlength="40" placeholder="Search name or username" autocomplete="off">\n      <button id="group-mode-toggle" class="text-button group-toggle" type="button">Create Group</button>\n      <section id="group-creator" class="group-creator" hidden aria-label="Create group conversation">\n        <label class="search-label" for="group-name">Group name</label>\n        <input id="group-name" type="text" maxlength="60" placeholder="Enter a group name">\n        <p id="group-selection-count" class="muted">Select at least 2 other members from search results.</p>\n        <button id="create-group-button" class="group-create-button" type="button" disabled>Create group</button>\n      </section>
       <div id="search-results" class="search-results" aria-live="polite"></div>
       <div class="section-head conversation-heading"><h3>Conversations</h3><button id="refresh-conversations" class="text-button" type="button">Refresh</button></div>
       <div id="conversation-list" class="conversation-list" aria-live="polite"><p class="muted">Loading conversations…</p></div>
@@ -43,7 +43,7 @@
     <section class="thread panel" aria-label="Conversation">
       <div id="thread-empty" class="empty-state"><span aria-hidden="true">✉</span><h2>Your conversations, in one place</h2><p>Choose a conversation or search for a NEXTGEN user to begin.</p></div>
       <div id="thread-view" class="thread-view" hidden>
-        <header class="thread-head"><div><h2 id="thread-name">Conversation</h2><p id="thread-handle"></p></div></header>
+        <header class="thread-head"><div><h2 id="thread-name">Conversation</h2><p id="thread-handle"></p></div><div class="group-actions"><button id="rename-group-button" class="text-button" type="button" hidden>Rename</button><button id="leave-group-button" class="text-button" type="button" hidden>Leave group</button></div></header>
         <button id="load-older-messages" class="text-button load-older" type="button" hidden>Load older messages</button>
         <div id="messages" class="messages" aria-live="polite" aria-relevant="additions"></div>
         <form id="send-form" class="send-form">
@@ -55,7 +55,7 @@
       </div>
     </section>
   </section>
-  <p class="messaging-note">Messages are available to the two members of each conversation. Sign in to start messaging.</p>
+  <p class="messaging-note">Direct messages are visible only to their two participants. Group messages are visible only to group members. Sign in to start messaging.</p>
 </main>
 <div id="toast" role="status" aria-live="polite"></div>
 </body>
