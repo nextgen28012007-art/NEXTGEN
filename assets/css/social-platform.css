@@ -218,3 +218,34 @@ body,body *{color:#000!important}
 @media(prefers-reduced-motion:reduce){.ng-photo-editor *{transition:none!important}}
 
 .ng-avatar-preview,.ng-cover-preview{position:relative}.ng-avatar-preview img,.ng-cover-preview img{transform-origin:center;transition:transform .12s ease}.ng-profile-avatar.has-photo{background-repeat:no-repeat;background-position:center;background-size:cover}
+
+/* Profile Bio, Personal Details entry point, and public profile information */
+.ng-profile-about{margin:16px 0;padding:16px;border:1px solid #c6e1f7;border-radius:15px;background:#f7fbff}
+.ng-profile-about-head{display:flex;align-items:flex-start;justify-content:space-between;gap:12px}
+.ng-profile-about h2,.ng-profile-info-card h2{font-size:16px;margin:0 0 7px}
+.ng-profile-about p{margin:0;white-space:pre-wrap;overflow-wrap:anywhere}
+.ng-profile-details-link{flex:0 0 auto;display:inline-flex;align-items:center;gap:7px;padding:9px 12px;border:1px solid #8dbfe6;border-radius:999px;background:#eaf5ff;color:#0754bd;text-decoration:none;font-size:12px;font-weight:800}
+.ng-profile-details-link:hover{background:#d8edff}
+.ng-profile-details-link span{font-size:18px;line-height:1}
+.ng-profile-public-details{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin:14px 0}
+.ng-profile-info-card{min-width:0;padding:15px;border:1px solid #c6e1f7;border-radius:15px;background:#fff}
+.ng-profile-info-card[hidden]{display:none}
+.ng-profile-info-card dl{display:grid;grid-template-columns:minmax(92px,.7fr) minmax(0,1.3fr);gap:8px 12px;margin:0}
+.ng-profile-info-card dt{font-size:12px;font-weight:800;color:#426487}
+.ng-profile-info-card dd{margin:0;font-size:13px;overflow-wrap:anywhere;white-space:pre-wrap}
+@media(max-width:700px){.ng-profile-about-head{flex-direction:column}.ng-profile-details-link{align-self:flex-start}.ng-profile-public-details{grid-template-columns:minmax(0,1fr)}}
+
+/* Personal Details page editor */
+.ng-personal-details-page{max-width:920px;margin:0 auto}
+.ng-personal-note{padding:12px 14px;border-radius:12px;background:#eff8ff;font-size:13px}
+.ng-personal-details-form{display:grid;gap:22px}
+.ng-personal-details-form section{padding:16px;border:1px solid #c6e1f7;border-radius:15px;background:#fbfdff}
+.ng-personal-details-form h2{font-size:17px;margin:0 0 14px}
+.ng-personal-fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:13px}
+.ng-personal-fields label{display:grid;gap:6px;font-size:13px;font-weight:750}
+.ng-personal-fields input,.ng-personal-fields textarea{width:100%;min-width:0;padding:11px 12px;border:1px solid #c6e1f7;border-radius:11px;background:#fff;color:#000;font:inherit}
+.ng-personal-fields small{font-size:10px;font-weight:500;color:#426487}
+.ng-personal-wide{grid-column:1/-1}
+.ng-personal-actions{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.ng-personal-details-form #personalDetailsStatus[data-state="error"]{color:#a52b36}
+@media(max-width:700px){.ng-personal-fields{grid-template-columns:minmax(0,1fr)}.ng-personal-wide{grid-column:auto}.ng-personal-actions .ng-primary{width:100%}}
