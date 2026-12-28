@@ -170,3 +170,12 @@ body,body *{color:#000!important}
 .ng-feed-error{border:1px solid #e8b9bd;border-radius:12px;background:#fff7f7}
 #composerNotice[data-state="error"]{font-weight:700}
 @media(max-width:520px){.ng-post{padding:12px}.ng-post-head{align-items:flex-start}.ng-post-time{max-width:45%;font-size:10px}.ng-comment-form{flex-wrap:wrap}.ng-comment-input{flex-basis:100%}.ng-comment-submit{width:100%;min-height:42px}}
+
+
+/* Notification shortcut in the shared social top bar */
+.ng-notification{position:relative;display:inline-flex;align-items:center;gap:7px;min-height:42px;padding:7px 12px;border:1px solid #8dbfe6;border-radius:999px;background:#eff8ff;color:#000;text-decoration:none;font-weight:750;white-space:nowrap}
+.ng-notification>span:first-child{font-size:20px;line-height:1}
+.ng-notification-count{display:inline-grid;place-items:center;min-width:19px;height:19px;padding:0 5px;border-radius:999px;background:#0754bd;color:#fff!important;font-size:10px;font-weight:900}
+.ng-notification-count[hidden]{display:none}
+.ng-notification:hover{background:#dff1ff}
+@media(max-width:700px){.ng-notification{margin-left:auto;min-height:40px;padding:6px 10px}.ng-notification-label{display:none}}
