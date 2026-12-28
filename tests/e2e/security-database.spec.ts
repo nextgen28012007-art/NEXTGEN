@@ -87,6 +87,20 @@ test("User-generated feed and message content is rendered as text, not parsed as
   expect(moderation).toContain("esc(r.post?.body");
 });
 
+
+test("Restored sessions are verified with Supabase Auth before automatic navigation", async () => {
+  const auth = readFileSync("account/auth.js", "utf8");
+  expect(auth).toContain('flowType: "pkce"');
+  expect(auth).toContain("persistSession: true");
+  expect(auth).toContain("autoRefreshToken: true");
+  expect(auth).toContain('auth.getSession()');
+  expect(auth).toContain('auth.getUser()');
+  expect(auth).toContain("Server-side session validation");
+  expect(auth).toContain("getAuthenticatorAssuranceLevel()");
+  expect(auth).toContain("auth.mfa.challenge(");
+  expect(auth).toContain("auth.mfa.verify(");
+});
+
 test("Cloudflare Pages baseline headers and CSP remain report-only pending compatibility review", async () => {
   const headers = readFileSync("_headers", "utf8");
   expect(headers).toContain("X-Content-Type-Options: nosniff");
