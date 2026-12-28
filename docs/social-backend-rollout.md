@@ -30,6 +30,10 @@ Use two separate test accounts, plus a third account for the isolation check.
 - Verify realtime delivery and reload history after reconnecting.
 - Signed-out visitors must be sent to the sign-in page.
 
+## Automated checks
+
+The Playwright smoke tests validate the Home Feed and Messaging page controls. They do not replace the authenticated multi-user database checks below.
+
 ## Current rollout status
 
 - Migration committed to the feature branch only.
