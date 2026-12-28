@@ -141,6 +141,7 @@ test("two separate accounts exchange private messages in realtime", async ({ bro
     // Verify public Home Feed changes reach the second signed-in browser in realtime.
     await Promise.all([pageA.goto("/"), pageB.goto("/")]);
     await Promise.all([attachTestClient(pageA), attachTestClient(pageB)]);
+    await expect(pageA.locator("#postText")).toBeEnabled({ timeout: 15000 });
     await Promise.all([
       expect(pageA.locator("#feedList")).toHaveAttribute("data-realtime", "connected", { timeout: 15000 }),
       expect(pageB.locator("#feedList")).toHaveAttribute("data-realtime", "connected", { timeout: 15000 })
@@ -149,6 +150,7 @@ test("two separate accounts exchange private messages in realtime", async ({ bro
     const postBody = "Realtime feed check " + Date.now();
     await pageA.locator("#postText").fill(postBody);
     await pageA.locator('#postComposer button[type="submit"]').click();
+    await expect(pageA.locator("#composerNotice")).toHaveText("Your post is now published.", { timeout: 15000 });
     const postId = await pageA.evaluate(async (body) => {
       const result = await window.__nextgenE2EClient.from("home_feed_posts")
         .select("id").eq("body", body).order("created_at", { ascending: false }).limit(1).single();
@@ -159,8 +161,10 @@ test("two separate accounts exchange private messages in realtime", async ({ bro
     const postB = pageB.locator("#post-" + postId);
     await expect(postB).toBeVisible({ timeout: 15000 });
 
-    await postB.getByRole("button", { name: /♡ Like/ }).click();
-    await expect(postA.getByRole("button", { name: /♥ Liked/ })).toBeVisible({ timeout: 15000 });
+    const likeOnB = postB.getByRole("button", { name: /♡ Like/ });
+    await expect(likeOnB).toBeEnabled();
+    await likeOnB.click();
+    await expect(postA.getByRole("button", { name: /♡ Like · 1/ })).toBeVisible({ timeout: 15000 });
 
     const commentBody = "Realtime comment check " + Date.now();
     await postB.getByRole("button", { name: /Comment/ }).click();
