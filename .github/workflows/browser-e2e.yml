@@ -19,6 +19,12 @@ jobs:
       NEXTGEN_E2E_EMAIL: ${{ secrets.NEXTGEN_E2E_EMAIL }}
       NEXTGEN_E2E_PASSWORD: ${{ secrets.NEXTGEN_E2E_PASSWORD }}
       NEXTGEN_E2E_TOTP_SECRET: ${{ secrets.NEXTGEN_E2E_TOTP_SECRET }}
+      NEXTGEN_E2E_USER_A_EMAIL: ${{ secrets.NEXTGEN_E2E_USER_A_EMAIL }}
+      NEXTGEN_E2E_USER_A_PASSWORD: ${{ secrets.NEXTGEN_E2E_USER_A_PASSWORD }}
+      NEXTGEN_E2E_USER_B_EMAIL: ${{ secrets.NEXTGEN_E2E_USER_B_EMAIL }}
+      NEXTGEN_E2E_USER_B_PASSWORD: ${{ secrets.NEXTGEN_E2E_USER_B_PASSWORD }}
+      NEXTGEN_E2E_USER_C_EMAIL: ${{ secrets.NEXTGEN_E2E_USER_C_EMAIL }}
+      NEXTGEN_E2E_USER_C_PASSWORD: ${{ secrets.NEXTGEN_E2E_USER_C_PASSWORD }}
     steps:
       - uses: actions/checkout@v5
         name: Checkout
