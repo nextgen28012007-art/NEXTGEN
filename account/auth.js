@@ -351,7 +351,14 @@
 
     const sessionResult = await withTimeout(requireClient().auth.getSession(), "Session check", 12000);
     if (sessionResult.error) throw sessionResult.error;
-    if (sessionResult.data?.session) await continueAfterLogin(sessionResult.data.session.user);
+    if (sessionResult.data?.session) {
+      // getSession reads the locally persisted session. Verify it with Auth before
+      // trusting it for automatic navigation (for example, after server-side revocation).
+      const verifiedUser = await withTimeout(requireClient().auth.getUser(), "Server-side session validation", 12000);
+      if (verifiedUser.error) throw verifiedUser.error;
+      if (!verifiedUser.data?.user) throw new Error("Your session is no longer valid. Please sign in again.");
+      await continueAfterLogin(verifiedUser.data.user);
+    }
   }
 
   initialize().catch((error) => {
