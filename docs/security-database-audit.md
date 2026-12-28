@@ -70,3 +70,29 @@ A fresh read-only Supabase Advisor and catalog check was completed after the bra
 - Friends branch Browser E2E on the latest commit: 30 passed, 1 skipped; Friends-specific suite 5/5 passed in run [52306900945](https://github.com/nextgen28012007-art/NEXTGEN/actions/runs/52306900945). The skipped test is the two-account Messaging Realtime/privacy test because dedicated A/B/C account secrets are not configured.
 
 No database DDL, Auth settings, Cloudflare settings, merge, or deployment was changed during this recheck. Cloudflare WAF and rate-limit rules still require verification in the Cloudflare dashboard and against the production hostname. The current environment does not have the Supabase CLI installed; an attempted `npx supabase@latest` bootstrap timed out, so no new SQL migration was generated or claimed as validated.
+
+## Auth session, rate-limit, and Cloudflare edge review — 2026-12-28
+
+### Application session handling
+- The shared sign-in client uses PKCE, persists the browser session, enables automatic token refresh, and checks MFA assurance before completing sign-in.
+- A security hardening change now verifies a restored local session with Supabase Auth `getUser()` before automatically redirecting into NEXTGEN. `getSession()` alone reads locally persisted state; server-side verification is required to detect sessions that have been revoked.
+- This is an application-side verification improvement, not a substitute for server-side session expiry controls. Sensitive database actions must continue to enforce authorization through RLS/RPC checks.
+- Supabase's current documentation says time-boxed sessions, inactivity timeout, and single-session enforcement are Pro-plan-and-up features. These cannot be enabled on the project's current Free plan. Existing global sign-out remains available in the app's Security page.
+- The current project-specific Auth session settings were not readable through the connected project database tools. Do not claim a configured JWT lifetime or timeout without dashboard/Management API evidence.
+
+### Auth rate limits
+- Supabase Auth applies built-in endpoint limits. Current documented defaults include per-IP limits for signup/recovery/resend and password/token operations, plus per-user email send intervals. Failed password sign-ins count toward the token endpoint limit.
+- The exact live project overrides were not readable from the available tools. Verify them in Supabase Dashboard → Authentication → Rate Limits or through the Supabase Management API before claiming the live values.
+- NEXTGEN's browser signs in directly against the Supabase Auth host (`pmxplsuezcyxcvypvkmt.supabase.co`). A Cloudflare rate-limit rule on the Pages hostname alone would not rate-limit those direct Auth requests. Do not add a misleading rule that only limits page loads.
+- Lowering Supabase Auth limits requires the project Auth configuration/dashboard or Management API. No project setting was changed.
+
+### Cloudflare WAF and rate limiting
+- Cloudflare documents the Free Managed Ruleset as available on Free plans and deployed by default. The active zone's dashboard state and Security Events for NEXTGEN were not accessible through the connected tools, so deployment and effectiveness remain unverified.
+- Cloudflare's Free plan supports one custom rate-limiting rule with restricted matching fields (including path), IP-based counting, and limited period/action options. The active NEXTGEN zone rule state was not accessible.
+- The Pages domain and Supabase Auth hostname are separate zones; a Pages-zone rule cannot be represented as protection for direct Supabase Auth traffic.
+- No Cloudflare rules were created, changed, or deployed. A dashboard owner must confirm the zone, managed ruleset status, existing rule count, and security events before an edge configuration can be marked verified.
+
+### Automated checks
+- The prior dedicated Security Center CI runs failed 1 of 7 checks because the XSS test expected an incorrect literal escape sequence. The application already escaped all five HTML-sensitive characters; the test was corrected to assert the actual entities.
+- A regression assertion was added for PKCE, automatic token refresh, server-side restored-session verification, and MFA challenge/verification flow.
+- The latest commits have been pushed to this PR branch. A new completed CI result has not yet been returned by the connected GitHub workflow query; therefore these new tests remain pending CI confirmation.
