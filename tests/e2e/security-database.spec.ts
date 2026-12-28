@@ -48,6 +48,9 @@ test("Owner diagnostics migration enforces MFA-gated private snapshot and least 
   expect(migration).toContain("private_client_grants");
   expect(migration).toContain("public_security_definer_functions");
   expect(migration).toContain("recent_events");
+  expect(migration).toContain("public.search_direct_message_users(p_query text)");
+  expect(migration).toContain("pref.profile_discoverable is true");
+  expect(migration).toContain("revoke all on function public.search_direct_message_users(text) from public, anon");
   expect(migration).not.toMatch(/grant\s+.*\s+to\s+anon/i);
   expect(migration).not.toMatch(/service[_-]?role/i);
 });
