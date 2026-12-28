@@ -17,6 +17,7 @@ alter table public.user_profiles
 alter table public.home_feed_posts
   add column if not exists audience text not null default 'public'
     check (audience in ('public','friends','only_me'));
+grant insert (audience) on public.home_feed_posts to authenticated;
 create index if not exists home_feed_posts_audience_created_idx
   on public.home_feed_posts(audience, created_at desc, id desc);
 create index if not exists social_friend_requests_accepted_pair_idx
