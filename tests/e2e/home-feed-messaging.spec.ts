@@ -11,12 +11,14 @@ test("Home Feed exposes the public feed and one-photo composer", async ({ page }
   await expect(page.locator("#feedList")).toBeVisible();
 });
 
-test("Messaging page exposes private one-to-one text messaging controls", async ({ page }) => {
+test("Messaging page exposes one-to-one text messaging controls", async ({ page }) => {
   const response = await page.goto("/messaging/");
   expect(response).not.toBeNull();
   expect(response!.status()).toBeLessThan(400);
-  await expect(page.getByRole("heading", { name: "Private Messaging" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Messaging", exact: true })).toBeVisible();
+  await expect(page.getByText("One-to-one text conversations with other NEXTGEN users.")).toBeVisible();
   await expect(page.locator("#user-search")).toHaveAttribute("minlength", "2");
   await expect(page.locator("#message-input")).toHaveAttribute("maxlength", "4000");
+  await expect(page.locator("#load-older-messages")).toBeAttached();
   await expect(page.locator("#conversation-list")).toBeVisible();
 });
