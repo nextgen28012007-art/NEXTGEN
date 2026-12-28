@@ -55,6 +55,12 @@ test("Owner diagnostics migration enforces MFA-gated private snapshot and least 
   expect(migration).not.toMatch(/service[_-]?role/i);
 });
 
+test("Profile discoverability preference is explained to members", async () => {
+  const privacyPage = readFileSync("account/privacy.html", "utf8");
+  expect(privacyPage).toContain("signed-in members can find your display name and username in Messaging user search");
+  expect(privacyPage).toContain("Your email and phone are never shown");
+});
+
 test("Owner Security Center browser code does not expose privileged Supabase keys", async () => {
   const source = readFileSync("admin/security/security.js", "utf8");
   expect(source).not.toMatch(/service[_-]?role|sb_secret_/i);
