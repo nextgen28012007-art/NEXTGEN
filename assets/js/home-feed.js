@@ -165,12 +165,23 @@ function makePost(post, likes, comments) {
   }
 
   const actions = make("div", "ng-post-actions");
-  const liked = likes.some((like) => like.user_id === currentUser?.id);
+  const myReaction = likes.find((like) => like.user_id === currentUser?.id) || null;
+  const liked = Boolean(myReaction);
+  const reactionSelect = make("select", "ng-reaction-select");
+  [["like","Like"],["love","Love"],["celebrate","Celebrate"],["support","Support"],["insightful","Insightful"]]
+    .forEach(([value,label]) => {
+      const option = make("option", "", label);
+      option.value = value;
+      option.selected = (myReaction?.reaction || "like") === value;
+      reactionSelect.append(option);
+    });
+  reactionSelect.disabled = !currentUser;
+  reactionSelect.setAttribute("aria-label", "Choose a reaction");
   const likeButton = make("button", "ng-post-action" + (liked ? " is-liked" : ""),
-    (liked ? "♥ Liked" : "♡ Like") + " · " + likes.length);
+    (liked ? "♥ " + (myReaction.reaction || "Liked") : "♡ React") + " · " + likes.length);
   likeButton.type = "button";
   likeButton.disabled = !currentUser;
-  likeButton.addEventListener("click", () => toggleLike(post.id, liked, likeButton));
+  likeButton.addEventListener("click", () => toggleLike(post.id, myReaction?.reaction || null, reactionSelect.value, likeButton));
 
   const commentButton = make("button", "ng-post-action", "Comment · " + comments.length);
   commentButton.type = "button";
@@ -178,7 +189,7 @@ function makePost(post, likes, comments) {
   shareButton.type = "button";
   shareButton.addEventListener("click", () => sharePost(post.id));
 
-  actions.append(likeButton, commentButton, shareButton);
+  actions.append(reactionSelect, likeButton, commentButton, shareButton);
   if (currentUser?.id === post.user_id) {
     const editButton = make("button", "ng-post-action", "Edit");
     editButton.type = "button";
@@ -262,7 +273,7 @@ async function loadFeed() {
   }
   const ids = list.map((post) => post.id);
   const [likeResult, commentResult] = await Promise.all([
-    supabase.from("home_feed_likes").select("post_id,user_id").in("post_id", ids),
+    supabase.from("home_feed_likes").select("post_id,user_id,reaction").in("post_id", ids),
     supabase.from("home_feed_comments")
       .select("id,post_id,user_id,author_label,body,parent_comment_id,created_at")
       .in("post_id", ids).order("created_at", { ascending: true }).limit(300)
@@ -323,13 +334,21 @@ function subscribeToFeed() {
     });
 }
 
-async function toggleLike(postId, liked, button) {
+async function toggleLike(postId, currentReaction, nextReaction, button) {
   if (!currentUser || button.disabled) return;
   button.disabled = true;
-  const result = liked
-    ? await supabase.from("home_feed_likes").delete()
-        .eq("post_id", postId).eq("user_id", currentUser.id)
-    : await supabase.from("home_feed_likes").insert({ post_id: postId, user_id: currentUser.id });
+  let result;
+  if (currentReaction && currentReaction === nextReaction) {
+    result = await supabase.from("home_feed_likes").delete()
+      .eq("post_id", postId).eq("user_id", currentUser.id);
+  } else if (currentReaction) {
+    result = await supabase.from("home_feed_likes").update({ reaction: nextReaction })
+      .eq("post_id", postId).eq("user_id", currentUser.id);
+  } else {
+    result = await supabase.from("home_feed_likes").insert({
+      post_id: postId, user_id: currentUser.id, reaction: nextReaction
+    });
+  }
   if (result.error) status("Like could not be saved. Please try again.", true);
   await loadFeed();
 }
