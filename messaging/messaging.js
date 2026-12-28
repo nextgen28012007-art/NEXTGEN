@@ -6,6 +6,11 @@ const $ = (id) => document.getElementById(id);
 const PAGE_SIZE = 50;
 let user = null;
 let activeConversation = null;
+let activeConversationInfo = null;
+let groupMode = false;
+const selectedGroupMembers = new Map();
+let activeGroupMembers = new Map();
+let currentGroupRole = null;
 let activeChannel = null;
 let loadingConversationId = null;
 let oldestMessage = null;
@@ -104,7 +109,14 @@ async function searchUsers() {
         node("small", "", person.username ? "@" + person.username : "NEXTGEN user")
       );
       button.append(avatar, copy);
-      button.addEventListener("click", () => startConversation(person, button));
+      button.addEventListener("click", () => {
+        if (groupMode) {
+          if (selectedGroupMembers.has(person.user_id)) selectedGroupMembers.delete(person.user_id);
+          else selectedGroupMembers.set(person.user_id, person);
+          button.classList.toggle("selected", selectedGroupMembers.has(person.user_id));
+          renderGroupSelection();
+        } else startConversation(person, button);
+      });
       root.append(button);
     });
   } catch (error) {
@@ -113,6 +125,99 @@ async function searchUsers() {
     }
     console.error("NEXTGEN Messaging user search failed", error);
   }
+}
+function renderGroupSelection() {
+  const count = selectedGroupMembers.size;
+  $("group-selection-count").textContent = count + " selected — choose at least 2 other members.";
+  $("create-group-button").disabled = count < 2 || count > 49;
+}
+function setGroupMode(enabled) {
+  groupMode = enabled;
+  selectedGroupMembers.clear();
+  $("group-creator").hidden = !enabled;
+  $("group-name").value = "";
+  $("search-results").replaceChildren();
+  $("group-mode-toggle").textContent = enabled ? "Cancel Group" : "Create Group";
+  if (enabled) toast("Search for users, then tap each result to select group members.");
+  else toast("Group creation cancelled.");
+  renderGroupSelection();
+  if ($("user-search").value.trim().length >= 2) searchUsers();
+}
+async function createGroupConversation() {
+  const name = $("group-name").value.trim();
+  const ids = [...selectedGroupMembers.keys()];
+  if (!name || name.length > 60 || ids.length < 2 || ids.length > 49) {
+    toast("Enter a group name and select at least 2 members.");
+    return;
+  }
+  const button = $("create-group-button");
+  button.disabled = true;
+  try {
+    const { data, error } = await sb.rpc("create_group_conversation", {
+      p_group_name: name, p_member_ids: ids
+    });
+    if (error || !data) throw error || new Error("Group creation returned no conversation.");
+    setGroupMode(false);
+    $("user-search").value = "";
+    $("search-results").replaceChildren();
+    await loadConversations();
+    await openConversation(data, { display_name: name, conversation_type: "group" });
+    toast("Group created.");
+  } catch (error) {
+    console.error("NEXTGEN group creation failed", error);
+    toast(error?.message || "Could not create the group. Please try again.");
+  } finally {
+    renderGroupSelection();
+  }
+}
+async function loadGroupMembers(conversationId) {
+  activeGroupMembers = new Map();
+  currentGroupRole = null;
+  const { data, error } = await sb.rpc("list_group_members", { p_conversation_id: conversationId });
+  if (error) {
+    console.error("NEXTGEN group members failed to load", error);
+    $("thread-handle").textContent = "Group conversation";
+    return;
+  }
+  (data || []).forEach((member) => {
+    activeGroupMembers.set(member.user_id, member);
+    if (member.user_id === user.id) currentGroupRole = member.member_role;
+  });
+  $("thread-handle").textContent = "Group · " + activeGroupMembers.size + " members";
+  $("rename-group-button").hidden = !["owner", "admin"].includes(currentGroupRole);
+  $("leave-group-button").hidden = false;
+}
+async function leaveActiveGroup() {
+  if (!activeConversation || activeConversationInfo?.conversation_type !== "group") return;
+  if (!window.confirm("Leave this group? You will no longer receive new messages.")) return;
+  const { error } = await sb.rpc("leave_group_conversation", { p_conversation_id: activeConversation });
+  if (error) { toast("Could not leave the group."); return; }
+  const previous = activeChannel;
+  activeChannel = null;
+  if (previous) await sb.removeChannel(previous);
+  activeConversation = null;
+  activeConversationInfo = null;
+  $("thread-view").hidden = true;
+  $("thread-empty").hidden = false;
+  $("leave-group-button").hidden = true;
+  $("rename-group-button").hidden = true;
+  await loadConversations();
+  toast("You left the group.");
+}
+async function renameActiveGroup() {
+  if (!activeConversation || !["owner", "admin"].includes(currentGroupRole)) return;
+  const nextName = window.prompt("New group name", activeConversationInfo?.display_name || "");
+  if (nextName === null) return;
+  const name = nextName.trim();
+  if (!name || name.length > 60) { toast("Group name must be 1 to 60 characters."); return; }
+  const { error } = await sb.rpc("rename_group_conversation", {
+    p_conversation_id: activeConversation, p_group_name: name
+  });
+  if (error) { toast("Could not rename the group."); return; }
+  activeConversationInfo.display_name = name;
+  $("thread-name").textContent = name;
+  await loadConversations();
+  toast("Group renamed.");
 }
 async function startConversation(person, button) {
   if (!sb || !user || startingConversations.has(person.user_id)) return;
@@ -162,13 +267,14 @@ async function loadConversations() {
         (activeConversation === item.conversation_id ? " active" : ""));
       button.type = "button";
       button.dataset.conversationId = item.conversation_id;
-      button.append(node("span", "avatar", initials(item.display_name)));
+      button.append(node("span", "avatar", item.conversation_type === "group" ? "G" : initials(item.display_name)));
       const copy = node("span", "person-copy");
       copy.append(
         node("strong", "", item.display_name || "NEXTGEN user"),
         node("span", "preview", item.last_message || "Start a conversation")
       );
       button.append(copy);
+      if (item.conversation_type === "group") button.append(node("small", "group-tag", "GROUP"));
       const unread = Number(item.unread_count) || 0;
       if (unread > 0) button.append(node("span", "unread-count", unread > 99 ? "99+" : String(unread)));
       button.addEventListener("click", () => openConversation(item.conversation_id, item));
@@ -184,6 +290,7 @@ async function loadConversations() {
 }
 async function openConversation(id, person) {
   activeConversation = id;
+  activeConversationInfo = (person && typeof person === "object") ? person : (activeConversationInfo || {});
   const sequence = ++historyLoadSequence;
   if (activeChannel) {
     const previous = activeChannel;
@@ -195,8 +302,11 @@ async function openConversation(id, person) {
   $("thread-empty").hidden = true;
   $("thread-view").hidden = false;
   $("thread-view").dataset.realtime = "connecting";
-  $("thread-name").textContent = person.display_name || "NEXTGEN user";
-  $("thread-handle").textContent = person.username ? "@" + person.username : "Conversation";
+  $("thread-name").textContent = activeConversationInfo.display_name || "NEXTGEN user";
+  $("thread-handle").textContent = activeConversationInfo.username ? "@" + activeConversationInfo.username : "Conversation";
+  $("leave-group-button").hidden = true;
+  $("rename-group-button").hidden = true;
+  if (activeConversationInfo.conversation_type === "group") await loadGroupMembers(id);
   $("messages").replaceChildren(node("p", "muted", "Connecting to conversation…"));
   $("load-older-messages").hidden = true;
   loadingConversationId = id;
@@ -247,6 +357,10 @@ async function markConversationRead(conversationId) {
 function makeMessage(message) {
   const item = node("article", "message" + (message.sender_id === user.id ? " mine" : ""));
   item.dataset.messageId = message.id;
+  if (activeConversationInfo?.conversation_type === "group") {
+    const member = activeGroupMembers.get(message.sender_id);
+    item.append(node("small", "message-sender", member?.display_name || "Group member"));
+  }
   item.append(node("span", "", message.body));
   const date = new Date(message.created_at);
   item.append(node("time", "", Number.isNaN(date.getTime()) ? "" : date.toLocaleString()));
@@ -393,11 +507,15 @@ $("refresh-conversations").addEventListener("click", async () => {
       await sb.removeChannel(previous);
     }
     const current = activeConversation;
-    const listItem = { display_name: $("thread-name").textContent, username: $("thread-handle").textContent.replace(/^@/, "") };
+    const listItem = { ...(activeConversationInfo || {}), display_name: $("thread-name").textContent, username: $("thread-handle").textContent.replace(/^@/, "") };
     await openConversation(current, listItem);
   }
 });
 $("load-older-messages").addEventListener("click", loadOlderMessages);
+$("group-mode-toggle").addEventListener("click", () => setGroupMode(!groupMode));
+$("create-group-button").addEventListener("click", createGroupConversation);
+$("leave-group-button").addEventListener("click", leaveActiveGroup);
+$("rename-group-button").addEventListener("click", renameActiveGroup);
 
 if (sb) {
   sb.auth.onAuthStateChange((event, session) => {
