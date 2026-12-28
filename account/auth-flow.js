@@ -144,7 +144,7 @@
       client.auth.getSession().then(({data}) => {
         if (data?.session) ensureUsername(data.session.user).catch(error=>show(error.message,"error"));
       });
-      $("go-login")?.addEventListener("click", () => { clearFlow(); go(loginUrl); });
+      $("go-login")?.addEventListener("click", () => { clearFlow(); go(dashboardUrl); });
     }
 
     if (page === "recovery-email") {
