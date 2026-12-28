@@ -90,21 +90,33 @@ using (
 
 -- Any signed-in participant may trigger bounded metadata cleanup; the function
 -- deletes only expired signaling rows and never touches message or media data.
-create or replace function public.cleanup_expired_p2p_media_signals()
+create or replace function private.cleanup_expired_p2p_media_signals_impl()
 returns integer
 language plpgsql
 security definer
 set search_path = ''
-as $
+as $$
 declare v_deleted integer;
 begin
-  if auth.uid() is null then raise exception 'Authentication required'; end if;
+  if auth.uid() is null then raise exception 'Authentication required' using errcode = '42501'; end if;
   delete from public.p2p_media_signals
    where expires_at <= clock_timestamp();
   get diagnostics v_deleted = row_count;
   return v_deleted;
 end;
-$;
+$$;
+
+revoke all on function private.cleanup_expired_p2p_media_signals_impl() from public, anon;
+grant execute on function private.cleanup_expired_p2p_media_signals_impl() to authenticated;
+
+create or replace function public.cleanup_expired_p2p_media_signals()
+returns integer
+language sql
+security invoker
+set search_path = ''
+as $$
+  select private.cleanup_expired_p2p_media_signals_impl();
+$$;
 
 revoke all on function public.cleanup_expired_p2p_media_signals() from public, anon;
 grant execute on function public.cleanup_expired_p2p_media_signals() to authenticated;
