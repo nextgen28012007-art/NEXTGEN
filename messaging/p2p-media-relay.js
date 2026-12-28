@@ -75,6 +75,7 @@ async function sendFileToRecipient(file, recipientId, conversationId) {
     conversationId, recipientId, transferId,
     type: "offer",
     payload: {
+      description: { transport: "encrypted-temporary-relay" },
       relayTransferId: relay.transferId,
       encryption: { algorithm: "AES-GCM", key: toBase64(rawKey), iv: toBase64(iv) },
       file: { name: safeFilename(file.name), size: file.size, mime: file.type, encryptedSize: cipherBytes.byteLength }
