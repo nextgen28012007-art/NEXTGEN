@@ -1,4 +1,4 @@
-import { createClient } from "https://esm.sh/@supabase/supabase-js@2.57.0";
+import { createClient } from "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.57.0/+esm";
 const cfg=window.NEXTGEN_USER_PANEL_CONFIG||{};
 const $=s=>document.querySelector(s);
 const feed=$("#feed-list"),postForm=$("#post-form"),postStatus=$("#post-status");
