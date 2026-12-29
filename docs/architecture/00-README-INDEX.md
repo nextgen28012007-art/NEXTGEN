@@ -30,6 +30,7 @@ This package consolidates the platform-wide architecture decisions and Developer
 16. [Visual Design-to-Developer Handoff Standard](16-visual-design-to-developer-handoff.md)
 17. [Live Supabase Read-only Architecture Evidence](17-live-supabase-read-only-evidence.md)
 18. [Physical Schema-to-Architecture Mapping](18-physical-schema-architecture-mapping.md)
+19. [Developer Master Build & Visual Handoff Guide](19-developer-master-build-visual-handoff.md)
 
 ## Authority and conflict resolution
 
