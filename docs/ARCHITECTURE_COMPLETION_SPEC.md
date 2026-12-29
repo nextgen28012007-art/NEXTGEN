@@ -41,7 +41,7 @@
 |---|---|
 | Profile | authenticated owner for writes; public/private field projection for reads |
 | Home content and media | author ownership plus audience/privacy and block rules |
-| Friends/follows/blocks | actor is a participant; valid relationship transition; block restrictions take precedence |
+| Friends/follows/blocks | actor is a participant; valid relationship transition; block restrictions take precedence; after A unblocks B, A cannot re-block B for 16 hours |
 | Messages | authenticated active conversation member; sender identity derived from auth.uid(); membership checked on every operation |
 | Business | active workspace membership plus explicit workspace role/capability; workspace ID from authorized membership, not trusted client input |
 | Education | published/available catalogue visibility; learner owns enrollment/progress/attempt; educator/institution actions only if separately implemented and authorized |
