@@ -53,10 +53,18 @@ a:focus-visible,button:focus-visible,input:focus-visible,textarea:focus-visible{
 .ng-empty-feed p{max-width:480px;margin:auto}
 .ng-footer{text-align:center;padding:20px;color:#547596;font-size:12px}
 .sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap}
+/* Desktop/tablet navigation: a clear, full-width second row under the brand. */
+.ng-topbar{flex-wrap:wrap;gap:8px 18px;padding:12px clamp(14px,3vw,36px) 10px}
+.ng-brand{min-height:52px}
+.ng-nav{order:3;flex:1 0 100%;width:100%;justify-content:space-between;gap:8px;
+ padding:8px 10px;background:#ffffff14;border:1px solid #ffffff30;border-radius:16px}
+.ng-nav a{min-height:48px;justify-content:center;padding:12px clamp(10px,1.5vw,20px);font-size:14px}
+.ng-account{margin-left:auto;min-height:46px}
 @media(max-width:1120px){
  .ng-topbar{flex-wrap:wrap;gap:8px 14px}
- .ng-nav{order:3;flex-basis:100%;justify-content:flex-start;overflow-x:auto;overscroll-behavior-x:contain;scrollbar-width:none;padding:2px 0 4px}
+ .ng-nav{order:3;flex:1 0 100%;justify-content:flex-start;overflow-x:auto;overscroll-behavior-x:contain;scrollbar-width:none;padding:7px 8px}
  .ng-nav::-webkit-scrollbar{display:none}
+ .ng-nav a{flex:0 0 auto}
  .ng-layout{grid-template-columns:minmax(190px,230px) minmax(0,1fr)}
  .ng-right{grid-column:1/-1;grid-template-columns:repeat(2,minmax(0,1fr))}
 }
@@ -125,19 +133,18 @@ a:focus-visible,button:focus-visible,input:focus-visible,textarea:focus-visible{
 #profileForm[hidden]{display:none}
 @media(max-width:760px){.ng-profile-form{grid-template-columns:minmax(0,1fr)}.ng-profile-wide{grid-column:auto}.ng-profile-sections{grid-template-columns:repeat(2,minmax(0,1fr))}}
 
-/* Global readable-text mode: black text across the social experience. */
-:root{--ng-ink:#000;--ng-muted:#000}
-body,body *{color:#000!important}
-.ng-topbar{background:linear-gradient(105deg,#dff1ff,#c7e6fb 58%,#dff1ff)!important}
-.ng-brand img{filter:none}
-.ng-nav a,.ng-nav a.active,.ng-account,.ng-avatar{color:#000!important}
-.ng-nav a:hover,.ng-nav a.active{background:#b9dcf7!important;box-shadow:inset 0 0 0 1px #8dbfe6}
-.ng-account{background:#eff8ff!important;border-color:#8dbfe6}
-.ng-avatar{background:#d7edff!important}
-.ng-primary{background:#c9e8ff!important;border:1px solid #8bbfe6!important}
-.ng-public-pill,.ng-house{background:#e4f3ff!important}
-.ng-upload{background:#f4faff!important}
-.ng-footer{color:#000!important}
+/* Semantic contrast for the social experience. */
+:root{--ng-ink:#102f50;--ng-muted:#496987}
+.ng-topbar{background:linear-gradient(105deg,#0754bd,#087fe8 58%,#0754bd)!important}
+.ng-brand img{filter:brightness(0) invert(1)}
+.ng-nav a,.ng-nav a.active,.ng-account{color:#fff!important}
+.ng-avatar{color:#0754bd!important;background:linear-gradient(135deg,#bde7ff,#fff)!important}
+.ng-nav a:hover,.ng-nav a.active{background:#ffffff26!important;box-shadow:inset 0 0 0 1px #ffffff30}
+.ng-account{background:#ffffff18!important;border-color:#ffffff55!important}
+.ng-primary{background:linear-gradient(105deg,#16a9f5,#0871dc)!important;border:1px solid #0878df!important;color:#fff!important}
+.ng-public-pill,.ng-house{background:#e4f3ff!important;color:#0878df!important}
+.ng-upload{background:#f4faff!important;color:#1268b5!important}
+.ng-footer{color:#547596!important}
 
 
 /* Public Home Feed backend UI */
