@@ -22,6 +22,11 @@ test("Home Feed exposes the public feed and one-photo composer", async ({ page }
   await expect(primaryLinks.nth(4)).toHaveAttribute("href", "more/");
   await expect(page.getByRole("link", { name: "My Profile" })).toBeAttached();
   await expect(page.getByRole("link", { name: "Privacy" })).toHaveAttribute("href", "account/privacy.html");
+  await page.getByRole("button", { name: "Account" }).click();
+  await expect(page.getByRole("button", { name: "Sign out" })).toBeVisible();
+  const homeScript = readFileSync("assets/js/home-feed.js", "utf8");
+  expect(homeScript).toContain('supabase.auth.signOut()');
+  expect(homeScript).toContain('location.replace("account/auth.html")');
 
   // Profile is authenticated and redirects signed-out visitors to auth.html.
   // Verify its navigation markup directly here; authenticated navigation is covered
