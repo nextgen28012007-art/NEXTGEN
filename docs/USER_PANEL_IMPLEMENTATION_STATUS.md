@@ -1,0 +1,48 @@
+# NEXTGEN User Panel — Implementation Status
+Updated: 2026-12-29
+Branch: `build/new-user-panel-from-architecture`
+
+This document tracks code added on the implementation branch. It is not a test report and does not claim that every feature is production-ready.
+
+## Implemented in this work session
+- Account destinations: Settings, Security, Privacy, Activity, Subscription Management, Payment Instructions, Help & Support.
+- Settings uses the verified `user_profiles` and `user_notification_preferences` tables.
+- Security page requests password recovery and displays authenticator factor status using the Supabase Auth MFA list API. Full MFA enrollment/verification UI is not included yet.
+- Privacy page reads/writes only the two verified preferences: profile discoverability and product personalization. It explicitly does not claim to enforce post audience or profile-field visibility.
+- Activity page reads the signed-in user's own `account_activity` records.
+- Subscription page reads active `payment_plans` and the signed-in user's `user_subscriptions`.
+- Dedicated payment-instructions page is present, but checkout is intentionally blocked because no trusted receiver-number configuration was found in the verified public schema. TxID is not treated as payment proof.
+- More menu links to the account pages.
+- Business workspace router for Overview, Store Profile, Products, Inventory, Orders, Customers, Invoices, Services, Team & Access, Reports and Settings.
+- Business workspace uses verified workspace and business RPCs/tables. Order creation uses the transactional `create_business_order` RPC; status changes use `update_business_order_status`. Team changes call the MFA-gated `manage_business_workspace_member` RPC.
+- Community Feed supports discussions/questions/study/project posts, comments and reactions using verified community tables. Groups view is explicitly unavailable because no group/membership tables were found.
+- Design Editor supports local SVG editing/export, starter templates and local-only asset preview. Exports download in the browser and are not uploaded.
+- Design project persistence is intentionally paused because automatic 48-hour deletion of project records/assets/caches has not been verified.
+- Education workspace lists published Owner-curated class resources and supports learner enrollment; results read the signed-in user's quiz-attempt records.
+- Education AI and new practice-test creation remain unavailable because a dedicated question-generation endpoint and test/question definition schema were not found. The Education AI page preserves the restricted scope and does not use the disabled general AI chat.
+- Friends workspace now includes Find People, Followers, Following and Blocked tabs via privacy-aware RPCs. The database enforces the 16-hour re-block cooldown after unblock.
+- Search for people uses `search_social_users` rather than querying profile rows directly; posts remain subject to the post table's RLS.
+- Added a post detail page with comments/replies, own-post edit/delete and copy-link sharing. Copy-link does not widen the post audience.
+- Added a minimal public member profile that only displays fields returned by the privacy-aware search RPC.
+
+## Known gaps before calling the User Panel complete
+- No tests or CI were run during this implementation phase, per the requested build-first workflow.
+- Payment receiver configuration is missing; paid checkout must remain disabled until a trusted receiver source is supplied and verified.
+- Full MFA enrollment/verification and active-session management are not implemented.
+- Education track taxonomy is absent from the current class schema; published resources are shown without inventing track classifications.
+- Education AI generation and actual assessment/test creation are blocked by missing approved backend capability/schema.
+- Community groups, memberships, group moderation and discovery are blocked by missing group tables.
+- Design project persistence is blocked until the 48-hour automatic cleanup job covers project records and related assets/caches.
+- Business invoice tables are absent; invoice creation/issuance is not implemented.
+- Business service profiles are currently read-only in this UI; a safe create/edit workflow needs verified permission and schema details.
+- Public member profile is minimal; profile tabs/field-level privacy need a dedicated approved read API before more details can be displayed.
+- Search currently covers People and Posts only; other result scopes need approved, privacy-filtered data sources.
+- Home feed media upload and a dedicated report flow are not included in this implementation pass.
+- Notification destination routing/category filters need further completion.
+
+## Safety and release boundaries
+- No Admin, Owner, Super Admin or Moderator panel/routes were added.
+- Developer and Tools modules were not reintroduced.
+- Legacy/old source files were not intentionally edited; only the new `user-panel` implementation files and this status document were changed.
+- No Supabase schema changes, Cloudflare changes, merge or production deployment were performed.
+- Do not mark this branch complete until the remaining gaps are resolved and the Owner tests features one by one.
