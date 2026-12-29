@@ -2779,3 +2779,329 @@ Use synthetic development accounts and at least two real Android devices; add a 
 - **Application code, SQL migrations, tests, and Android builds:** not changed or run by this update.
 - **Main merge and production deployment:** not performed or authorized.
 - This update is documentation-only on the Development Branch. Developers must first audit current Main implementation and live schema, report evidence and risks, and wait for explicit implementation approval before changing code, SQL, live Supabase, Main, or production.
+
+
+## 26. NEXTGEN Friends & Social Connections — Product Architecture
+
+**Status:** Product/UX architecture defined; implementation and live verification remain developer responsibilities.  
+**Product direction:** Familiar mainstream social-network friend management, expressed through NEXTGEN's own brand, visual design, copy, assets, and implementation.  
+**Scope:** Architecture and developer acceptance criteria only. This section does not authorize application code, SQL migrations, live Supabase changes, Main merge, or production deployment.
+
+### 26.1 Originality and product principles
+
+- Provide familiar social-network capabilities: friend requests, accepted friends, mutual connections, suggestions, friend lists, search, and relationship controls.
+- Do not copy Facebook source code, logos, wordmarks, proprietary artwork, distinctive icon treatments, exact screen compositions, branded text, or visual assets.
+- Use NEXTGEN's own brand, existing approved Design System, original component styling, original copy, and independently specified screen layouts. Do not introduce a new theme system for this feature.
+- Common functional concepts such as sending/accepting requests, viewing mutual friends, and unfriending are product requirements, not instructions to reproduce another service's exact expression.
+- Do not use Facebook branding in NEXTGEN UI or imply affiliation, endorsement, or compatibility.
+- This architecture is not legal clearance. Conduct a separate trademark and legal review of NEXTGEN's name, iconography, and visual identity before public commercial launch.
+
+### 26.2 Canonical relationship model
+
+Maintain one authoritative social graph. Reuse existing safe Friends, Follow, and Block entities where possible; do not create duplicate relationship systems.
+
+- **Friend request:** pending invitation; it grants no Friends-only access.
+- **Friendship:** mutually accepted active connection, represented as one canonical undirected relationship.
+- **Follow:** one-way subscription, distinct from friendship.
+- **Block:** stronger safety relationship that overrides relationship and access grants under existing platform policy.
+
+Rules:
+- Only an accepted, active friendship qualifies for Friends audience access.
+- Pending requests, followers, suggestions, profile visits, and mutual-friend proximity never qualify as Friends.
+- Normalize the account pair so A–B and B–A resolve to one canonical relationship.
+- Enforce uniqueness, atomic transitions, and idempotency on the server/database.
+- Never trust client-supplied actor IDs, relationship states, or roles.
+- Preserve the existing 16-hour re-block cooldown after unblock; enforce it server-side, not only in UI.
+
+### 26.3 Friend-request lifecycle
+
+Supported actions:
+- Send Friend Request.
+- Accept Request.
+- Decline/Delete Received Request.
+- Cancel Sent Request.
+- View Received and Sent Requests.
+- Unfriend an accepted friend.
+- Block or Report through the appropriate safety flow.
+
+State transitions:
+- None → Pending Incoming or Pending Outgoing → Accepted.
+- Pending Incoming → Declined.
+- Pending Outgoing → Cancelled.
+- Accepted → Removed/Unfriended.
+- Block may close or invalidate pending/accepted social edges as required by existing Block policy.
+
+Rules:
+- No self-requests, duplicate pending requests, or duplicate friendships.
+- Reciprocal requests resolve to the existing incoming request and allow acceptance; never create two pending rows.
+- Acceptance requires an explicit recipient action.
+- Decline, delete, or cancel never creates a friendship.
+- Repeated taps, retries, and concurrent actions must resolve atomically and idempotently.
+- If already friends, show Friends rather than Add Friend.
+- Blocks, discoverability, request preferences, account restrictions, and moderation state are checked by trusted backend logic.
+- Do not reveal private block state through error messages.
+
+### 26.4 Profile connection-mode integration
+
+Reuse the previously defined Profile Connection Mode:
+- **Friend Requests mode (default):** eligible visitor sees Add Friend, then Requested, then Friends after acceptance. Do not show Follow as a second primary connection action.
+- **Follow mode (owner opt-in):** visitor sees Follow/Following, not Add Friend. Existing friendships are not converted to follows.
+- **Profile Lock:** remains mutually exclusive with Follow mode. Enabling Profile Lock returns the account to Friend Requests mode and disables Follow according to the existing decision.
+- Message remains independent and is governed by NEXTGEN Messages privacy, block state, and messaging authorization.
+- Do not add a Both mode unless separately approved.
+- Profile buttons must reflect server-authoritative relationship state.
+
+### 26.5 Friends hub and screen map
+
+Add Friends as a destination within the existing navigation model. Avoid unnecessary new top-level navigation if the existing app shell has a suitable Social/Friends entry.
+
+Canonical Friends hub:
+1. Friends overview and only those counts the viewer may see.
+2. Friend Requests with Received and Sent sections.
+3. All Friends list.
+4. Friend Search.
+5. Friend Suggestions.
+6. Optional owner-managed Friend Lists.
+7. Connection and privacy settings entry points.
+
+Required states: loading, empty, populated, offline, error/retry, no search result, pending request, already-friends, and unavailable/blocked profile. Use pagination or incremental loading for large lists. Destructive actions require clear confirmation.
+
+All entry points (Profile, Friends hub, Feed, search, notifications, and NEXTGEN Messages) use the same canonical relationship state and authorization rules.
+
+### 26.6 All Friends, search, and mutual friends
+
+**All Friends**
+- Show only active friendships visible under the owner's Friends-list privacy.
+- Support authorized search, stable pagination, and opening the canonical Profile.
+- Provide owner actions such as Unfriend, Block, and Report through clear menus.
+- Do not leak hidden friends through counts, pagination totals, autocomplete, or direct API responses.
+
+**Friend Search**
+- Search only discoverable accounts using approved identity fields such as display name and username.
+- Never expose email or phone number.
+- Apply discoverability, block, account restriction, and rate-limit checks before returning results.
+- Do not use search as a side channel to enumerate hidden friends or private relationships.
+
+**Mutual Friends**
+- Calculate from accepted active friendship edges only.
+- Apply relevant Friends-list privacy and block rules before showing identities or counts.
+- If identities cannot be shown, omit the list or use a non-identifying indicator only where policy permits.
+- Mutual-friend status never grants Friends-only profile or content access.
+
+### 26.7 Friend Suggestions
+
+Suggestions may use privacy-filtered mutual-friend signals and other explicitly approved, discoverable social context.
+
+- Suggestions never auto-send a request or follow.
+- Provide Add Friend, Dismiss/Hide Suggestion, and safety actions.
+- Do not upload or scan address books by default; contact syncing requires a separate consent-based product decision.
+- Never use private messages, private media, sensitive traits, or hidden relationship data as suggestion signals.
+- Do not disclose the exact reason for a suggestion if it would reveal another person's private graph.
+- Dismissed suggestions should not repeatedly reappear without a defined reset policy.
+- Compute suggestions through trusted, privacy-filtered services; paginate and rate-limit them.
+
+### 26.8 Optional custom Friend Lists
+
+Custom Friend Lists are private organization tools, not relationship types.
+- Owner can create, rename, delete lists and add/remove existing friends.
+- A friend may belong to multiple lists.
+- Deleting a list does not unfriend its members.
+- Lists are private to their owner by default.
+- Lists do not grant content access automatically. Integration with a Custom content audience requires explicit mapping to the separately defined audience system.
+- Removing a friend cleans up relevant list membership.
+- Do not confuse owner-managed Friend Lists with Custom content-audience allow-lists.
+
+### 26.9 Unfriend, Block, and safety
+
+**Unfriend**
+- Either friend may end the friendship without the other's approval.
+- Deactivate the canonical friendship for both accounts.
+- Re-evaluate Friends-only profile/content access immediately, including cached and signed-media access.
+- Unfriend does not automatically block or unfollow unless existing product policy explicitly requires it.
+- Existing conversation history follows NEXTGEN Messages retention/access rules; unfriend must not silently delete messages.
+- Future messaging is independently evaluated under Message privacy and Block policy.
+
+**Block**
+- Block overrides friendship, follow, requests, suggestions, search visibility, profile/content access, and direct messaging according to existing platform policy.
+- Preserve bilateral block semantics and the existing 16-hour re-block cooldown.
+- Revoke future access and invalidate relevant cached authorization/capabilities.
+- Never expose the private block list or disclose which party initiated a block.
+- Shared-group behavior follows the separate NEXTGEN Messages group/block policy.
+- Report is a separate moderation action and does not automatically imply Block.
+
+### 26.10 Privacy and request controls
+
+Integrate controls into existing Settings → Privacy / Connections. Do not create a duplicate privacy system.
+
+Required controls:
+- Who can send Friend Requests: eligible discoverable accounts / permitted connection context / no one, with final labels aligned to the existing settings UX.
+- Friends-list visibility: reuse the already defined profile privacy model and its supported choices; avoid conflicting duplicate controls.
+- Profile discoverability: reuse existing account discoverability.
+- Follow permission and connection mode: reuse existing Follow/Connection Mode settings.
+- Message permission: reuse NEXTGEN Messages privacy.
+- Blocked Accounts: use the centralized Blocked Accounts screen.
+- Friend-request notification preferences: category-level controls separate from authorization.
+
+Recommended defaults:
+- Friend Requests mode for new accounts.
+- Requests allowed from eligible discoverable accounts, subject to anti-spam controls.
+- Friends-list visibility defaults to Only Me unless the Owner-approved account defaults specify otherwise.
+- Email/phone-based discovery off by default.
+
+All settings must persist in Supabase and be enforced by trusted backend/RLS. Pending requests, hidden memberships, private account details, and block status must not leak to unauthorized viewers.
+
+### 26.11 Notifications and activity
+
+Generate privacy-safe notifications for:
+- New incoming Friend Request.
+- Friend Request accepted.
+- Optional friendship milestone/anniversary only if enabled and not noisy.
+
+Rules:
+- Generate events from trusted relationship transitions.
+- Do not notify users about their own actions.
+- Retries and duplicate event delivery must not create duplicate notifications.
+- Decline/delete/cancel notifications must not disclose more than the product policy permits.
+- Link to the canonical Profile or Requests screen.
+- Respect notification preferences, account state, and Block policy.
+- Lock-screen previews must not leak hidden relationship details.
+
+### 26.12 Logical data and backend requirements
+
+This is a logical model, not migration SQL. Reconcile with existing Main schema and social-graph migrations before implementation.
+
+Required concepts:
+- Canonical friendship edge with normalized account pair and lifecycle timestamps.
+- Friend-request record with sender, recipient, state, timestamps, and idempotency key.
+- Follow and Block edges remain separate and reuse existing systems.
+- Optional owner-private Friend List and membership records.
+- Suggestion dismissal records, if suggestions are implemented.
+- Notification event/outbox records for reliable idempotent delivery.
+- Minimal security audit metadata for relationship transitions.
+
+Backend requirements:
+- Supabase Postgres remains the relationship source of truth.
+- RLS applies to exposed relationship/list tables.
+- Derive actor identity from authenticated session; never trust client-supplied actor IDs.
+- Use narrowly scoped, reviewed RPCs/trusted backend operations for multi-step transitions.
+- Privileged functions require fixed search_path, minimal grants, explicit authorization, and safe error handling.
+- Enforce canonical pair uniqueness and pending-request uniqueness in the database.
+- Check Block, discoverability, request preferences, account status, and current state within the trusted transaction.
+- Keep private list and membership data inaccessible to unauthorized clients.
+- Index canonical pair lookups, recipient/sender pending requests, and stable list pagination.
+- Realtime is a wake-up channel, not the source of truth; reconcile authoritative state after reconnect.
+- Reuse existing schema where safe; document conflicts and the smallest migration plan rather than creating duplicate tables.
+
+### 26.13 Abuse prevention and operational safety
+
+- Apply server-side rate limits to request creation, repeated cancellations/resends, search, suggestions, and notification generation.
+- Detect request bursts, repeated requests after decline, automation, and enumeration attempts.
+- Use generic responses where detailed errors could reveal hidden account or Block state.
+- Provide controls to dismiss suggestions, restrict requests, Block, and Report.
+- AI & Smart Messaging remains disabled; do not use AI-based private-message analysis or AI spam analysis.
+- Numeric thresholds require capacity and abuse testing; developers must not invent arbitrary limits.
+- Moderation requires role-based authorization and audit records. Moderators do not receive unrestricted access to private messages or hidden friend lists.
+
+### 26.14 Responsive UX and accessibility
+
+- Mobile: clear Received/Sent request sections, compact friend rows, accessible action menus, and familiar back navigation.
+- Tablet/Desktop: adapt to available space without changing semantic order or hiding core actions.
+- Use NEXTGEN's existing typography, spacing, colors, icons, and components; do not reproduce another platform's exact visual layout.
+- Provide accessible labels, focus states, keyboard navigation, screen-reader support, reduced motion, loading skeletons, empty states, and clear success/error feedback.
+- Confirm destructive actions and prevent accidental repeated submissions.
+- Preserve the originating screen and scroll context when opening a friend's Profile.
+
+### 26.15 Canonical user journeys
+
+**Send and accept**
+1. A opens B's eligible Profile or a suggestion.
+2. A selects Add Friend.
+3. Trusted backend checks discoverability, request preferences, Block, and current relationship state.
+4. A sees Requested only after server confirmation.
+5. B receives a privacy-safe notification and sees the request in Received.
+6. B accepts.
+7. Server atomically creates the active friendship and updates both users' authoritative state.
+8. Both clients reconcile and show Friends. Friends-only access begins only after the accepted edge is authoritative.
+
+**Decline or cancel**
+1. Recipient declines/deletes an incoming request, or sender cancels an outgoing request.
+2. Server records the transition idempotently.
+3. UI reconciles from authoritative state.
+4. No friendship or Friends-only access is granted.
+
+**Unfriend**
+1. Owner selects Unfriend from Profile or Friends list.
+2. Confirmation explains that the connection will end.
+3. Server deactivates the canonical friendship.
+4. Both users lose Friends-based authorization after server-side re-evaluation.
+5. Existing messages follow their independent retention/privacy rules.
+
+**Block**
+1. User selects Block from the safety menu.
+2. Confirmation explains the broader access restriction.
+3. Trusted backend applies existing Block policy and revokes affected social actions.
+4. Future access is re-evaluated without exposing private Block-list details.
+
+### 26.16 Developer implementation sequence
+
+1. Review Main social graph schema, migrations, RLS, RPCs, Profile Connection Mode, Profile Lock, Follow, and Block. Record conflicts before edits.
+2. Define and verify canonical friendship/request state machine and unique pair constraints.
+3. Deliver Profile Add Friend / Requested / Friends states and Received/Sent request management.
+4. Deliver All Friends list, search, pagination, and privacy-authorized mutual friends.
+5. Deliver request privacy, Friends-list privacy, and notification preferences through existing Settings.
+6. Deliver Unfriend and Block integration, including immediate authorization/cache revocation and existing cooldown.
+7. Deliver suggestions and optional custom Friend Lists only after their privacy/data-source rules are implemented.
+8. Add server-side rate limits, abuse protections, audit events, and monitoring.
+9. Complete multi-account, direct API/RLS, concurrency, privacy, accessibility, and responsive tests.
+10. Submit implementation evidence and risks for Owner review. No Main merge, live Supabase change, or deployment without separate explicit approval.
+
+### 26.17 Mandatory acceptance criteria
+
+Use synthetic accounts A, B, C, D, and E in a disposable development environment.
+
+**Relationship lifecycle**
+- A sends B one request; duplicate taps/retries do not create duplicates.
+- B sees it in Received; A sees it in Sent.
+- B accepts; exactly one canonical active friendship exists and both sides see Friends.
+- B declines; no friendship or Friends-only access exists.
+- A cancels; request becomes inactive and no friendship exists.
+- Reciprocal requests resolve safely without duplicate pending rows.
+- Concurrent accept/decline/cancel attempts resolve atomically to one valid terminal state.
+- Either user can unfriend; both lose Friends-only authorization.
+- Followers and pending requesters are never treated as Friends.
+
+**Privacy and discovery**
+- C cannot see A–B's private Friends list when its audience denies C.
+- Mutual-friend identities are shown only when relevant list policies permit them.
+- Search does not reveal undiscoverable/blocked accounts, private email/phone, or hidden relationships.
+- Suggestions do not reveal private graph edges and never auto-send requests.
+- Counts, pagination, realtime events, and direct API responses do not leak hidden relationships.
+- Profile/content Public, Friends, and Only Me authorization remains consistent with the existing privacy model.
+
+**Block and abuse**
+- Block in either direction prevents requests, follows, suggestions, and direct access according to existing policy.
+- Existing 16-hour re-block cooldown remains enforced server-side.
+- Rate limits prevent request spam and search enumeration.
+- Repeated event delivery creates no duplicate notifications.
+- Unfriend does not silently delete conversation history or convert friendship to Block.
+
+**Cross-system integration and quality**
+- Profile buttons, Friends hub, Feed audience checks, search, notifications, and NEXTGEN Messages use the same authoritative graph.
+- Follow remains separate from Friendship.
+- Profile Lock and Follow mode remain mutually exclusive.
+- Message access remains governed by NEXTGEN Messages privacy and Block rules, not friendship alone.
+- Mobile, tablet, and desktop preserve approved hierarchy; keyboard, screen-reader, focus, reduced-motion, loading, empty, offline, and error states work.
+- No critical privacy/security issue remains before release.
+
+### 26.18 Status and change-control boundary
+
+- **Product direction and originality requirements:** defined.
+- **Friend-request lifecycle and canonical relationship rules:** defined.
+- **Friends hub, lists, search, mutual friends, suggestions, and optional custom lists:** defined.
+- **Privacy, Block, rate-limit, and cross-system integration requirements:** defined.
+- **Developer sequence and acceptance criteria:** defined.
+- **Main implementation and exact schema reconciliation:** not performed by this architecture update.
+- **Live Supabase state and policies:** not checked or changed.
+- **Application code, SQL migrations, tests, and Android builds:** not changed or run.
+- **Main merge and production deployment:** not performed or authorized.
+- Developers must audit and reconcile the current implementation before coding. This section does not authorize implementation or production changes.
