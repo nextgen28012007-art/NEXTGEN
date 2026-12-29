@@ -3998,3 +3998,22 @@ Explain in-app versus push, unread count, mute, quiet hours, and preview privacy
 8. All routes authenticate and reauthorize; stale/unauthorized targets show a neutral unavailable state.
 9. Developer handoff must record actual repository route, owning module, parameters, authorization, entry point, and Back behavior.
 10. Illustrative route concepts must map to existing canonical routes where available; do not create parallel routes just to match names.
+
+## 25.18 Owner correction — Calling is a feature inside NEXTGEN Messages, never a standalone module
+
+This section is the authoritative correction and supersedes any wording in Sections 24.18 and 25.16 that could be interpreted as making Calling a separate NEXTGEN system, standalone module, or separate next project.
+
+- Product ownership: Voice and Video Calling belong entirely to **NEXTGEN Messages**.
+- Navigation: no standalone Calling module, no separate global Calls bottom-navigation destination, and no separate top-level Calling system.
+- Entry point: the user opens NEXTGEN Messages, selects a person's existing Personal Chat, and starts an audio or video call using the call controls in that chat's header/action area.
+- Incoming call: an incoming call is presented as a Messages-owned incoming-call experience, associated with the caller's conversation/profile identity. Accept/Decline returns to or opens the relevant Personal Chat context.
+- In-call UI: audio/video controls and call state are part of the Messages experience; they do not create a separate product module.
+- Call history: accessible from within Messages (for example, a Calls/Recent Calls view or filter within Messages), not as a separate global app module. The exact in-Messages placement must follow the approved Messages navigation hierarchy.
+- Identity and authorization: calls target an existing eligible NEXTGEN account/conversation identity; enforce Block, account state, call privacy preferences, and recipient availability before ringing.
+- Release sequencing: one-to-one audio/video calling may be developed as a later Messages capability after core messaging is stable. This sequencing does not change its ownership: it remains inside Messages.
+- Group calling is not included by this correction; it requires a separate explicit scope decision.
+- Do not add call buttons to unrelated pages or expose a standalone Calls page in the app's global navigation.
+- Developers must map call controls, incoming-call routing, call history, permissions, and in-call states to the existing Messages route hierarchy before implementation. Do not invent a parallel module or navigation tree.
+- This is an architecture placement decision only. It does not authorize implementation, code/SQL changes, Main merge, live Supabase changes, or production deployment.
+
+**Status:** Calling's correct product home is NEXTGEN Messages. No separate Calling architecture project is required; any future detailed call-flow specification must be a subsection of the Messages Blueprint.
