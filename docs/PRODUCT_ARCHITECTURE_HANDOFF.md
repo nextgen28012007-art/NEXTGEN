@@ -341,7 +341,10 @@ Do not mark the feature complete based only on a designed screen.
 10. Admin web panel and separately secured Owner Android app.
 11. Visual polish and developer handoff consolidation.
 
-## 15. Scope and release guardrails
+## 15. Page-by-page implementation blueprint
+For exact per-route placement, page sections, tabs, action behavior, data/privacy expectations, responsive layout, empty/error states and developer handoff, follow **[PAGE_BY_PAGE_ARCHITECTURE.md](PAGE_BY_PAGE_ARCHITECTURE.md)**. That document is the page-level companion and must be completed/reviewed alongside this master handoff.
+
+## 16. Scope and release guardrails
 - This document is an intended product/UX/architecture contract, not proof that all screens, APIs, policies or workflows already exist.
 - Keep changes on the development branch until the user explicitly approves merge/deployment.
 - No live Supabase migration or settings changes without explicit approval.
