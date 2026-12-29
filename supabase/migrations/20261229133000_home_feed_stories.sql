@@ -16,6 +16,23 @@ create table if not exists public.home_feed_stories (
   constraint home_feed_stories_expiry_window
     check (expires_at > created_at and expires_at <= created_at + interval '24 hours')
 );
+
+create or replace function public.set_home_feed_story_author_label()
+returns trigger language plpgsql security definer set search_path = ''
+as $
+begin
+  select coalesce(nullif(p.display_name, ''), nullif(p.username, ''), 'NEXTGEN Member')
+    into new.author_label
+    from public.user_profiles p where p.id = new.user_id;
+  if new.author_label is null then new.author_label := 'NEXTGEN Member'; end if;
+  return new;
+end;
+$;
+revoke all on function public.set_home_feed_story_author_label() from public, anon, authenticated;
+drop trigger if exists home_feed_stories_author_label on public.home_feed_stories;
+create trigger home_feed_stories_author_label before insert on public.home_feed_stories
+for each row execute function public.set_home_feed_story_author_label();
+
 create index if not exists home_feed_stories_active_created_idx
   on public.home_feed_stories(expires_at, created_at desc, id desc);
 create index if not exists home_feed_stories_user_expiry_idx
