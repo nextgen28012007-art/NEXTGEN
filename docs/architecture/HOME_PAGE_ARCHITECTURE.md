@@ -266,12 +266,73 @@ Counts are shown only when the corresponding authoritative count is available. D
 
 Do not show fake Trending Topics, fake active users, made-up engagement metrics or arbitrary promotional cards.
 
-## 13. Navigation and deep links
+## 13. Navigation, full-page routes and deep links
+
+### 13.1 Navigation principle — destination pages must open completely
+
+Use a route-based navigation model. A navigation action must resolve to the intended destination page, not merely change a heading, scroll to an unrelated section, or leave the user on a half-rendered Home shell. Each destination owns its page content, page-level loading/error/empty states, permissions and data queries.
+
+- **Full page:** Profile, Friends, Messages, Notifications, Search, Explore, Community, Settings and each approved product module open as their own complete page within the shared NEXTGEN application shell.
+- **Full screen:** Story viewing opens a dedicated full-viewport Story Viewer. It must not be constrained to the Home feed card or a small modal. Story creation opens a dedicated editor experience (full-screen on mobile; a spacious, accessible editor page/panel on larger screens).
+- **Modal or sheet:** Reserve overlays for short contextual actions such as Share, Report, confirmation and small pickers. Do not use a modal as a substitute for a destination that needs its own page, navigation history or direct URL.
+- **No fake navigation:** Every visible link/button must have a real destination/action. If a destination is not implemented, do not make it look enabled; show a clearly disabled/not-yet-available state or omit it.
+- **No partial-page illusion:** A destination is not complete merely because its title or outer frame appears. Its primary content, required data state, actions, error recovery and permission behavior must be implemented before it is marked complete.
+- **Preserve shared shell:** Full-page navigation may retain the global header/navigation where appropriate, but the destination's main content must occupy the page's main region and must not be clipped by Home columns or Home-specific containers. Full-screen Story Viewer intentionally hides/collapses the normal shell while open and restores it on close.
+- **Responsive completion:** Each destination must have its own mobile, tablet and desktop layout rules. A desktop layout squeezed into a mobile viewport does not count as a complete page.
+- **Accessible transitions:** Set a meaningful page title, move focus to the new page heading/main region after navigation, expose the active navigation item with `aria-current="page"`, and support keyboard navigation.
+- **Authentication/authorization:** Check session and permission before returning protected page data. Redirect signed-out users to sign-in with a safe return destination; do not briefly render protected content before redirecting.
+
+### 13.2 Proposed route map
+
+These are proposed canonical route patterns for the architecture. They are not a claim that the routes already exist or work in the current website. Before implementation, compare them with the repository's actual router and preserve any established canonical URLs or redirects.
+
+| User action | Proposed route | Required destination behavior |
+|---|---|---|
+| Brand / Home | `/` | Complete Home feed page |
+| Add Story | `/story/create` | Dedicated Story Editor |
+| Open a Story | `/story/:storyId` | Full-screen Story Viewer; authorize story before media delivery |
+| Open a user's profile | `/profile/:userId` | Complete public/profile page; owner-only edit controls |
+| Friends | `/friends` | Complete Friends and relationship page |
+| Messages | `/messages` | Messaging inbox; a conversation may use `/messages/:conversationId` |
+| Notifications | `/notifications` | Complete notification inbox; links resolve to the permitted target |
+| Search | `/search` | Search page with query state in URL where appropriate |
+| Explore | `/explore` | Complete discovery page |
+| Community | `/community` | Community landing page; group detail may use `/community/:groupId` |
+| Settings | `/settings` | Settings landing page; subsections may use nested routes |
+| Open a post | `/post/:postId` | Complete post detail and discussion page, after access check |
+
+Route names and parameter shapes must be reconciled with the actual app router before coding. Never expose private data merely because a user knows or guesses an identifier.
+
+### 13.3 Route transition and history rules
+
+1. Use real anchors/links for navigable destinations so they support open-in-new-tab, copy-link and browser navigation. Use buttons for actions that do not navigate.
+2. Update the URL when a meaningful destination opens. Directly loading, refreshing or sharing an authorized route must resolve to the same destination.
+3. Browser Back returns to the previous meaningful route. Browser Forward restores the next route. Do not trap users in a modal-like history loop.
+4. Opening a post/comment from Notifications should preserve a useful return path to Notifications; opening a profile from a post should return to that post when Back is used.
+5. Opening a Story Viewer from Home should return to the same Home context/scroll position when closed or when browser Back is used. Next/previous Story navigation stays within the viewer's authorized story sequence.
+6. A refresh on a nested route must not fall through to a generic hosting 404. Configure and verify the hosting/router fallback for the app's actual routing strategy.
+7. Invalid, deleted, expired or inaccessible resources show a complete safe Not Found / Unavailable state. Do not reveal whether a private resource exists.
+8. Expired sessions return the user to sign-in with a validated return path. Never replay a write action automatically after reauthentication without user confirmation.
+
+### 13.4 Full-page completion contract
+
+A destination page is considered structurally complete only when all applicable items below are satisfied:
+
+- It has a stable canonical route and can be opened directly and refreshed.
+- It renders its own complete page layout, not only a heading, placeholder card or Home section.
+- It has defined loading, populated, empty, error, retry, not-found and permission-denied states as applicable.
+- Its primary controls perform their documented actions; unavailable features are not falsely presented as working.
+- It loads only data the current user is allowed to access, enforced by backend/RLS rather than client-side hiding.
+- It handles narrow screens, keyboard access, focus, browser Back/Forward and long content.
+- It does not lose the user's safe draft or navigation context on recoverable errors.
+- Automated and manual tests cover direct URL, refresh, navigation, permissions, responsive layouts and failure states before release.
+
+### 13.5 Home-owned navigation behavior
 
 - Brand/Home and Home nav return to `/`.
 - Author name/avatar opens the public profile route, not the signed-in user's edit form by default.
 - Comment/reply notification opens the parent post and scrolls to the target comment when permitted.
-- Shared post URL uses a canonical stable post identifier. Query/hash routing is acceptable as a transition, but final route semantics should not leak private post IDs or bypass access checks.
+- Shared post URL uses a canonical stable post identifier. Query/hash routing is acceptable as a transition, but final route semantics must not leak private post data or bypass access checks.
 - Search action opens global Search; Find People remains a contextual Friends destination.
 - Messages opens Messaging; Notifications opens the notifications inbox.
 - Explore cards open their dedicated module landing pages.
