@@ -8,7 +8,8 @@
 
 | Deliverable | Result | Evidence / boundary |
 |---|---|---|
-| Architecture documentation | DONE | docs/ARCHITECTURE.md reflects the Supabase-native stack, approved product boundaries, source-of-truth rules, security principles and completion definition. |
+| Architecture documentation | DONE as specification | docs/ARCHITECTURE.md defines system layers, trust boundaries, authenticated request flow, approved product boundaries, source-of-truth rules, security principles and completion definition. |
+| Architecture decision records | DONE | docs/ARCHITECTURE_DECISIONS.md records the accepted scope, navigation, content, Education AI, Messaging AI, Design retention, payment and release decisions. |
 | Page-by-page blueprint | DONE as specification | docs/PAGE_BY_PAGE_BLUEPRINT.md inventories current routes and staged Education routes, with current-vs-target boundaries. It does not claim every workflow is implemented. |
 | Button-by-button navigation | DONE as source map | docs/BUTTON_NAVIGATION_MAP.md maps visible controls and known dynamic actions to expected behavior. Dynamic browser-generated controls still require runtime E2E verification. |
 | Database verification | DONE as read-only snapshot | docs/DATABASE_API_SECURITY_VERIFICATION.md records the live 39 public + 8 private table inventory, RLS, grants, migrations, functions, Storage and Advisor results. |
