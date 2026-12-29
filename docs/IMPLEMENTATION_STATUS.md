@@ -340,3 +340,15 @@ This section supersedes earlier status statements above that said there was no A
 - Recorded an Auth contract mismatch: email OTP remains 8 digits; Owner-requested TOTP target is 8 digits, while current E2E expects 6. Supabase capability must be verified before claiming compliance or changing the UI contract.
 - All edits remain on chore/defer-admin-panel. PR #44 remains open/unmerged; no Supabase, Cloudflare or Production mutation/deployment was performed.
 - Architecture documentation/specification baseline is now complete. Runtime verification, actual module implementation, multi-account security testing, host/Auth settings and production certification remain separate unfinished work.
+
+
+---
+
+## Developer handoff specification update — 2026-12-29
+
+- Added `docs/DEVELOPER_HANDOFF_SPEC.md`: global desktop/mobile shell, route responsibility map, detailed Authentication flows, module workflows, API/data authorization contract, quality requirements, implementation order and explicit exclusions.
+- Added `docs/WORKFLOW_INTERACTION_CATALOGUE.md`: global navigation behavior, page-level control actions, expected results, error/loading states and baseline state machines.
+- Linked both documents from `docs/ARCHITECTURE.md`.
+- These are design/handoff specifications, not claims that all runtime UI, APIs, data models or tests are complete. Developer must reconcile each requirement against current main code, live Supabase schema/RLS and CI evidence before implementation sign-off.
+- Historical status notes below may describe older project stages and are not current truth where they conflict with the 2026-12-29 Architecture Decision Records and current release gates.
+- No PR merge, production deployment, Supabase mutation, Auth setting change or Cloudflare configuration change was performed. PR #44 remains an unmerged review branch.
