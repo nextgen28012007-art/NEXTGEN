@@ -22,14 +22,15 @@ test("Friends page is linked from Home, Profile and Messaging", async ({ page })
   }
 });
 
-test("Friend Requests has a dedicated nav entry and live count slot on all primary pages", async ({ page }) => {
-  for (const route of ["/", "/profile/", "/features/", "/messaging/", "/more/", "/friends/"]) {
+test("Friend Requests stays inside Friends and shows its live count there", async ({ page }) => {
+  await page.goto("/friends/");
+  const requestsTab = page.locator('[data-social-tab="requests"]');
+  await expect(requestsTab).toHaveAttribute("data-friend-requests-link", "");
+  await expect(requestsTab.locator("[data-friend-request-count]")).toBeAttached();
+  await expect(page.locator('script[src*="topbar-friend-requests.js"]')).toHaveCount(1);
+  for (const route of ["/", "/profile/", "/features/", "/messaging/", "/more/"]) {
     await page.goto(route);
-    const requestLink = page.locator("[data-friend-requests-link]");
-    await expect(requestLink).toHaveCount(1);
-    await expect(requestLink).toHaveAttribute("href", /#requests$/);
-    await expect(requestLink.locator("[data-friend-request-count]")).toBeAttached();
-    await expect(page.locator('script[src*="topbar-friend-requests.js"]')).toHaveCount(1);
+    await expect(page.locator("[data-friend-requests-link]")).toHaveCount(0);
   }
   const navigationScript = readFileSync("assets/js/topbar-friend-requests.js", "utf8");
   expect(navigationScript).toContain('rpc("get_social_counts")');
