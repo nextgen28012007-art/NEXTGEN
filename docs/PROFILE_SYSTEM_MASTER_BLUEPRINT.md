@@ -346,3 +346,93 @@ This blueprint is the working product specification for the Profile System. Upda
 ## 10. Change-control rule
 
 This blueprint is the working product specification for the Profile System. Update its implementation matrix only after inspecting the relevant Main-branch code and migration history. Mark a feature as verified only when code, backend authorization, persistence and relevant tests support that status. Architecture approval does not authorize implementation, live migration, merge, or deployment.
+
+## 13. Profile Connection Mode — Add Friend OR Follow, with Message Independent
+
+### Product decision
+
+A profile owner (B) chooses one primary connection mode. A visitor (A) must not be offered Add Friend and Follow as simultaneously active ways to connect to B.
+
+- **Friend mode (default):** show Add Friend when requests are permitted. Do not show Follow.
+- **Follow mode (opt-in by B):** show Follow when following is permitted. Do not show Add Friend.
+- **Message:** an independent action, shown only when B's messaging policy, the visitor's relationship state, and block rules permit it. Message availability does not depend on whether B chose Friend mode or Follow mode.
+
+The normal combinations are:
+1. Friend mode: Add Friend + Message, if messaging is allowed.
+2. Follow mode: Follow + Message, if messaging is allowed.
+
+This is the intended two-action-at-most profile pattern. If Message is not permitted, show only the applicable primary connection action.
+
+### Owner setting and behavior
+
+Add one setting under the existing Settings / Privacy or Connections area: **Who can connect with me / Connection mode**.
+
+- Default value: **Friend requests**.
+- Alternative value: **Followers**.
+- The selected mode determines which primary connection action is available to other users.
+- Changing from Friend mode to Follow mode disables new friend requests to that owner and enables Follow, subject to follower eligibility settings.
+- Changing from Follow mode to Friend mode disables new follows and enables friend requests, subject to request eligibility settings.
+- Do not create separate duplicate toggles that can accidentally enable both modes.
+- A “both” mode is not included; it would require a separate product decision and approval.
+
+### Visitor-facing states
+
+**Friend mode**
+- No relationship: Add Friend.
+- Request sent: Requested (with cancel option only if supported by the existing request lifecycle).
+- Accepted: Friends.
+- Incoming request: show accept/decline controls in the appropriate request surface; do not show Add Friend as if no request exists.
+
+**Follow mode**
+- Not following: Follow.
+- Following: Following (with Unfollow action where supported).
+- Follow must not create a friend request or friendship edge.
+- Following alone does not grant Friends, Friends-of-Friends, or Friends-only content access.
+
+**Message**
+- Display only when messaging policy allows the viewer and no block restriction applies.
+- A successful Follow must not automatically enable Message.
+- A successful friendship must not bypass the separate Message privacy policy.
+
+### Mode-change and existing-relationship rules
+
+- The mode controls new connection actions; changing the mode must not silently convert followers into friends, friend requests into follows, or friends into followers.
+- Existing accepted friendships remain friendships if B switches to Follow mode, unless either party separately removes the friendship or blocks the other.
+- Existing followers remain followers if B switches to Friend mode, unless unfollowed or removed under a separately defined moderation rule.
+- Pending friend requests when switching to Follow mode must be safely resolved: stop accepting new requests immediately and close/cancel existing pending requests with a clear status; do not auto-convert them to follows.
+- Pending follow requests, if private-account follow approval is later introduced, must not be auto-converted into friend requests.
+- Re-check the current mode and permissions on the server when an action is submitted; stale UI must not allow a disallowed action.
+- Blocking overrides both modes and all Message permissions. Preserve the database-enforced 16-hour re-block cooldown.
+
+### Backend and security acceptance criteria
+
+- Persist one authoritative connection-mode value per account; do not trust a client-only toggle.
+- Enforce mode in the backend/database for friend-request creation and follow creation, not only by hiding buttons.
+- Ensure race-safe behavior if the owner changes mode while a request/follow action is in flight.
+- Keep friend edges and follow edges distinct; never treat a follower as a friend for privacy, mutual-friend, Friends-of-Friends, or Friends-only access calculations.
+- Keep Message authorization independent and enforce it server-side.
+- Apply block checks before all three actions.
+- Avoid leaking the owner's hidden mode or privacy settings through error messages; return neutral unavailable/not-allowed responses.
+- Audit mode changes and relationship actions without logging private message contents.
+
+### Required tests
+
+- Default Friend mode displays Add Friend and never Follow.
+- Follow mode displays Follow and never Add Friend.
+- Message appears or is absent independently according to Message privacy.
+- A cannot create a friend request while B is in Follow mode, including through direct API/RPC calls.
+- A cannot create a follow while B is in Friend mode, including through direct API/RPC calls.
+- Following does not grant Friends or Friends-of-Friends access.
+- Existing accepted friendships remain intact when B changes mode; existing follows remain distinct.
+- Pending friend requests are safely closed when B switches to Follow mode; no automatic conversion occurs.
+- A stale client cannot submit an action after B changes mode.
+- Either-direction block suppresses Add Friend, Follow, and Message; the 16-hour re-block cooldown remains enforced.
+- Test all action states from the canonical other-user profile, notifications, search, and alternate entry points.
+
+### Status
+
+- **Architecture:** specified here.
+- **Main implementation:** not audited for an account-level mutually exclusive connection-mode setting; do not claim implemented.
+- **Database enforcement and tests:** pending developer implementation/review.
+- **Live Supabase:** not verified.
+- **Authorization:** this specification does not authorize code, SQL, live settings, merge, or deployment changes.
