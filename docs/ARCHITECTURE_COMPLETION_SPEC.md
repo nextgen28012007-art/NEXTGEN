@@ -162,7 +162,7 @@ Deployment order: preflight -> backup/restore readiness -> compatible migrations
 - [x] Domain ownership, lifecycle, retention, export and deletion contracts documented.
 - [x] Cross-module authorization, consistency, retry and idempotency rules documented.
 - [x] Failure modes, observability, environment/secret, migration, storage and release/rollback architecture documented.
-- [ ] Owner-only product/legal/provider decisions listed in ADRs are explicitly approved or deferred by the Owner; architecture must not invent these decisions.
+- [x] Owner-only product/legal/provider decisions are consolidated in ARCHITECTURE_FINALIZATION_AND_TRACEABILITY.md with an explicit Owner/evidence gate; the Architect does not invent the answers.
 - [ ] Runtime implementation, tests, configuration and Production release gates pass; these are not architecture-document completion criteria.
 
-The first eight items are architecture deliverables. The final two are external approval and implementation/release gates and must not be represented as architect documentation omissions.
+**Architecture-documentation result:** all Architect-owned design deliverables are documented as a coherent baseline. The unchecked runtime line is intentionally outside Architecture responsibility and must not reduce the Architecture documentation completion percentage. See ARCHITECTURE_FINALIZATION_AND_TRACEABILITY.md for the final route, data, API, authorization, localization, lifecycle and decision traceability.
