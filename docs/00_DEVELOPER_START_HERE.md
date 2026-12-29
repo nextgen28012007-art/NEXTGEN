@@ -25,8 +25,22 @@
 | 11 | [Architecture Completion Specification](ARCHITECTURE_COMPLETION_SPEC.md) | Trust boundaries, consistency/concurrency, authorization, failure recovery, observability, secrets, migrations, storage, privacy, accessibility and release/rollback design | For cross-cutting or infrastructure-dependent design requirements; it is not permission to change live infrastructure |
 | 12 | [Database/API/Security Verification](DATABASE_API_SECURITY_VERIFICATION.md) | Recorded verification snapshot and known security/configuration limitations | To understand what has evidence and what remains unverified; never treat an old snapshot as current live proof |
 | 13 | [Final Integration Matrix](FINAL_INTEGRATION_MATRIX.md) | Design deliverables, unresolved decisions, implementation/verification status and release blockers | At task planning and sign-off to distinguish specified, implemented, tested and released work |
+| 14 | [Architecture Document Consistency Audit](ARCHITECTURE_DOCUMENT_CONSISTENCY_AUDIT.md) | Cross-document findings, corrected contradictions, stale-document warnings and remaining decision gates | Read before starting a broad module rollout or when documents appear inconsistent |
 
-## 2. Which document answers which question?
+## 2. Supporting and historical references
+
+The following files are useful only for their stated limited purpose; they are not competing active blueprints:
+
+- [Project Structure](PROJECT_STRUCTURE.md): repository path and legacy-folder map; it does not approve excluded modules.
+- [Security Hardening](SECURITY_HARDENING.md): dated security findings/history; verify current live settings separately.
+- [Browser E2E Guide](BROWSER_E2E.md): test setup and coverage limits; historical test runs are not current certification.
+- [Supabase Setup](SUPABASE_SETUP.md): provider setup/reference instructions; never treat a historical configuration snapshot as live proof.
+- [Implementation Status](IMPLEMENTATION_STATUS.md): dated implementation history and status evidence; later ADRs and the current integration matrix override older entries.
+- [NEXTGEN AI Spec](NEXTGEN_AI_SPEC.md): legacy draft; not authoritative for active module scope or Education AI.
+- [Platform Architecture](PLATFORM_ARCHITECTURE.md): superseded legacy proposal; do not use its old theme, modules, route plan, Laravel references or admin-role material.
+- [Backend README](../backend/README.md): backend entry point; follow the current Supabase-native API contract, not legacy MySQL/Laravel notes.
+
+## 3. Which document answers which question?
 
 - **Where does this feature belong?** Start with 01–03, then confirm the page in 05.
 - **What page comes before or after it?** Use 05 for route/page placement and 07 for the actual user journey.
@@ -36,7 +50,7 @@
 - **What security, reliability or accessibility rules apply?** Use 01, 08, 09 and 11 as relevant.
 - **Is the feature actually complete?** Check evidence in 12 and status/blockers in 13. A written blueprint is not proof of implementation.
 
-## 3. Required implementation sequence
+## 4. Required implementation sequence
 
 For each feature or development task, follow this sequence:
 
@@ -51,7 +65,7 @@ For each feature or development task, follow this sequence:
 9. **Compare before changing:** Inspect the existing implementation and current project state. Identify differences between the specification and existing behavior before editing. Do not assume that a documented target route or feature already exists.
 10. **Record evidence:** Distinguish clearly between specified, implemented, tested and released. Use 12–13 to identify known gaps; do not claim a test, security check or production change that was not actually performed.
 
-## 4. Rules for resolving conflicts
+## 5. Rules for resolving conflicts
 
 1. The latest explicit Owner instruction is authoritative.
 2. Accepted decisions in [Architecture Decision Records](ARCHITECTURE_DECISIONS.md) are the next source of truth.
@@ -61,7 +75,7 @@ For each feature or development task, follow this sequence:
 
 If two current specifications still conflict, **do not guess and do not silently implement one version**. Record the exact conflict, affected document/section and proposed resolution for Owner clarification. Update the canonical documentation after a decision so that only one active instruction remains.
 
-## 5. Mandatory product boundaries
+## 6. Mandatory product boundaries
 
 - Build only the ordinary **User Panel** and the currently approved active product scope.
 - **Admin Panel, Owner Panel, Super Admin, Admin and Moderator** UI, routes, menus, permissions and features are deferred and must not be added to the User Panel.
@@ -72,10 +86,11 @@ If two current specifications still conflict, **do not guess and do not silently
 - Dashboard and Subscription Management must not appear in the general More menu.
 - Supabase PostgreSQL is the durable source of truth. Browser localStorage is only for transient UI state, never the durable account/module record.
 - Designer temporary project data/assets must follow the approved 48-hour inactivity expiry rule when temporarily stored; exported deliverables download directly to the user's device.
+- After unblocking another user, the same blocker must wait 16 hours before blocking that same target again; enforce this directionally in the database/backend.
 - A payment TxID or user-submitted receipt is not settlement proof. Do not activate a paid subscription without the approved verified/manual-review process.
 - Do not invent unresolved provider capabilities, retention periods, Owner decisions, routes or permissions. Mark them as blockers for clarification.
 
-## 6. Non-negotiable developer instructions
+## 7. Non-negotiable developer instructions
 
 - Implement the approved specifications; do not independently redesign product scope or navigation.
 - Do not create a route, menu item, button, role, module or workflow merely because a legacy file exists.
@@ -86,7 +101,7 @@ If two current specifications still conflict, **do not guess and do not silently
 - Never report a feature as complete based only on a mock, static page, syntax check or unverified assumption.
 - Do not merge, deploy, alter production settings or change live data unless the Owner separately authorizes that action.
 
-## 7. Definition of a developer-ready task
+## 8. Definition of a developer-ready task
 
 A task is ready to implement only when the developer can identify:
 
