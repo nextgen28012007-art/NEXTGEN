@@ -767,3 +767,240 @@ Story media count, video duration, file-size, and format limits remain to be dec
 - **Live Supabase:** not checked or changed.
 - **Code, SQL, tests, Main branch, merge, deployment:** not changed or authorized by this architecture update.
 - **Approval boundary:** this documentation preserves the requirements for future developers. It is not authorization to implement, migrate, merge, or deploy. Items marked proposed/open still require Owner review where a product decision is needed.
+
+
+## 18. Complete Profile UX Layout, Page Map, Navigation, and Developer Handoff
+
+**Status:** UX architecture and page inventory specified for developer handoff. This section completes the planned page structure and interaction design; it does not claim the UI has been implemented or visually tested.
+
+### 18.1 Navigation and canonical route model
+
+Use one canonical profile route for both the owner and visitors. Example route pattern: `/profile/:username` (or the repository's established canonical route if one already exists). Resolve the signed-in owner's own profile and other users' profiles through the same profile identity and authorization service. Do not create separate public-profile and owner-profile data implementations.
+
+Recommended information architecture:
+
+- **User Panel > Profile:** opens the signed-in user's Main Profile.
+- **Other-user identity links:** name, username, avatar, feed author, comment/reply author, story viewer, message header, notification, search result, and community member row all open the same canonical profile route.
+- **Profile owner actions:** Edit Profile, profile photo/cover controls, and owner-only content management are visible only to the owner.
+- **Visitor actions:** Add Friend or Follow (mutually exclusive according to Connection Mode), Message if separately allowed, and a restrained overflow menu. Never show owner edit controls to visitors.
+- **Settings > Privacy > Profile & Connections:** contains profile visibility, connection mode, message permissions, and the entry to field/content privacy management. Avoid creating a second competing privacy settings area.
+
+Preserve origin route and scroll position when navigating from Feed, Comments, Stories, Search, Notifications, or Messages. Back returns to the origin.
+
+### 18.2 Main Profile page — final component order
+
+The Main Profile is a single vertically scrollable responsive page. Keep the page uncluttered; editing belongs on dedicated pages.
+
+1. **Cover Photo area:** full-width responsive cover with a consistent crop. Owner sees a small edit/change control; visitors see only an authorized image or a neutral fallback.
+2. **Profile Picture:** overlaps the lower edge of the cover. Owner can open the dedicated Profile Photo Editor. Do not distort the image.
+3. **Identity block:** Full Name first; automatically generated unique Username/ID below it. Username is display-only here and must not be editable.
+4. **Bio:** concise text with an expand/collapse treatment when long. Owner gets an Edit Bio action.
+5. **Owner action row:** Edit Profile and a clearly discoverable overflow/settings shortcut. Visitors instead get the allowed connection action and Message, subject to policy.
+6. **Add menu:** exactly three creation choices — Story, Post, Text. Do not add Friends, Reels, Photo Album, or other actions to this menu. Gallery selection happens inside the relevant Post/Story creation flow; Photo Album creation is entered through the Photos area.
+7. **About section:** compact summary of saved profile details, showing only fields authorized for the current viewer. Owner sees an Edit About entry.
+8. **My Content tabs:** All Posts and Photos. Reels remains hidden/disabled until separately approved. Each tab shows only content the viewer is authorized to access.
+9. **Empty/loading/error states:** use neutral empty states, skeleton/loading indicators, and retryable errors. Do not reveal the existence, count, or type of hidden content.
+
+Desktop may use a centered content column with a restrained secondary information area only if it does not duplicate private data. Mobile uses a single-column layout. Tablet adapts between the two. The same content order and permissions apply at every breakpoint.
+
+### 18.3 Profile page inventory and dedicated editor routes
+
+The following is the required page inventory. Route names are illustrative; developers must align them with the existing router without duplicating functionality.
+
+| # | Page / route concept | Purpose and required content |
+|---|---|---|
+| 1 | Main Profile — `/profile/:username` | Canonical owner/visitor profile, cover, avatar, identity, bio, Add menu, About, All Posts and Photos |
+| 2 | Edit Profile hub — `/profile/edit` | Owner-only index of editable profile areas, current saved-value summaries, and links to dedicated editors |
+| 3 | Profile Photo Editor — `/profile/edit/photo` | Choose/upload from device picker, preview, crop/position, replace/remove, privacy selector, save/cancel |
+| 4 | Cover Photo Editor — `/profile/edit/cover` | Choose/upload, preview responsive crop/position, replace/remove, privacy selector, save/cancel |
+| 5 | Bio Editor — `/profile/edit/bio` | Edit bio, show length guidance, preview, Public/Only Friends/Only Me selector, save/cancel |
+| 6 | Personal Details Editor — `/profile/edit/personal` | Date of Birth, Gender, Relationship Status; each field has its own privacy selector |
+| 7 | Location Editor — `/profile/edit/location` | Hometown, general Current City/Area, Country; each field has its own privacy selector; no exact home address/live location |
+| 8 | Education Manager — `/profile/edit/education` | List existing education records; add, edit, reorder, archive/remove; per-record privacy |
+| 9 | Education Add/Edit — `/profile/edit/education/:recordId` | Institution, education type, qualification/program, field/subject where relevant, start/end dates, currently studying, description, per-record privacy |
+| 10 | Work & Profession Manager — `/profile/edit/work` | List roles; add/edit/reorder/remove; support multiple concurrent or past roles; per-record privacy |
+| 11 | Work Add/Edit — `/profile/edit/work/:recordId` | Role type, title/position, organization/business (optional), employment type, dates, currently working, description, per-record privacy |
+| 12 | Skills & Interests Editor — `/profile/edit/interests` | Manage skills, hobbies/interests, languages as distinct lists; privacy per item or clearly defined field group; save/cancel |
+| 13 | Website & Social Links Manager — `/profile/edit/links` | Add/edit/remove website, portfolio and supported social URLs; validate URL; privacy per link; safe external-link behavior |
+| 14 | Profile Privacy Settings — `/settings/privacy/profile` | Public/Locked profile switch, field privacy overview, preview entry, link to connection controls |
+| 15 | Connection & Contact Settings — `/settings/privacy/connections` | Friend Requests or Followers mode, who can request/follow/message, Message independent permission; Lock forces Friend Requests mode |
+| 16 | Privacy Preview — owner-only preview state | Preview as Public or accepted Friend using synthetic/view-only rendering; never return hidden values to the preview client |
+| 17 | Other User Profile — same canonical route | Viewer-specific version of Page 1; no duplicate route-level authorization logic |
+| 18 | Create Post — `/create/post` | Text/media composer, Gallery picker, maximum 7 images per Post, preview, audience, publish |
+| 19 | Write Text — `/create/text` | Dedicated text composer; audience, preview, publish; must not create a second Post type with conflicting behavior |
+| 20 | Create Story — `/create/story` | Gallery picker, photo/video/text story composer, preview, audience, publish |
+| 21 | Photos & Albums — `/profile/:username/photos` | Authorized photo/album grid and album entry; owner sees create/manage controls |
+| 22 | Album Create/Edit — `/photos/albums/new` and `/photos/albums/:albumId/edit` | Album title, description, cover, photo selection, per-album and per-photo audience handling |
+| 23 | Photo Viewer — `/photos/:photoId` | Authorized full-screen/photo detail view, caption, permitted reactions/comments, owner controls |
+| 24 | Story Viewer — established story viewer route | Authorized story playback/view, viewer/reaction/reply controls as permitted; no hidden story metadata |
+| 25 | Story Archive — `/stories/archive` | Owner-only archived stories, restore/highlight/delete actions and audience handling |
+| 26 | Story Highlights Manager — `/stories/highlights` | Owner creates/reorders/removes highlights; each highlight and contained story must preserve audience restrictions |
+
+Do not create 26 unrelated top-level navigation entries. Most are nested owner-only editor pages, content routes, or viewer states. Keep the main app navigation small; pages are reached contextually from Profile, Settings, Photos, or the relevant content.
+
+### 18.4 Edit Profile hub layout
+
+The Edit Profile hub is a directory, not a second form containing every field. Display compact rows/cards in this order:
+
+1. Profile Picture
+2. Cover Photo
+3. Bio
+4. Personal Details
+5. Location
+6. Education
+7. Work & Profession
+8. Skills & Interests
+9. Website & Social Links
+
+Each row shows a short saved-value summary only to the owner, an Edit action, and a completion indicator only if useful. Tapping a row opens its dedicated editor. Do not expose private field values in public profile responses merely because the owner hub can see them.
+
+### 18.5 Common editor page layout and behavior
+
+All dedicated editors share a predictable structure:
+
+- Header with Back and clear page title.
+- Short explanation of what the information is used for.
+- Field controls with labels and accessible help text.
+- Privacy selector immediately beside/below the field or record it governs, with exactly **Public / Only Friends / Only Me** for profile details.
+- Save and Cancel actions; unsaved-change confirmation when navigating away.
+- Loading, validation, save-success, and retryable error states.
+- Save the field value and its audience as one logical operation. Do not show success until the server confirms.
+- Never silently overwrite another field's audience when saving one field.
+- Multi-record Education, Work and Links use per-record/per-link privacy. Section defaults, if offered, affect only newly created records.
+- Do not put email, phone, exact address, live location, or security metadata into these ordinary profile editors.
+
+### 18.6 Profile Photo and Cover Photo editor details
+
+**Profile Photo Editor**
+- Select a photo using the system Photo Picker.
+- Preview avatar crop at profile and small identity sizes.
+- Allow reposition/crop within supported limits; do not promise unsupported image-editing tools.
+- Set profile-photo audience: Public / Only Friends / Only Me.
+- Replace or remove with confirmation; preserve a safe default avatar when removed.
+- Confirm server upload and media authorization before showing the new photo.
+
+**Cover Photo Editor**
+- Select a photo using the system Photo Picker.
+- Preview desktop, tablet and mobile crop positions.
+- Provide reposition/crop and a clear safe-area preview.
+- Set cover audience: Public / Only Friends / Only Me.
+- Replace/remove with confirmation and a neutral fallback.
+- Ensure thumbnail, full-resolution and signed URL access use the same privacy rule.
+
+### 18.7 Education, Work, Skills, Interests, Languages and Links data-entry behavior
+
+- Education supports School, College, Polytechnic, University, Skills Training and Online Courses. Each record supports institution/provider, program/qualification, relevant dates, currently studying, optional description and its own audience.
+- Work supports Student, Employee, Business Owner, Freelancer, Self-employed and Other. Each role supports title, organization if applicable, dates, current status, optional description and its own audience. Do not require an employer for Student or Self-employed records.
+- Skills and Interests remain distinct concepts. Users can add/remove entries without forcing a ranking or public endorsement. Languages should be stored/displayed separately from hobbies/interests.
+- Website and Social Links support a label, URL and per-link audience. Validate and safely render external links; do not expose private links in previews, search snippets or metadata.
+- Avoid collecting unnecessary personal details. Location remains broad area/city/country only.
+
+### 18.8 Content tab and profile-content rules
+
+- **All Posts** is the default content tab and displays the owner's authorized published posts in a clear chronological feed/grid according to the final visual system.
+- **Photos** displays authorized albums/photos, with album navigation and a photo viewer.
+- **Reels** is not a working tab and must not appear as an enabled feature until separately approved.
+- The Story surface is separate from permanent content tabs; show an active story ring/entry only when the viewer is allowed to view it.
+- The profile owner can manage their own content from the relevant item menu. Visitors see only permitted interactions.
+- Hidden posts/photos/stories must not leave revealing placeholders, counts, thumbnails, or pagination gaps that expose private metadata.
+
+### 18.9 Visitor profile layout and action states
+
+Render the same canonical profile components, filtered by viewer permissions. The action area follows this matrix:
+
+- Friend Requests mode: Add Friend → Requested → Friends.
+- Followers mode: Follow → Following → Unfollow.
+- Profile Lock ON: Followers mode is unavailable; show Add Friend only if friend requests are permitted.
+- Message is independent and appears only when message policy permits it.
+- Block in either direction: hide/disable connection and message actions and deny profile/content access according to the platform's block policy.
+- Do not display Follow and Add Friend together.
+- Do not show Follow as a way to gain Friends-only access.
+- If no authorized posts exist, show a neutral “No posts to show” state.
+
+### 18.10 Responsive layout requirements
+
+**Mobile**
+- Single-column profile.
+- Cover image full width; avatar overlaps cover.
+- Identity and actions wrap without horizontal overflow.
+- Add menu uses a compact, accessible menu or sheet.
+- Tabs remain usable without clipping.
+- Editor forms use full-width controls and a clear bottom/action area without obscuring fields.
+- Gallery selection uses the native system picker where supported.
+
+**Tablet**
+- Centered profile content with balanced spacing.
+- Keep cover/avatar/identity relationship consistent with mobile.
+- Editors may use a readable two-column arrangement only for independent fields; privacy controls remain adjacent to their fields.
+
+**Desktop**
+- Centered max-width profile content.
+- Cover and avatar remain visually aligned.
+- Optional secondary column may show only authorized About summaries; do not duplicate the main content or expose private values.
+- Editor forms use a readable content width and clear save/cancel controls.
+
+At every size: keyboard navigation, visible focus, accessible labels, sufficient contrast, loading/empty/error states, and no horizontal overflow are required.
+
+### 18.11 Profile and editor state/interaction checklist
+
+Developers must define and verify these states for each relevant page:
+
+- Owner viewing own profile.
+- Non-friend viewing Public Profile.
+- Non-friend viewing Locked Profile.
+- Accepted friend viewing profile.
+- Follower who is not an accepted friend.
+- Pending friend-request sender.
+- Either-direction blocked user.
+- Owner with no bio/photo/cover/about records.
+- Owner with many Education/Work records and long Bio.
+- Upload in progress, upload failure, retry, duplicate submit, and cancel.
+- Save in progress, validation failure, save failure, and successful persisted save.
+- Privacy changed while a viewer has an old page/cache/media URL open.
+- Deleted/expired content accessed through an old link.
+- Slow network and interrupted navigation.
+
+### 18.12 Consolidation and migration safeguards
+
+- Make the canonical Main Profile the single source of profile presentation.
+- Retire duplicate editing experiences only after mapping and preserving all existing data; do not abruptly remove a working editor before its replacement is verified.
+- Verify automatic unique Username generation before removing conflicting edit controls; do not create a second username generator.
+- Preserve existing Bio, Interests & Lifestyle, Personal Background, Preferred Language, Display Name and other valid saved data. Map fields deliberately; do not silently discard or overwrite.
+- Keep account/security contact fields in their proper secure account settings, not ordinary public profile fields.
+- Reconcile this page map with the actual router, component structure, database schema and existing migration history before implementation.
+
+### 18.13 Developer acceptance checklist — Profile UX completion
+
+- [ ] One canonical Main Profile route works for owner and visitor modes.
+- [ ] All identity entry points open the same profile and Back preserves origin/scroll.
+- [ ] Main Profile follows the component order in 18.2.
+- [ ] Edit Profile hub links to all dedicated editors in 18.3/18.4.
+- [ ] Profile Photo, Cover Photo and Bio have separate editor flows.
+- [ ] Personal Details and Location have separate editor pages and per-field privacy.
+- [ ] Education and Work have manager and add/edit record flows with independent record privacy.
+- [ ] Skills, Interests and Languages have clear separate data handling.
+- [ ] Website/Social Links have per-link privacy and safe URL handling.
+- [ ] Profile Visibility, Connection Mode and Message permissions are in the existing Settings/Privacy structure.
+- [ ] Visitor layout and Add Friend/Follow/Message states obey connection and block rules.
+- [ ] All Posts and Photos tabs show only authorized content; Reels remains disabled.
+- [ ] Post, Text, Story, Album, Photo Viewer, Story Viewer, Archive and Highlights routes connect to the Profile without adding extra Add-menu choices.
+- [ ] Gallery access uses selected-item system picker permissions where supported.
+- [ ] Profile field selector offers exactly Public / Only Friends / Only Me.
+- [ ] Existing profile data is preserved and duplicate editors are safely consolidated.
+- [ ] Backend/RLS/storage authorization, direct URL protection, cache invalidation and fail-closed behavior are verified.
+- [ ] Mobile, tablet and desktop layouts pass responsive/accessibility checks.
+- [ ] Automated and synthetic multi-account tests pass before release.
+- [ ] Live migration, Main merge and production deployment receive separate explicit Owner approval.
+
+### 18.14 Final architecture delivery status
+
+- **Profile UX page map and layout architecture:** specified in this section.
+- **Profile product rules and privacy model:** specified across Sections 3–16; Section 16's three-option field privacy selector remains authoritative for individual profile details.
+- **Post / Photo / Story publishing architecture:** specified in Section 17, with open limits clearly identified.
+- **Main application implementation:** not changed and not claimed complete.
+- **Main branch implementation audit:** the earlier audit was limited to selected files; this new page map has not been reconciled against every route/component in the repository.
+- **Visual mockups / pixel-level design:** not produced by this text blueprint; developers/designers must create and review visual screens against this structure.
+- **Backend, database, RLS, storage and tests:** not changed; implementation and verification remain developer work.
+- **Live Supabase:** not checked or changed.
+- **Main merge / deployment:** not performed.
+- **Next developer task:** inspect the current Development Branch and Main router/components, map this page inventory to existing files, report conflicts and implementation gaps, then propose an implementation sequence without removing working functionality.
