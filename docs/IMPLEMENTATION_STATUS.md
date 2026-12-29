@@ -364,3 +364,10 @@ This section supersedes earlier status statements above that said there was no A
 - Linked the complete developer specification set from `docs/ARCHITECTURE.md` and recorded links in `docs/ARCHITECTURE_DECISIONS.md`.
 - Design specification is complete as a documented baseline for the currently approved User Panel scope. It is not pixel-perfect Figma approval, implementation verification, CI certification or Production readiness.
 - No merge, deploy, Supabase mutation, Auth setting change or Cloudflare configuration change was performed. Admin remains deferred and PR #44 remains subject to explicit Owner approval.
+
+
+---
+
+## Architecture completion specification — 2026-12-29
+
+Added `docs/ARCHITECTURE_COMPLETION_SPEC.md` and linked it from `docs/ARCHITECTURE.md`. It closes cross-cutting design coverage for trust boundaries, authorization, consistency/concurrency, failure handling, observability, environments/secrets, migrations, storage, privacy, accessibility, release and rollback. This is architecture documentation only; runtime and release status remains unchanged. No merge/deploy or production mutation was performed.
