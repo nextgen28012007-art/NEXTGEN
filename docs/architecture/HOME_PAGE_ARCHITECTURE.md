@@ -1,0 +1,326 @@
+# NEXTGEN Home Page — Complete Page Architecture
+**Route:** `/` and `index.html`  
+**Target branch:** `design/unified-social-platform-refresh`  
+**Document status:** Home-page architecture specification  
+**Scope:** Architecture and developer handoff only. This document does not certify feature functionality or authorize production changes.
+
+## 1. Purpose and product boundary
+
+Home is the signed-in user's main social landing page. It is the place to publish a post, see permitted posts from their network, react, discuss, share, and move into related social or product areas.
+
+Home is **not**:
+- the user's full profile editor (Profile owns profile management);
+- the Friends manager (Friends owns requests and relationship lists);
+- the private inbox (Messaging owns conversations);
+- the Community group/Q&A workspace (Community owns group-specific discussions);
+- the Features directory (Features owns module discovery);
+- an Admin or Owner control panel.
+
+The Home page should make the most common social actions immediately discoverable without turning the screen into a wall of shortcuts.
+
+## 2. Existing route/code inspected (baseline, not a test report)
+
+The current branch contains:
+- `index.html`: shared top bar, five primary navigation destinations, left network/account shortcuts, central composer and feed, right Explore/Community rail.
+- `assets/js/home-feed.js`: composer with text, audience and one image picker; post list; reactions; comments/replies; edit/delete own post; copy-link sharing; pagination; realtime subscriptions.
+- `assets/js/social-platform.js`: account-menu open/close behavior.
+- `assets/css/social-platform.css`: three-column desktop layout, responsive rules, composer/feed/post/comment styles.
+
+Current implementation shape is a useful starting point, but its existence is not proof of production readiness. This specification describes the intended product structure and the additional design decisions required. Functional verification remains a separate developer/release task.
+
+## 3. Page hierarchy and layout
+
+### 3.1 Shared header (global shell; Home does not own a duplicate header)
+1. NEXTGEN logo/brand — opens Home.
+2. Primary navigation: Home, Profile, Friends, Features, More.
+3. Quick actions: Search, Messages, Notifications.
+4. Account menu: My Profile, Account Settings, Sign out (and Switch Account only if multi-account auth is actually supported).
+
+Active state: Home is visibly selected and marked with `aria-current="page"`.
+Unread notification count must be a real count from the notifications source; hide the badge at zero. Search, Messages and Notifications must retain their own destination routes.
+
+### 3.2 Desktop layout (three-column)
+Use a centered, max-width workspace with consistent gutters:
+- **Left rail (about 22–25%)** — compact signed-in profile summary; social navigation shortcuts; account/support shortcuts.
+- **Center column (about 50–56%)** — Home heading/feed scope; composer; feed cards; pagination.
+- **Right rail (about 22–25%)** — Explore NEXTGEN module links; Community entry; optional real-data recommendations only when available.
+
+The center column is the visual priority. Side rails must not compete with the composer or feed. Keep side-rail cards compact and do not repeat the full primary navigation.
+
+### 3.3 Tablet layout
+- Keep the center feed as the primary column.
+- Collapse the left rail into a compact shortcut panel or a collapsible drawer.
+- Move Explore/Community below the feed or into a collapsible discovery panel.
+- Do not squeeze three narrow columns side by side.
+
+### 3.4 Mobile layout
+- Shared header and five-destination primary navigation remain at the top.
+- One-column order: Home heading/feed scope → composer → feed.
+- Left and right rails become compact collapsible sections or are omitted from the initial viewport; their destinations remain reachable through primary navigation/Features/More.
+- Post actions wrap cleanly; no horizontal page scrolling.
+- Comment input and Send action remain touch-friendly; dialogs/sheets fit the viewport and support keyboard dismissal.
+- Avoid a fixed bottom navigation bar.
+
+## 4. Home page content order
+
+1. **Page heading:** “Home” plus short description.
+2. **Feed scope control:** recommended tabs are “For You” and “Friends”. “For You” uses only eligible content; “Friends” restricts to posts from accepted friends plus the user's own posts. Do not add a Following tab until the follow-feed product rule and query are explicitly defined.
+3. **Post composer:** immediately above the feed.
+4. **Feed list:** newest eligible posts first for the initial release; ranking can be introduced only with documented, explainable rules.
+5. **Load more:** cursor-based pagination; preserve the current scroll position when more items append.
+6. **Optional discovery rail:** Explore modules and Community links; recommendations must be real, permission-filtered data, never fabricated metrics or trending tags.
+
+If there are no eligible posts, show a useful empty state with “Create a post” and “Find people” actions. Do not imply that no posts exist globally when the user's filters or permissions simply return no visible posts.
+
+## 5. Composer — exact controls and behavior
+
+### 5.1 Placement and controls
+- Composer card heading: “Create a post”.
+- Text area: placeholder “What's on your mind?”, accessible label, clear character counter and maximum length.
+- Audience selector: Public / Friends / Only Me; display the selected audience in plain language.
+- Media action: Add Photo; current baseline supports one JPG/PNG/WebP image up to 1 MB. Keep that limit visible until a separately approved media/storage design changes it.
+- Selected-media preview with a Remove action.
+- Primary action: Post.
+- Secondary action: Clear draft (only if there is content; confirm before discarding).
+
+Do not add live streaming, audio rooms, group calls or video-call controls to Home.
+
+### 5.2 Publish flow
+1. Signed-in user enters text, selects audience and optionally selects an image.
+2. Client performs basic type/size/length validation for usability.
+3. Show image preview and selected audience before submission.
+4. On Post, lock the submit action and show progress; prevent duplicate submissions with an idempotency strategy at the data/API layer.
+5. Upload media to private storage under a user-owned path if media is selected.
+6. Create the post record with authenticated user identity, body, media reference and audience. Never trust a client-supplied owner ID or author label.
+7. Backend/RLS validates ownership, audience, relationship and allowed media path.
+8. On success, clear the composer, release temporary preview resources, show confirmation and refresh/insert the new post at the top.
+9. On failure, preserve text and audience; if upload succeeded but post creation failed, clean up the orphan upload safely and allow retry.
+
+### 5.3 Draft behavior
+- Draft is temporary UI state until explicit publishing.
+- A recoverable network/API error must not erase the draft.
+- Do not persist unsent post text to public database tables.
+- If local draft persistence is later added, make it private, clearly scoped to the current account/device, and provide a clear-draft action.
+
+### 5.4 Signed-out state
+- Feed visibility follows public-access policy.
+- Composer is read-only/disabled with a clear Sign in to post message and a sign-in destination.
+- Do not show a fake enabled composer or imply an anonymous user can publish.
+
+## 6. Feed post card — standard anatomy
+
+Each post is one semantic article and follows this order:
+
+1. **Author row:** avatar, display name, timestamp, optional verified/role label only if backed by a real trusted field. Clicking author opens the appropriate public profile view.
+2. **Audience label:** Public / Friends / Only Me; show only to viewers permitted to see the post. Never reveal a hidden audience or private post metadata to unauthorized viewers.
+3. **Post content:** text with safe rendering; preserve line breaks; never inject raw HTML.
+4. **Media:** image with responsive sizing, alt text and loading behavior. Clicking opens an accessible viewer if one is implemented.
+5. **Engagement summary:** reaction count and comment count from authorized data. Do not show fabricated counts.
+6. **Action row:** React, Comment, Share.
+7. **Overflow menu:** Save post, Copy link, Report (for eligible non-owners), Edit and Delete (for owner). Hide actions the current viewer is not allowed to perform.
+8. **Discussion panel:** comment list and composer; collapsed by default unless opened through Comment or a direct post link.
+
+Avoid placing destructive actions beside the primary React/Comment actions. Use an overflow menu and confirmation for destructive actions.
+
+## 7. Reactions — Like and reaction behavior
+
+- Primary action is a single React control. Default reaction is Like.
+- On activation, apply Like once for the current user; activating the same reaction again removes it (Unlike).
+- A reaction picker may offer Like, Love, Celebrate, Support and Insightful, matching the existing reaction vocabulary. The selected reaction replaces the user's previous reaction; it must not create multiple reaction rows for one user/post.
+- Display the user's selected reaction state and a real aggregate count.
+- Clicking the count may open a permission-aware reaction list only if the product supports that list; otherwise keep the count non-interactive.
+- Signed-out users are prompted to sign in.
+- Backend unique constraint should enforce one active reaction per (post, user); RLS must enforce the authenticated identity and post visibility.
+- Rapid taps must not create duplicate rows; optimistic UI must roll back on server error.
+
+## 8. Comments and replies
+
+### 8.1 Comment panel
+- Comment action expands/collapses the discussion area and focuses the input.
+- Show comments in chronological order initially; paginate older comments for long threads.
+- Each comment shows author, timestamp, body and permitted actions.
+- Empty state: “No comments yet. Start the conversation.”
+- Comment composer supports text only for the initial Home scope, with a clear length limit (current baseline: 1,000 characters).
+
+### 8.2 Reply behavior
+- Reply action targets a specific comment and updates the input hint to identify the reply target.
+- Submit stores a parent-comment reference and renders the reply indented beneath the parent.
+- Recommended initial depth: one reply level. Further nesting should be a separate product decision to avoid unreadable mobile threads.
+- Cancel reply clears the target and restores the normal comment placeholder.
+
+### 8.3 Edit/delete
+- Users may edit/delete only their own comments.
+- Edit opens an inline editor (recommended) with Save and Cancel; validate non-empty text and length.
+- Delete asks for confirmation and clearly states whether replies will also be removed or retained. Recommended policy: soft-delete the parent body while preserving thread structure, subject to retention/moderation policy; do not silently cascade-delete replies.
+- Moderation removal is a distinct audited action and is not the same as user self-delete.
+
+### 8.4 Comment privacy
+- A comment inherits the visibility of its parent post.
+- Comment counts, previews, notifications, search snippets and direct links must not expose a comment if the viewer cannot access the parent post.
+- RLS/API must enforce access on every comment read/write.
+
+## 9. Share behavior
+
+The current baseline's Share link action copies a URL. The target interaction should make sharing understandable and extensible:
+
+1. Share opens a small share sheet/dialog.
+2. Options:
+   - Copy link (copies a stable canonical post URL).
+   - Share to my feed (only if an approved reshare record/attribution model is implemented).
+   - Native device share (only when browser/device support exists).
+3. A reshare must preserve original author attribution and original audience restrictions. It must not duplicate the original content into a new independent post or broaden its audience.
+4. If the source post becomes private, deleted or inaccessible, the shared link must show a safe unavailable state; it must not reveal cached text/media.
+5. Copy success/failure is announced accessibly. Do not claim success before clipboard/share operation succeeds.
+
+Do not count copying a link as a new feed reshare unless analytics explicitly defines it separately.
+
+## 10. Post ownership, edit, delete, save and report
+
+- **Edit:** owner only; opens an inline/modal editor with existing body, audience and media state; Save/Cancel; revalidate audience on save.
+- **Delete:** owner only; confirmation; soft-delete/tombstone policy and media cleanup must be defined; delete must not leave publicly accessible orphan media.
+- **Save:** private bookmark owned by the viewer; does not notify the author; visible later in the user's Saved area only if that feature is approved.
+- **Report:** available to non-owner viewers where policy allows; opens reason/category + optional details; creates a private moderation report; never exposes reporter identity to the reported user.
+- **Block:** available from author profile/contextual menu, not as a routine primary post action. Block rules must consistently affect feed, profile, search, messaging and notifications.
+- **Hide/Not interested:** optional future feed preference, not required for initial release.
+
+All ownership and permission checks are server-side; hiding a button is only a presentation rule.
+
+## 11. Feed eligibility and audience policy
+
+The Home query must apply privacy before data reaches the client:
+- **Public:** visible to signed-in or signed-out viewers according to the platform's public-content policy.
+- **Friends:** visible only to the author and accepted friends who are not blocked/restricted.
+- **Only Me:** visible only to the author.
+- **Blocked relationships:** apply the approved block policy consistently; blocked users must not regain access through search, post links, comment previews, notifications or cached/realtime payloads.
+- **Deleted, moderated or suspended content:** excluded or represented by a safe tombstone according to the retention policy.
+- **Own feed:** always include the current user's own eligible posts, including Only Me, for that user only.
+
+Do not rely on client-side filtering. Enforce all audience and relationship checks in database RLS and/or trusted backend queries. The Home page must never fetch unauthorized rows and then hide them in JavaScript.
+
+## 12. Discovery and left-rail shortcuts
+
+### Left rail
+1. Profile summary: avatar, display name, “My Profile” link.
+2. Your Network: Friends, Friend Requests, Followers, Following, Blocked Accounts.
+3. Account & Support: Security & Privacy, Help & Support.
+
+Counts are shown only when the corresponding authoritative count is available. Do not show placeholder numbers.
+
+### Right rail
+1. Explore NEXTGEN: Education, Business, Tools, Design, Developer, Features.
+2. Community: Open Community.
+3. Optional “People you may know” only if a real recommendation source and privacy-safe explanation exist.
+
+Do not show fake Trending Topics, fake active users, made-up engagement metrics or arbitrary promotional cards.
+
+## 13. Navigation and deep links
+
+- Brand/Home and Home nav return to `/`.
+- Author name/avatar opens the public profile route, not the signed-in user's edit form by default.
+- Comment/reply notification opens the parent post and scrolls to the target comment when permitted.
+- Shared post URL uses a canonical stable post identifier. Query/hash routing is acceptable as a transition, but final route semantics should not leak private post IDs or bypass access checks.
+- Search action opens global Search; Find People remains a contextual Friends destination.
+- Messages opens Messaging; Notifications opens the notifications inbox.
+- Explore cards open their dedicated module landing pages.
+- Browser Back returns to the previous meaningful page/state; opening a post from a notification should not unexpectedly dump the user at Home root.
+
+## 14. Data ownership and proposed data contract
+
+The current code references `home_feed_posts`, `home_feed_likes`, `home_feed_comments` and the `home-feed` storage bucket. The following is a logical contract, not a claim that every column, constraint or policy currently exists:
+
+- **Post:** id, author_user_id, body, audience, media references, created_at, updated_at, deleted_at/moderation state.
+- **Reaction:** id, post_id, user_id, reaction_type, created_at; unique(post_id, user_id).
+- **Comment:** id, post_id, author_user_id, parent_comment_id, body, created_at, updated_at, deleted_at.
+- **Share/Reshare:** id, original_post_id, sharer_user_id, optional commentary, audience, created_at; only if Share-to-feed is approved.
+- **Saved Post:** user_id, post_id, created_at; private to the saver.
+- **Moderation Report:** id, reporter_user_id, target_type, target_id, reason, details, status, created_at; private to authorized moderation roles.
+- **Media object:** private storage path, owner, content type, byte size, created_at; access via policy-checked signed URL.
+
+Supabase is the source of truth. Do not use localStorage as the authoritative post, reaction, comment, audience or permission store. Never trust client-provided author identity, counts, role, or audience access.
+
+## 15. Permissions matrix
+
+| Action | Signed out | Signed-in viewer | Post owner | Authorized moderator |
+|---|---|---|---|---|
+| View public post | Yes, if public policy allows | Yes | Yes | Yes, within scope |
+| View Friends post | No, unless eligible relationship under policy | Accepted friend only | Yes | Only if moderation policy grants access |
+| View Only Me post | No | No | Yes | Only if explicitly authorized by policy |
+| Create post | No | Yes | Yes | Yes as their own account |
+| React/comment | No | Yes, if post is visible and interaction allowed | Yes | Yes, if allowed |
+| Edit/delete post | No | No | Own post only | Moderation action only, audited |
+| Edit/delete comment | No | No | Own comment only | Moderation action only, audited |
+| Report | No | Yes, where eligible | Not own content | Staff may triage, not file as user report |
+| Save post | No | Yes, if visible | Yes | Yes, if visible |
+| Share link | Public link only if policy allows | If visible | Yes | If visible |
+
+Moderator access is scoped and does not automatically grant global access to private content. Admin/Owner access must follow the separate role and audit specification.
+
+## 16. Loading, empty, error and edge states
+
+- Initial loading: skeletons with stable card geometry; avoid layout jump.
+- Empty feed: explain that no eligible posts are available; actions to create post or find people.
+- Empty comments: simple prompt to start discussion.
+- Composer validation: inline message; preserve draft.
+- Uploading/publishing: progress state; disable duplicate submit; allow safe cancel only before commit.
+- Upload failed: preserve text and allow retry.
+- Post save failed: preserve draft; clean orphan media if necessary.
+- Feed query failed: show retry and keep existing cards where possible.
+- Partial reaction/comment failure: do not fabricate zero counts; show unavailable state or retry.
+- Realtime disconnected: show unobtrusive stale/live status and retain manual refresh.
+- Post deleted/private/blocked after opening: show “This post is no longer available” without exposing content.
+- Permission denied: explain access is restricted; do not expose whether a hidden record exists.
+- Offline: disable network-dependent actions with retry; do not lose the unsent draft.
+- Session expired: ask user to sign in again; never silently post as another account.
+
+## 17. Accessibility, safety and responsive interaction
+
+- Semantic landmarks: header, nav, main, complementary rails, article, form.
+- Every icon-only action has an accessible name.
+- Keyboard users can reach all actions; dialogs trap/restore focus correctly and Escape closes non-destructive dialogs.
+- Focus is returned to the initiating control after a dialog closes.
+- Status messages use live regions; errors are not communicated by color alone.
+- Text contrast and visible focus meet accessible contrast expectations.
+- Images have meaningful alt text or empty alt for decorative media.
+- Use safe text rendering; escape user content; do not use raw HTML injection.
+- Add rate limits, spam controls, abuse reporting and server-side validation to the service design.
+- Respect reduced-motion preference and avoid forced animation.
+
+## 18. Recommended implementation sequence (architecture order, not test results)
+
+1. Shared shell and responsive Home layout.
+2. Feed query contract and server-side audience/RLS rules.
+3. Composer and media upload lifecycle.
+4. Post card and ownership menu.
+5. Reactions and accurate counts.
+6. Comment/reply thread and ownership actions.
+7. Share sheet and canonical post deep links.
+8. Save/report flows and moderation handoff.
+9. Pagination, realtime update behavior and recovery states.
+10. Accessibility and responsive polish.
+
+Keep each stage behind the same documented contracts. Do not introduce a new Home-only data model if an existing approved social model already owns the same entity.
+
+## 19. Acceptance criteria for architecture handoff
+
+A developer should be able to implement Home without guessing:
+- [ ] Page purpose and non-goals are clear.
+- [ ] Desktop/tablet/mobile layout and content order are specified.
+- [ ] Every visible button has a defined action and destination.
+- [ ] Composer fields, validation, upload and publish lifecycle are specified.
+- [ ] Like/Unlike/reaction replacement behavior is specified.
+- [ ] Comment/reply/edit/delete behavior is specified.
+- [ ] Share-link vs reshare behavior is distinguished.
+- [ ] Save/report/owner/moderator actions and privacy are specified.
+- [ ] Public/Friends/Only Me visibility is enforced before data reaches the client.
+- [ ] Data ownership, persistence, RLS and storage expectations are documented.
+- [ ] Loading/empty/error/offline/permission states are specified.
+- [ ] Navigation and deep links are specified.
+- [ ] Accessibility and responsive behavior are specified.
+- [ ] Unconfirmed schema/API decisions are labelled as proposed, not existing.
+- [ ] Functional testing and production rollout remain separate release gates.
+
+## 20. Out of scope for this Home page specification
+
+Profile editing, Friends management, private Messaging, group management, Business tools, Education learning flows, Admin moderation console and Owner global controls remain owned by their respective pages/workspaces. Home may link to them but must not duplicate their full functionality.
+
+**Completion boundary:** Home page architecture is complete when this specification is accepted as the implementation contract and any product decisions explicitly marked as proposed are resolved. It does not mean the implementation is complete, tested or deployed.
