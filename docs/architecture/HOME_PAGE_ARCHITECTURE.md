@@ -369,6 +369,106 @@ Supabase is the source of truth. Do not use localStorage as the authoritative po
 
 Moderator access is scoped and does not automatically grant global access to private content. Admin/Owner access must follow the separate role and audit specification.
 
+
+### 15.1 Role hierarchy and authority boundaries
+
+Roles are capabilities assigned by the trusted authorization service, not labels supplied by the browser. A user may hold only the permissions explicitly granted to that account and scope.
+
+| Role | Allowed scope | Explicit boundary |
+|---|---|---|
+| User | Own profile, posts, stories, comments, privacy settings, saved items, reports and sessions | Cannot moderate other users' content or access staff/Owner tools |
+| Moderator | Only assigned moderation queues, content scopes or workspace tasks | No global user administration, billing control, role assignment, system settings or private-message browsing |
+| Admin | Only the operational areas and actions individually assigned by Owner | No automatic access to every admin feature; cannot grant Owner/Super Admin privileges |
+| Super Admin | Elevated capabilities explicitly granted by Owner, each recorded as a permission grant | No self-escalation, no transfer of Owner ownership, and no unrestricted access to private content |
+| Owner | Highest platform governance and configuration authority | Sensitive actions remain authenticated, confirmed and audited; Owner status is not a reason to expose users' private messages or private media by default |
+
+- The Owner Panel is a separate, protected workspace and must never appear inside the ordinary User Panel.
+- The User Panel must not render Admin/Owner navigation or controls.
+- A role is not a permission bundle that silently grants unrelated powers. Use named permissions and explicit scopes (for example, `reports.review`, `posts.moderate`, `users.suspend`, `billing.review`, `roles.assign`).
+- Only the Owner may grant or revoke Super Admin authority. Owner-controlled delegation must specify the exact permission, target scope, expiry (where appropriate), reason and audit record.
+- Admins and Super Admins may delegate only those narrowly scoped permissions that the Owner explicitly allows them to delegate. No one may grant themselves a permission.
+- All role and permission checks must be performed by trusted backend/database policy on every read and write. UI hiding is supplementary only.
+
+### 15.2 User privacy and content controls
+
+Place user-facing privacy controls in a dedicated **Privacy Center** under Account Settings, not in the Home feed itself. Home may link to it but must not duplicate its full settings interface.
+
+The Privacy Center should own:
+- Default post audience, with a per-post override for Public / Friends / Only Me.
+- Who may comment on posts and who may reply to stories.
+- Who may mention or tag the user; tag approval before an item appears on the user's profile.
+- Story audience and whether story replies are allowed.
+- Blocked accounts and the block/unblock controls.
+- Saved Posts access (private to the saving account).
+- Account discovery/search visibility and profile visibility controls, where supported by the product.
+- Data export and account deletion entry points, with clear confirmation and recovery/retention explanation.
+
+Privacy defaults must be conservative and clearly explained. A setting change affects future access checks immediately after the trusted service confirms it; cached feeds, search results, notifications, thumbnails, signed media URLs and realtime events must not preserve access that has been revoked.
+
+Block behavior is global across feed, profile, search, comments, stories, messaging and notifications. Enforce the existing platform rule that after an unblock, the same two accounts cannot re-block each other for 16 hours; store and validate the cooldown in the trusted backend/database, never only in browser state.
+
+### 15.3 Moderation Center — separate staff workspace
+
+Reports and staff actions belong in a dedicated **Moderation Center**, not as extra controls on Home.
+
+- Users can submit a report against eligible posts, comments, stories or accounts. The report is private; the reported account must not see the reporter's identity.
+- Moderators see only queues and target scopes assigned to them. They can review, classify, request escalation and take only explicitly granted actions.
+- Admins can manage only assigned moderation operations and cannot silently broaden their own permissions.
+- Every moderation decision records actor, target, action, reason, timestamp, scope and outcome in an append-only audit trail.
+- Content removal, warning, temporary restriction and suspension are distinct actions with reason, duration where relevant, confirmation and an appeal/review path.
+- Emergency action must be narrowly scoped, time-bounded where possible and reviewed afterward.
+- Moderation access does not grant unrestricted access to private messages or private media. Any exceptional evidence access requires a documented legal/policy basis, explicit authorization, minimum necessary scope and immutable audit logging.
+- Reporters receive a status update where safe and appropriate; report details remain confidential.
+
+### 15.4 Activity & Security Center
+
+Place security and session controls in a dedicated **Activity & Security Center** under Account Settings.
+
+- Show recent sign-in/session activity using trustworthy server records, with device/browser and approximate activity time only when available.
+- Allow the user to revoke an individual session or all other sessions.
+- Provide MFA/security-method management and security alerts, subject to the authentication system's actual supported capabilities.
+- Show account-security events such as password/email changes and role changes where appropriate.
+- Never expose passwords, OTPs, recovery secrets or full session tokens in the UI, logs or audit views.
+- Sensitive Owner/Admin actions require fresh authentication or MFA where supported, confirmation, a reason for high-impact changes and an audit record.
+
+### 15.5 Owner governance and sensitive-action controls
+
+Owner-only governance belongs in the separate Owner Panel. It may include:
+- Role and permission assignment/revocation with scope and reason.
+- Moderation policy, report escalation and appeals configuration.
+- Abuse/rate-limit policy and platform safety controls.
+- Storage/media retention and expiry policy.
+- Maintenance mode and service health/operational status.
+- Subscription/payment configuration and financial review, isolated from ordinary moderation permissions.
+- Audit-log review and security incident response.
+
+Require a confirmation step for destructive or high-impact actions: permanent deletion, suspension/ban, role changes, permission changes, storage/retention changes, payment configuration and maintenance-mode activation. Record before/after values where safe, actor, reason, timestamp and outcome. Never put these controls on Home or expose them to ordinary users.
+
+### 15.6 Home page permission-aware presentation
+
+Home itself should expose only the actions relevant to the current viewer:
+- User-owned actions: create/edit/delete own post, set audience, create/delete own story, manage own comment, save/unsave, hide a feed item, report eligible content and open block controls.
+- Viewer actions: react/comment/share only when the content is visible and its owner permits the interaction.
+- Staff actions: no moderation controls in the normal Home layout. Staff use their dedicated Moderation Center and only within assigned scope.
+- Owner/Admin actions: no Owner Panel shortcut or global controls in the Home feed. Entry to staff workspaces occurs through their separate protected shell after server-side authorization.
+
+Every denied action must fail safely at the API/database boundary even if a client manually crafts a request. Do not return hidden content, private media, report identities or permission metadata to unauthorized clients.
+
+### 15.7 Permission and privacy acceptance tests
+
+Before release, automated tests must prove at minimum:
+- User A cannot read User B's Only Me post; a non-friend cannot read a Friends post.
+- User C cannot read any private A↔B direct-message content or private media.
+- A moderator cannot access unassigned queues, global Owner settings or private messages.
+- Admin/Super Admin cannot perform permissions they were not explicitly granted; no role can self-escalate.
+- Only Owner-authorized grants can change Super Admin permissions; every grant/revocation is audited.
+- A reporter's identity and report details are not exposed to the reported user or unrelated users.
+- Blocking immediately removes access across all relevant surfaces; the 16-hour re-block cooldown is enforced server-side.
+- Revoked sessions stop authorizing subsequent requests.
+- Removing or expiring a story revokes its media/thumbnail access, including stale links and realtime payloads.
+- UI tests verify that User Panel contains no Admin/Owner controls, but security tests independently verify backend denial.
+
+
 ## 16. Loading, empty, error and edge states
 
 - Initial loading: skeletons with stable card geometry; avoid layout jump.
