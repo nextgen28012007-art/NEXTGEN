@@ -27,9 +27,9 @@ test("Home Feed exposes the public feed and one-photo composer", async ({ page }
   // Verify its navigation markup directly here; authenticated navigation is covered
   // by the signed-in User Panel browser test.
   const profileHtml = readFileSync("account/profile.html", "utf8");
-  expect(profileHtml).toContain('href="privacy.html">Privacy Settings</a>');
+  expect(profileHtml).toContain('href="privacy.html">Privacy</a>');
   const privacyHtml = readFileSync("account/privacy.html", "utf8");
-  expect(privacyHtml).toContain('href="privacy.html" aria-current="page">Privacy Settings</a>');
+  expect(privacyHtml).toContain('href="privacy.html" aria-current="page">Privacy</a>');
 });
 
 test("Messaging page exposes one-to-one text messaging controls", async ({ page }) => {
