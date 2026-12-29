@@ -90,3 +90,8 @@
 - [Supabase API Contract](../backend/API_CONTRACT.md)
 - [Database/API/Security Verification](DATABASE_API_SECURITY_VERIFICATION.md)
 - [Final Integration Matrix](FINAL_INTEGRATION_MATRIX.md)
+
+
+## Developer design specification set
+
+The current User Panel design baseline is detailed in [Developer Handoff](DEVELOPER_HANDOFF_SPEC.md), [Workflow & Interaction Catalogue](WORKFLOW_INTERACTION_CATALOGUE.md), [UI System & Screen-State Specification](UI_SYSTEM_AND_SCREEN_STATE_SPEC.md), and [Data Lifecycle & Operations](DATA_LIFECYCLE_AND_OPERATIONS.md). These are implementation contracts, not evidence of runtime completion. Admin remains deferred under ADR-002.
