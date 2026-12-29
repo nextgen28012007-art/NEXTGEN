@@ -1,3 +1,5 @@
+> **SUPERSEDED FOR CURRENT BACKEND ARCHITECTURE.** This guide was written for a proposed Laravel/PHP + MySQL backend. The active NEXTGEN backend is Supabase Auth/PostgreSQL/Data API/RPC/Edge Functions. Do not begin Laravel hosting discovery or create a parallel MySQL backend from this guide. Follow [Backend README](../backend/README.md) and [API Contract](../backend/API_CONTRACT.md). Hosting checks remain relevant only if the Owner later approves a separate service.
+
 # Find Your NEXTGEN Hosting Control Panel
 
 You do not need to know the panel name from memory. Use one of these safe methods.
