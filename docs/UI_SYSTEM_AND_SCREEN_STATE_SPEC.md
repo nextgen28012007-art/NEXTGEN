@@ -10,7 +10,7 @@
 - Surfaces: white or near-white cards, subtle neutral borders, consistent radius and spacing.
 - Header: dark sky-blue header surface; brand text is NEXTGEN only. Do not add unapproved navigation destinations.
 - Focus: visible keyboard focus ring; do not communicate state by color alone.
-- Motion: subtle and optional; respect reduced-motion preference. Snow decoration, if present in the approved build, must be subtle and must not cover text, controls or reduce contrast.
+- Motion: subtle and optional; respect reduced-motion preference. Snow decoration, if present in the approved build, uses small, slow, softly irregular white flakes with no long vertical trails; keep density low and never cover text, controls or focus indicators or reduce contrast.
 - Typography: use a consistent type scale for page title, section title, body, helper text and metadata. Do not use oversized headings inside compact cards.
 - Icons: pair ambiguous icons with accessible labels or tooltips.
 
