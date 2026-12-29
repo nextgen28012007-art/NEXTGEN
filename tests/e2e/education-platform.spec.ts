@@ -18,6 +18,9 @@ test.describe("NEXTGEN Education rebuilt workspace", () => {
     await expect(page.getByText(/Generate questions, run tests, check answers and receive improvement feedback/i)).toBeVisible();
     await expect(page.getByText(/Not a tutor or general chatbot/i)).toBeVisible();
     await expect(page.getByText(/verified uploads from NEXTGEN Official Classes/i)).toBeVisible();
+    await expect(page.locator('a[href="ai/"]')).toBeVisible();
+    await page.goto("/education/ai/");
+    await expect(page.getByRole("heading", { name: "Education AI" })).toBeVisible();
     await expect(page.getByRole("button", { name: "Find official class videos" })).toBeVisible();
     await expect(page.locator('a[href="https://www.youtube.com/@NEXTGENOfficial-cls"]')).toHaveCount(1);
   });
