@@ -274,7 +274,7 @@ with check (exists(select 1 from public.edu_courses c where c.id=course_id and (
 
 drop policy if exists edu_lessons_read on public.edu_lessons;
 create policy edu_lessons_read on public.edu_lessons for select to anon,authenticated
-using (is_published or exists(select 1 from public.edu_chapters ch join public.edu_courses c on c.id=ch.course_id where ch.id=chapter_id and ((select private.is_active_owner()) or (c.institution_id is not null and (select private.edu_has_institution_role(c.institution_id,array['institution_admin','teacher']))))));
+using (exists(select 1 from public.edu_chapters ch join public.edu_courses c on c.id=ch.course_id where ch.id=edu_lessons.chapter_id and ((c.status='published' and edu_lessons.is_published) or (select private.is_active_owner()) or (c.institution_id is not null and (select private.edu_has_institution_role(c.institution_id,array['institution_admin','teacher']))))));
 drop policy if exists edu_lessons_manage on public.edu_lessons;
 create policy edu_lessons_manage on public.edu_lessons for all to authenticated
 using (exists(select 1 from public.edu_chapters ch join public.edu_courses c on c.id=ch.course_id where ch.id=chapter_id and ((select private.is_active_owner()) or (c.institution_id is not null and (select private.edu_has_institution_role(c.institution_id,array['institution_admin','teacher']))))))
@@ -295,7 +295,7 @@ with check (student_id=(select auth.uid()) or (select private.is_active_owner())
 -- Assignments and submissions.
 drop policy if exists edu_assignments_read on public.edu_assignments;
 create policy edu_assignments_read on public.edu_assignments for select to authenticated
-using (status='published' and exists(select 1 from public.edu_enrollments e where e.course_id=course_id and e.student_id=(select auth.uid())) or exists(select 1 from public.edu_courses c where c.id=course_id and (select private.edu_has_institution_role(c.institution_id,array['institution_admin','teacher']))) or (select private.is_active_owner()));
+using (status='published' and exists(select 1 from public.edu_enrollments e where e.course_id=edu_assignments.course_id and e.student_id=(select auth.uid())) or exists(select 1 from public.edu_courses c where c.id=course_id and (select private.edu_has_institution_role(c.institution_id,array['institution_admin','teacher']))) or (select private.is_active_owner()));
 drop policy if exists edu_assignments_manage on public.edu_assignments;
 create policy edu_assignments_manage on public.edu_assignments for all to authenticated
 using (exists(select 1 from public.edu_courses c where c.id=course_id and ((select private.is_active_owner()) or (select private.edu_has_institution_role(c.institution_id,array['institution_admin','teacher'])))))
@@ -310,7 +310,7 @@ with check (student_id=(select auth.uid()) and exists(select 1 from public.edu_a
 -- Exams and questions; answer keys are deliberately stored in the private schema.
 drop policy if exists edu_exams_read on public.edu_exams;
 create policy edu_exams_read on public.edu_exams for select to authenticated
-using (status='published' and exists(select 1 from public.edu_enrollments e where e.course_id=course_id and e.student_id=(select auth.uid())) or exists(select 1 from public.edu_courses c where c.id=course_id and (select private.edu_has_institution_role(c.institution_id,array['institution_admin','teacher']))) or (select private.is_active_owner()));
+using (status='published' and exists(select 1 from public.edu_enrollments e where e.course_id=edu_exams.course_id and e.student_id=(select auth.uid())) or exists(select 1 from public.edu_courses c where c.id=course_id and (select private.edu_has_institution_role(c.institution_id,array['institution_admin','teacher']))) or (select private.is_active_owner()));
 drop policy if exists edu_exams_manage on public.edu_exams;
 create policy edu_exams_manage on public.edu_exams for all to authenticated
 using (exists(select 1 from public.edu_courses c where c.id=course_id and ((select private.is_active_owner()) or (select private.edu_has_institution_role(c.institution_id,array['institution_admin','teacher'])))))
