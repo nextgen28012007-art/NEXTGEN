@@ -1,0 +1,11 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "nextgen-media-relay",
+  "main": "index.js",
+  "compatibility_date": "2026-12-27",
+  "observability": { "enabled": true },
+  "r2_buckets": [
+    { "binding": "MEDIA_BUCKET", "bucket_name": "nextgen-media-relay" }
+  ],
+  "triggers": { "crons": ["*/10 * * * *"] }
+}
