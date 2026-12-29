@@ -56,6 +56,10 @@ The review compared scope, route ownership, menu placement, module boundaries, b
 | AUD-04 | `docs/NEXTGEN_AI_SPEC.md` contained older broad AI scope and admin-controlled provider wording that could be mistaken for current approved requirements. | Marked it as a superseded legacy draft and linked the current AI/Education/API contracts. |
 | AUD-05 | The developer entry guide did not distinguish current specifications from historical/supporting references or point to the consistency audit. | Added a supporting/historical reference section and audit entry; preserved the numbered first-read sequence. |
 | AUD-06 | Historical Browser E2E notes mentioned Community Moderation/Admin and Developer smoke checks without sufficiently warning that these are not current User Panel acceptance requirements. | Added a scope warning directing developers to the current integration matrix and approved release scope. |
+| AUD-07 | Profile documentation conflicted on whether users may edit their username; the canonical route registry says usernames are system-assigned and read-only. | Aligned Page Blueprint, Developer Handoff, Button Map, Workflow Catalogue and Integration Matrix with the read-only username rule. |
+| AUD-08 | The Page Blueprint described both `/workspace/` and `/account/workspace.html` as separate personal workspace destinations. | Declared `/account/workspace.html` canonical; `/workspace/` is only a legacy redirect alias if retained. |
+| AUD-09 | Some historical implementation/setup/security documents contained earlier Admin/role, Laravel, dashboard and module status instructions without a strong warning against treating them as current. | Added dated/historical scope warnings to Implementation Status, Supabase Setup and Security Hardening; older Platform Architecture and AI Spec were already marked superseded. |
+| AUD-10 | The visual contract described snow only generically and did not preserve the approved small, slow, irregular flake treatment. | Refined UI System requirements: small, slow, softly irregular white flakes, low density, no long trails, respect reduced motion and never obscure controls/text/focus. |
 
 ## 4. Canonical rules confirmed as aligned
 
@@ -71,6 +75,9 @@ The review compared scope, route ownership, menu placement, module boundaries, b
 - **Payments:** TrxID is not settlement proof; manual review remains unless a verified provider integration exists.
 - **Authentication:** email OTP remains 8 digits. The requested 8-digit TOTP target remains a provider-capability gate and must not be simulated.
 - **Social block cooldown:** after A unblocks B, A cannot block B again for 16 hours. The rule is directional and enforced in the database/backend, not only in the UI.
+- **Profile identity:** username is system-assigned and read-only; profile editing must not expose a username-change control.
+- **Personal workspace route:** `/account/workspace.html` is canonical; `/workspace/` is a redirect alias only if retained.
+- **Visual treatment:** approved light sky-blue/premium-blue surfaces, dark readable text, dark sky-blue header and subtle small/slow/irregular snow flakes without long trails; reduced-motion and readability take priority.
 - **Developer sequence:** read document 00 first, then scope/decisions, page, button, workflow, UI, API, lifecycle and acceptance/status references.
 
 ## 5. Remaining explicit Owner/provider gates
