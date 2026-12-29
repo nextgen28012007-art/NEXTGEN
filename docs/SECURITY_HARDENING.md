@@ -31,3 +31,19 @@ A strict Content-Security-Policy is intentionally not enabled in this change: th
 ## Previous audit history
 
 Earlier sections contain historical findings; their dates and counts describe prior audits, not the current state.
+
+## Current live audit addendum — 2026-12-29
+
+This addendum supersedes earlier table counts and Advisor snapshots above.
+
+- Live schema inventory: 39/39 public tables and 8/8 private tables have RLS enabled.
+- 94 public RLS policies exist. Private tables have no policies and no direct anon/authenticated table grants; this is intentional while private access remains behind narrowly scoped functions.
+- public.user_block_cooldowns has RLS enabled but no policy and no anon/authenticated table grants; keep it internal-only.
+- Security Advisor: leaked-password protection remains disabled (warning) and 9 informational RLS-enabled/no-policy findings (eight private tables plus public.user_block_cooldowns).
+- Performance Advisor: 3 unindexed foreign keys (education_classes.created_by, home_feed_comments.user_id, user_block_cooldowns.blocked_id) and 33 unused-index informational findings. Do not change indexes without workload/query-plan review.
+- Storage inventory: one private home-feed bucket, 1 MiB limit, JPEG/PNG/WebP only. The current Friends UI references profile-media, which is absent from the bucket inventory; resolve this mismatch before release.
+- nextgen-ai-chat is ACTIVE at version 11 with JWT verification. The deployed code uses OpenAI primary and automatic Gemini fallback; confirm this matches the approved provider-switching policy.
+- Five public SECURITY DEFINER functions inspected are trigger-oriented, have an empty search_path and postgres-only ACL. Private SECURITY DEFINER functions remain internal and require continued source/grant review.
+- Production Cloudflare headers/WAF, Auth URL/SMTP settings, provider secret availability, GitHub branch protection, backup/restore and independent penetration testing remain unverified.
+
+This is a read-only database/configuration snapshot. It is not a penetration test or production-readiness certificate.
