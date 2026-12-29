@@ -28,7 +28,8 @@ function closeViewer() {
 function move(direction) {
   if (closed) return;
   const next = index + direction;
-  if (next < 0 || next >= stories.length) { closeViewer(); return; }
+  if (next < 0) return;
+  if (next >= stories.length) { closeViewer(); return; }
   index = next;
   renderStory();
 }
@@ -132,7 +133,13 @@ async function init() {
   $("storyClose").addEventListener("click", closeViewer);
   $("storyMedia").addEventListener("click", (event) => {
     const bounds = $("storyMedia").getBoundingClientRect();
-    move(event.clientX < bounds.left + bounds.width / 2 ? -1 : 1);
+    const position = (event.clientX - bounds.left) / bounds.width;
+    if (position < 0.36) move(-1);
+    else if (position > 0.64) move(1);
+    else if (activeMedia instanceof HTMLVideoElement) {
+      activeMedia.muted = !activeMedia.muted;
+      show(activeMedia.muted ? "Video sound off." : "Video sound on.");
+    }
   });
   $("storyDelete").addEventListener("click", async () => {
     const story = stories[index];
