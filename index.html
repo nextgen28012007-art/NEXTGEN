@@ -71,13 +71,7 @@
   </aside>
 
   <section class="ng-feed" aria-label="Home content">
-    <section class="ng-card ng-stories" aria-labelledby="storiesHeading">
-      <div class="ng-stories-heading"><h2 id="storiesHeading">Stories</h2><a href="stories/editor.html">Create story</a></div>
-      <div id="homeStoriesRail" class="ng-stories-rail" aria-label="Active stories">
-        <p class="ng-story-hint">Loading stories…</p>
-      </div>
-    </section>
-    <section class="ng-card ng-composer">
+    <section class="ng-card ng-home-intro">
       <div class="ng-section-title">
         <span class="ng-house" aria-hidden="true">⌂</span>
         <div>
@@ -85,6 +79,21 @@
           <p>Share, connect and explore with the NEXTGEN community.</p>
         </div>
       </div>
+    </section>
+    <section class="ng-card ng-feed-scope">
+      <div class="ng-feed-tabs" role="tablist" aria-label="Feed sorting">
+        <button class="ng-feed-tab is-active" type="button" role="tab" aria-selected="true" data-feed-mode="for_you">For You</button>
+        <button class="ng-feed-tab" type="button" role="tab" aria-selected="false" data-feed-mode="latest">Latest</button>
+      </div>
+    </section>
+    <section class="ng-card ng-stories" aria-labelledby="storiesHeading">
+      <div class="ng-stories-heading"><h2 id="storiesHeading">Stories</h2><a href="stories/editor.html">Create story</a></div>
+      <div id="homeStoriesRail" class="ng-stories-rail" aria-label="Active stories">
+        <p class="ng-story-hint">Loading stories…</p>
+      </div>
+    </section>
+    <section class="ng-card ng-composer">
+      <h2 class="ng-composer-heading">Create a post</h2>
       <form id="postComposer">
         <label class="sr-only" for="postText">Write a post</label>
         <textarea id="postText" maxlength="3000" disabled placeholder="What's on your mind?"></textarea>
@@ -109,13 +118,7 @@
     </section>
 
     <section class="ng-card" aria-labelledby="homeFeedHeading">
-      <div class="ng-feed-heading">
-        <h2 id="homeFeedHeading">Home Feed</h2>
-        <div class="ng-feed-tabs" role="tablist" aria-label="Feed sorting">
-          <button class="ng-feed-tab is-active" type="button" role="tab" aria-selected="true" data-feed-mode="for_you">For You</button>
-          <button class="ng-feed-tab" type="button" role="tab" aria-selected="false" data-feed-mode="latest">Latest</button>
-        </div>
-      </div>
+      <div class="ng-feed-heading"><h2 id="homeFeedHeading">Home Feed</h2></div>
       <div id="feedList" class="ng-feed-list" aria-live="polite">
         <div class="ng-empty-feed">Loading posts…</div>
       </div>
