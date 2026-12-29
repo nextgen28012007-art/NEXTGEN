@@ -350,7 +350,7 @@ async function loadFeed({ append = false } = {}) {
           const negativeTerms = new Set();
           const authorScores = new Map();
           const actionByPost = new Map(feedback.map((item) => [item.post_id, item.action]));
-          const words = (value) => (value || "").toLocaleLowerCase().match(/[\\p{L}\\p{N}]{3,}/gu) || [];
+          const words = (value) => (value || "").toLocaleLowerCase().match(/[\p{L}\p{N}]{3,}/gu) || [];
           feedback.forEach((item) => {
             const signal = signalPosts.get(item.post_id);
             if (!signal) return;
