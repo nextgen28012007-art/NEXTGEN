@@ -1,0 +1,7 @@
+/* NEXTGEN P2P media transfer — no previews or streaming */
+.p2p-composer{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding-top:10px}
+.p2p-send-button{border:1px solid #8dbfe6;border-radius:10px;background:#e5f3ff;padding:10px 14px;font-weight:800;cursor:pointer}
+.p2p-send-button:disabled{opacity:.5;cursor:not-allowed}
+.p2p-status{flex:1;min-width:180px;margin:0;color:#222;font-size:12px;line-height:1.45}
+.p2p-status[data-kind="error"]{color:#9b1c1c}
+.p2p-status[data-kind="success"]{color:#17613a}
