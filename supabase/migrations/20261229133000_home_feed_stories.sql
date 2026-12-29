@@ -19,7 +19,7 @@ create table if not exists public.home_feed_stories (
 
 create or replace function public.set_home_feed_story_author_label()
 returns trigger language plpgsql security definer set search_path = ''
-as $
+as $story_author$
 begin
   select coalesce(nullif(p.display_name, ''), nullif(p.username, ''), 'NEXTGEN Member')
     into new.author_label
@@ -27,7 +27,7 @@ begin
   if new.author_label is null then new.author_label := 'NEXTGEN Member'; end if;
   return new;
 end;
-$;
+$story_author$;
 revoke all on function public.set_home_feed_story_author_label() from public, anon, authenticated;
 drop trigger if exists home_feed_stories_author_label on public.home_feed_stories;
 create trigger home_feed_stories_author_label before insert on public.home_feed_stories
