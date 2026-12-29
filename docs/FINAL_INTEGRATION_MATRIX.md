@@ -8,13 +8,13 @@
 
 | Deliverable | Result | Evidence / boundary |
 |---|---|---|
-| Architecture documentation | <DONE> | docs/ARCHITECTURE.md now reflects the Supabase-native stack, approved product boundaries, source-of-truth rules, security principles and completion definition. |
-| Page-by-page blueprint | <DONE as specification> | docs/PAGE_BY_PAGE_BLUEPRINT.md inventories current routes and staged Education routes, with current-vs-target boundaries. It does not claim every workflow is implemented. |
-| Button-by-button navigation | <DONE as source map> | docs/BUTTON_NAVIGATION_MAP.md maps visible controls and known dynamic actions to expected behavior. Dynamic browser-generated controls still require runtime E2E verification. |
-| Database verification | <DONE as read-only snapshot> | docs/DATABASE_API_SECURITY_VERIFICATION.md records the live 39 public + 8 private table inventory, RLS, grants, migrations, functions, Storage and Advisor results. |
-| API contract | <DONE as current contract) | backend/API_CONTRACT.md now documents Supabase Auth, Data API, RPC and Edge Function behavior; the obsolete Laravel/MySQL /api/v1 proposal is removed. |
-| Security verification | <PARTIAL — release gate open> | Live database-level checks are recorded. Host, Auth dashboard, provider secrets, real multi-account tests, Storage object tests and independent security review remain unverified. |
-| Final system integration | <IN PROGRESS> | This matrix tracks the remaining module-by-module and production integration tests. |
+| Architecture documentation | DONE | docs/ARCHITECTURE.md reflects the Supabase-native stack, approved product boundaries, source-of-truth rules, security principles and completion definition. |
+| Page-by-page blueprint | DONE as specification | docs/PAGE_BY_PAGE_BLUEPRINT.md inventories current routes and staged Education routes, with current-vs-target boundaries. It does not claim every workflow is implemented. |
+| Button-by-button navigation | DONE as source map | docs/BUTTON_NAVIGATION_MAP.md maps visible controls and known dynamic actions to expected behavior. Dynamic browser-generated controls still require runtime E2E verification. |
+| Database verification | DONE as read-only snapshot | docs/DATABASE_API_SECURITY_VERIFICATION.md records the live 39 public + 8 private table inventory, RLS, grants, migrations, functions, Storage and Advisor results. |
+| API contract | DONE as current contract | backend/API_CONTRACT.md documents Supabase Auth, Data API, RPC and Edge Function behavior; the obsolete Laravel/MySQL /api/v1 proposal is removed. |
+| Security verification | PARTIAL — release gate open | Live database-level checks are recorded. Host, Auth dashboard, provider secrets, real multi-account tests, Storage object tests and independent security review remain unverified. |
+| Final system integration | IN PROGRESS | This matrix tracks the remaining module-by-module and production integration tests. |
 
 ## 2. Product integration status
 
