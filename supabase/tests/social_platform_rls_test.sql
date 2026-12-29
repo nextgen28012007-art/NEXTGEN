@@ -74,17 +74,17 @@ select is(
 );
 
 reset role;
-insert into public.home_feed_feedback(post_id,user_id,action)
-select id,'b1000000-0000-4000-8000-000000000002','interested'
+set local role authenticated;
+set local request.jwt.claim.sub = 'b1000000-0000-4000-8000-000000000002';
+insert into public.home_feed_feedback(post_id,action)
+select id,'interested'
 from public.home_feed_posts
 where user_id='a1000000-0000-4000-8000-000000000001' and body='Public post'
 limit 1;
-set local role authenticated;
-set local request.jwt.claim.sub = 'b1000000-0000-4000-8000-000000000002';
 select is(
   (select count(*)::integer from public.home_feed_feedback where user_id='b1000000-0000-4000-8000-000000000002'),
   1,
-  'a user can read their own feed preferences'
+  'a user can create and read their own feed preferences'
 );
 insert into public.home_feed_reports(post_id,reason,details)
 select id,'spam','test report'
@@ -94,7 +94,7 @@ limit 1;
 select is(
   (select count(*)::integer from public.home_feed_reports where reporter_id='b1000000-0000-4000-8000-000000000002'),
   1,
-  'a reporter can read their own report receipt'
+  'a reporter can submit and read their own report receipt'
 );
 set local request.jwt.claim.sub = 'a1000000-0000-4000-8000-000000000001';
 select is(
@@ -107,17 +107,19 @@ select is(
   0,
   'a reported post owner cannot read the reporters identity or report'
 );
-insert into public.home_feed_saved_posts(user_id,post_id)
-select 'b1000000-0000-4000-8000-000000000002',id
+
+reset role;
+set local role authenticated;
+set local request.jwt.claim.sub = 'b1000000-0000-4000-8000-000000000002';
+insert into public.home_feed_saved_posts(post_id)
+select id
 from public.home_feed_posts
 where user_id='a1000000-0000-4000-8000-000000000001' and body='Public post'
 limit 1;
-set local role authenticated;
-set local request.jwt.claim.sub = 'b1000000-0000-4000-8000-000000000002';
 select is(
   (select count(*)::integer from public.home_feed_saved_posts where user_id='b1000000-0000-4000-8000-000000000002'),
   1,
-  'a user can read their own saved posts'
+  'a user can create and read their own saved posts'
 );
 set local request.jwt.claim.sub = 'a1000000-0000-4000-8000-000000000001';
 select is(
@@ -126,6 +128,7 @@ select is(
   'another account cannot read private saved posts'
 );
 reset role;
+
 reset role;
 
 reset role;
