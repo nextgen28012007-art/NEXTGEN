@@ -53,7 +53,7 @@ The following registry is the target navigation contract. A listed route is a de
 |---|---|---|---|
 | Home | `/` | Global navigation | Only feed-post composer. Stories are a separate Home-created surface. |
 | Profile | `/profile/` | Global navigation | Own profile and My Content; Photos is a filtered view. |
-| Personal Details | `/profile/personal-details.html` | Profile | Identity details; unique username is system-assigned, not user-editable. |
+| Personal Details | `/profile/personal-details.html` | Profile | Display name can be edited; username is system-assigned and read-only. |
 | Friends | `/friends/` | Global navigation | Requests, accepted friends, followers, following, blocked accounts and discovery. |
 | Features | `/features/` | Global navigation | AI, Business, Education, Design; Community only when separately approved. Never Tools or Developer. |
 | Messaging | `/messaging/` | Global navigation | Personal chats; call states remain inside an eligible chat. AI Messaging is off. |
@@ -80,7 +80,7 @@ The following registry is the target navigation contract. A listed route is a de
 | Security | `/account/security.html` | Password, provider-supported MFA and session controls. |
 | Privacy | `/account/privacy.html` | Canonical privacy preferences; each consumer must enforce them. |
 | Notifications | `/account/notifications.html` | Shared inbox and notification preferences. |
-| Workspace | `/account/workspace.html` | Own tasks/notes/workspace items. |
+| Workspace | `/account/workspace.html` | Canonical own tasks/notes/workspace items route; `/workspace/` is only a legacy redirect alias if retained. |
 | Activity | `/account/activity.html` | Own account activity only. |
 | Data & Account | `/account/data.html` | Export and account request lifecycle. |
 | Subscription summary | `/account/subscription.html` | Read-only plan/payment status; no approval control. |
