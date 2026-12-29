@@ -100,3 +100,20 @@ Architecture design specification is complete as a documented baseline for the c
 The additional [Architecture Completion Specification](ARCHITECTURE_COMPLETION_SPEC.md) now defines trust boundaries, data consistency and concurrency, cross-module authorization, failure recovery, observability, environments/secrets, migration governance, storage, privacy, accessibility and release/rollback architecture. This closes the remaining cross-cutting design-document gaps for the current approved User Panel scope.
 
 **Architecture responsibility status:** the architect-authored design contracts are now documented as a coherent handoff baseline. Owner-only decisions remain explicitly reserved for the Owner; implementation, test, environment and release evidence remain developer/operations gates and are not being mislabeled as architecture tasks.
+
+
+## 9. Final architecture reconciliation — 2026-12-29
+
+| Architecture gap | Final design disposition | Canonical evidence |
+|---|---|---|
+| Cross-document scope and authority conflicts | Precedence order and supersession rules recorded; Owner-only decisions are not guessed | [Architecture Finalization & Traceability](ARCHITECTURE_FINALIZATION_AND_TRACEABILITY.md), Sections 1–2 |
+| Route and navigation consolidation | Global, workspace, User Panel, payment and Education target destinations consolidated; More/search/mobile exclusions explicit | Same document, Section 3 |
+| Calling placement | Calling is a feature inside Personal Chat in NEXTGEN Messages; no standalone module; group calling deferred | Same document, Section 2 |
+| Education/notification integration | Six education types, dedicated Education AI boundary and shared notification source recorded | Same document, Sections 2–5 |
+| Designer integration and temporary lifecycle | Design remains one workspace; internal D00–D10 identifiers do not become global modules; 48-hour purge and device export retained | Same document, Sections 2, 4 and 7 |
+| Logical data ownership and permissions | Domain entities, relationships, ownership and ordinary-user authorization matrix recorded without pretending to verify physical schema | Same document, Sections 4 and 6 |
+| API/workflow contracts | Query/command classes, idempotency, transaction, error, realtime and retry contracts consolidated | Same document, Section 5 |
+| Localization and canonical settings | Locale registry, RTL/fallback policy, S09.5 Language and S09.6 Region/Date/Time separated | Same document, Section 7 |
+| Owner/provider decisions | Unresolved product/legal/provider choices assigned to an Owner or evidence gate | Same document, Section 9 |
+
+**Architecture documentation status:** COMPLETE as a coherent design/handoff baseline for the currently approved ordinary User Panel scope. This status does not include physical schema verification, code implementation, CI/tests, provider configuration, security certification, merge or deployment. Those are outside the Architect's work boundary and remain developer/Owner gates.
