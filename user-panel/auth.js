@@ -1,4 +1,4 @@
-import { createClient } from "https://esm.sh/@supabase/supabase-js@2.57.0";
+import { createClient } from "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.57.0/+esm";
 const cfg=window.NEXTGEN_USER_PANEL_CONFIG||{};
 const status=document.querySelector("#auth-status");
 const forms={login:document.querySelector("#login-form"),register:document.querySelector("#register-form"),verify:document.querySelector("#verify-form"),recovery:document.querySelector("#recovery-form")};
