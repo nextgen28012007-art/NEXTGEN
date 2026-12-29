@@ -49,7 +49,7 @@ Deno.serve(async (req: Request) => {
     .eq("is_verified", true).eq("privacy_status", "public")
     .order("published_at", { ascending: false }).limit(100);
   if (error) return response(503, { error: "Official Education video catalog is unavailable." }, origin);
-  const terms = query.toLocaleLowerCase().split(/\\s+/).filter(Boolean);
+  const terms = query.toLocaleLowerCase().split(/\s+/).filter(Boolean);
   const matches = (data ?? []).map((item: any) => {
     const haystack = [item.title, item.description, item.subject, item.chapter].join(" ").toLocaleLowerCase();
     return { item, score: terms.reduce((score, term) => score + (haystack.includes(term) ? 1 : 0), 0) };
