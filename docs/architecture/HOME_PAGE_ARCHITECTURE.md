@@ -877,8 +877,8 @@ The post itself remains independently clickable only through its intended conten
 - As the user scrolls near the end of the currently rendered batch, request the next batch using a server-issued cursor.
 - Append newly fetched posts after the existing list. Never replace the current list merely because another page arrived.
 - Preserve already rendered posts and the user's current reading position while appending.
-- Do not issue overlapping duplicate page requests for the same feed cursor. Disable or guard repeated Load More activation while a request is in progress.
-- Offer a visible **Load More** control as a manual alternative. It requests the next cursor page and follows the same append/deduplication rules.
+- Do not issue overlapping duplicate page requests for the same feed cursor. Guard concurrent automatic fetches so the same cursor cannot be requested repeatedly while a request is in progress.
+- Loading is automatic as the user scrolls; do not add a manual **Load More** button or require the user to tap to continue the feed.
 - When the server confirms there are no more eligible posts, show a calm end-of-feed state; do not keep requesting empty pages.
 
 ### 25.2 Stable pagination and duplicate prevention
@@ -913,13 +913,13 @@ The post itself remains independently clickable only through its intended conten
 ### 25.6 Accessibility and interaction
 - Infinite/progressive loading must not steal keyboard or screen-reader focus when new posts append.
 - Announce that more posts have loaded in a restrained accessible status message without reading every post aloud.
-- Keep Load More reachable by keyboard and screen reader; provide a visible focus state.
+- Automatic loading must remain understandable to keyboard and screen-reader users; announce newly appended content without moving focus or requiring a manual pagination control.
 - Maintain stable post identity and interaction state when appending; a reaction/comment in one card must not jump to another card after new data arrives.
 
 ### 25.7 Developer acceptance criteria
 - [ ] Initial Home request returns only a bounded first batch, not the entire feed.
 - [ ] Approaching the end loads the next cursor page and appends it without removing earlier posts.
-- [ ] Manual Load More requests the same next page and cannot create duplicate requests/cards.
+- [ ] Scrolling near the end automatically requests the next cursor page; no manual Load More button is displayed.
 - [ ] Cursor ordering is deterministic and remains correct when new posts are published concurrently.
 - [ ] Duplicate post IDs are not rendered twice across page boundaries or realtime updates.
 - [ ] Changing feed scope/filter resets pagination correctly.
