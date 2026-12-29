@@ -121,7 +121,7 @@ $$;
 revoke all on function public.cleanup_expired_p2p_media_signals() from public, anon;
 grant execute on function public.cleanup_expired_p2p_media_signals() to authenticated;
 
-do $
+do $$
 begin
   alter publication supabase_realtime add table public.p2p_media_signals;
 exception when duplicate_object then
