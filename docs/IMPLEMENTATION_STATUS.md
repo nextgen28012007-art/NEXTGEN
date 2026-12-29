@@ -329,3 +329,14 @@ This section supersedes earlier status statements above that said there was no A
 - Updated `docs/FINAL_INTEGRATION_MATRIX.md` so PR #44 remains pending explicit Owner merge approval and the corrected E2E run is a verification gate.
 - These changes are on `chore/defer-admin-panel`; they do not change `main`, Supabase, Cloudflare or Production. No merge or deployment was performed.
 - Still pending: rerun and inspect the complete corrected E2E logs; validate the remaining approved User Panel/module flows, cross-account security, Storage, Auth, Cloudflare and production settings. Architecture documentation is complete; overall implementation certification is not.
+
+
+## Architecture specification completion pass — 2026-12-29
+
+- Added a system-context/request-flow diagram and explicit browser/database/provider trust boundaries to docs/ARCHITECTURE.md.
+- Added docs/ARCHITECTURE_DECISIONS.md to preserve accepted Owner decisions: Supabase source of truth, Admin deferral, active module scope, navigation exclusions, Home-only post creation, Education AI scope, Messaging AI disabled, Design 48-hour retention, manual payment verification and evidence-based completion.
+- Reconciled docs/PAGE_BY_PAGE_BLUEPRINT.md and docs/BUTTON_NAVIGATION_MAP.md with approved scope: Tools/Developer excluded; More excludes Dashboard and Subscription Management; Admin remains deferred; Education AI boundary made explicit.
+- Linked the decision register from README and authoritative architecture; updated the integration matrix to track the added architecture deliverables.
+- Recorded an Auth contract mismatch: email OTP remains 8 digits; Owner-requested TOTP target is 8 digits, while current E2E expects 6. Supabase capability must be verified before claiming compliance or changing the UI contract.
+- All edits remain on chore/defer-admin-panel. PR #44 remains open/unmerged; no Supabase, Cloudflare or Production mutation/deployment was performed.
+- Architecture documentation/specification baseline is now complete. Runtime verification, actual module implementation, multi-account security testing, host/Auth settings and production certification remain separate unfinished work.
