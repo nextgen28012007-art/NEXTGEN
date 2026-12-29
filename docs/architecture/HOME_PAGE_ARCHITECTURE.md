@@ -391,10 +391,10 @@ Roles are capabilities assigned by the trusted authorization service, not labels
 
 ### 15.2 User privacy and content controls
 
-Place user-facing privacy controls in a dedicated **Privacy Center** under Account Settings, not in the Home feed itself. Home may link to it but must not duplicate its full settings interface.
+Place user-facing privacy controls at **My Profile → Privacy Settings** (the dedicated Privacy Center page). Keep the controls out of the Home feed itself; Home and the account menu may provide a clear shortcut, but must not duplicate the full settings interface.
 
 The Privacy Center should own:
-- Default post audience, with a per-post override for Public / Friends / Only Me.
+- Default post audience. The initial Home composer default is **Public**, with a per-post override for Public / Friends / Only Me. A user may change the saved default later; an explicit per-post choice applies only to that post.
 - Who may comment on posts and who may reply to stories.
 - Who may mention or tag the user; tag approval before an item appears on the user's profile.
 - Story audience and whether story replies are allowed.
