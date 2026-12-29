@@ -1,3 +1,5 @@
+> **HISTORICAL MYSQL SCHEMA — DO NOT IMPORT FOR CURRENT NEXTGEN.** The active identity and data backend is Supabase Auth + PostgreSQL. This folder is retained as legacy reference only; importing this schema would create an unapproved parallel source of truth. For current backend instructions see [backend/README.md](../backend/README.md) and [backend/API_CONTRACT.md](../backend/API_CONTRACT.md).
+
 # NEXTGEN Identity Database
 
 This folder contains the initial MySQL schema for account identity and authentication.
