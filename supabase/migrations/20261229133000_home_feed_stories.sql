@@ -17,8 +17,7 @@ create table if not exists public.home_feed_stories (
     check (expires_at > created_at and expires_at <= created_at + interval '24 hours')
 );
 create index if not exists home_feed_stories_active_created_idx
-  on public.home_feed_stories(created_at desc, id desc)
-  where expires_at > now();
+  on public.home_feed_stories(expires_at, created_at desc, id desc);
 create index if not exists home_feed_stories_user_expiry_idx
   on public.home_feed_stories(user_id, expires_at desc);
 
