@@ -10,6 +10,8 @@ test("Home Feed exposes Public, Friends and Only Me audience choices", async ({ 
   await expect(page.locator("#postAudience option[value='only_me']")).toHaveText("Only Me");
   await expect(page.getByRole("heading", { name: "Home Feed" })).toBeVisible();
   await expect(page.locator("#loadMorePosts")).toBeAttached();
+  await expect(page.locator('[data-feed-mode="for_you"]')).toHaveText("For You");
+  await expect(page.locator('[data-feed-mode="latest"]')).toHaveText("Latest");
   const feedScript = readFileSync("assets/js/home-feed.js", "utf8");
   expect(feedScript).toContain(".range(feedOffset, feedOffset + 29)");
   expect(feedScript).toContain('loadFeed({ append: true })');
@@ -114,4 +116,24 @@ test("Database policy suite covers audience visibility, blocks and the 16-hour c
   expect(sql).toContain("a block prevents creating a direct conversation");
   expect(sql).toContain("cannot be re-blocked before 16 hours");
   expect(sql).toContain("can be blocked again after 16 hours");
+});
+
+
+test("Home Feed provides per-post actions and persistent personalization/report safeguards", async () => {
+  const js = readFileSync("assets/js/home-feed.js", "utf8");
+  const migration = readFileSync("supabase/migrations/20261229130000_home_feed_feedback_and_reports.sql", "utf8");
+  const html = readFileSync("index.html", "utf8");
+  expect(html).toContain('data-feed-mode="for_you"');
+  expect(html).toContain('data-feed-mode="latest"');
+  expect(js).toContain('addMenuAction("Interested"');
+  expect(js).toContain('addMenuAction("Not interested"');
+  expect(js).toContain('addMenuAction("Hide this post"');
+  expect(js).toContain('addMenuAction("Report post"');
+  expect(js).toContain('addMenuAction("Change audience"');
+  expect(js).toContain('from("home_feed_feedback").upsert');
+  expect(js).toContain('from("home_feed_reports").insert');
+  expect(migration).toContain("home_feed_feedback_owner_read");
+  expect(migration).toContain("home_feed_feedback_owner_insert");
+  expect(migration).toContain("home_feed_reports_owner_insert");
+  expect(migration).toContain("unique (post_id, reporter_id)");
 });
