@@ -3581,3 +3581,219 @@ Submit:
 - Code-implementation workflow, logical use-case contracts, state model, coding sequence, Definition of Done, and developer handoff evidence requirements are specified.
 - Exact repository file mapping, concrete function names, schema mapping, and code implementation remain pending developer discovery of the actual repository.
 - No application code, SQL, tests, Main Branch, live Supabase, merge, or production deployment was changed by this specification.
+
+# 27. NEXTGEN Notification & Activity Center — Developer-Ready System Blueprint
+
+**Status:** Product and technical architecture specification. This section extends, rather than replaces, notification rules already defined in Sections 23.9, 24.15, 26.11, and 26.23. Developers MUST read those sections together with this section. Reuse the repository's existing notification implementation where it satisfies these contracts; do not create a parallel notification table, service, preference system, or push pipeline without a documented schema-difference report and Owner approval.
+
+## 27.1 Product purpose and scope
+
+Build one centralized, reliable, privacy-preserving Notification Center for NEXTGEN. Feature modules emit approved domain events; the Notification system validates, deduplicates, routes, stores, delivers, and presents them consistently.
+
+The Notification Center is not a replacement for source-module screens and is not a general activity-feed clone. It shows user-relevant events and actionable alerts. The originating module remains the source of truth for the underlying object and permission checks.
+
+Initial supported categories, only where the corresponding module/event is implemented and approved:
+- Social: incoming Friend Request, accepted Friend Request, approved follow events if enabled by product policy.
+- Posts and content: reactions, comments, replies, direct shares, tag requests/approvals, and moderation/report status where the recipient is entitled to know.
+- Messages: personal/group/channel message alerts, message requests, mentions, replies/reactions, subject to conversation/channel mute and privacy settings.
+- Groups and community: invitations, membership decisions, role changes, and moderation events where authorized.
+- Education and other modules: only explicit, module-approved reminders, assignment/exam notices, announcements, or status events. Do not invent event types or send marketing notifications by default.
+- Account and security: important sign-in/device/security alerts and account/recovery status where supported by the account system.
+
+Out of scope unless separately approved: AI-generated notification text, AI grouping or prioritization, AI spam analysis, behavioral profiling, contact-based notifications, promotional campaigns by default, and a separate public activity feed.
+
+## 27.2 Product surfaces and navigation
+
+1. Global Notification Bell in the shared app header, with an unread badge. Badge is a privacy-safe unread count, capped visually (for example, 99+) and fetched from the authenticated user's authorized aggregate only.
+2. Dedicated Notification Center page/screen, reachable from the bell and the app's approved navigation. Do not add another top-level navigation item if the current shared navigation already provides the bell entry.
+3. Notification Center sections: All, Unread, and category filters. Use date grouping (Today, Yesterday, Earlier) with stable chronological ordering.
+4. Each row: event-specific icon from NEXTGEN's own icon set, concise safe title/body, actor identity only when authorized, timestamp, unread indicator, and optional safe action affordance.
+5. Row tap opens the canonical source destination. The destination reloads current source data and independently reauthorizes access; a notification is never an access token.
+6. Row overflow actions: Mark Read/Unread, and Delete/Dismiss only if supported by the product's retention policy. Do not expose destructive actions that the backend cannot enforce.
+7. Page actions: Mark All Read, filter, pagination/infinite loading, and Settings shortcut.
+8. States: initial loading, populated, empty, no filter results, offline/stale, pagination loading, retryable error, restricted/stale destination, and signed-out/session-expired.
+9. Android Back and browser navigation return to the previous screen and preserve sensible scroll/filter state. Support keyboard navigation, screen readers, reduced motion, and large touch targets.
+10. Desktop may use a popover preview plus the same full Notification Center page; do not fork notification semantics by device.
+
+## 27.3 Canonical event and delivery lifecycle
+
+Use a server-authoritative lifecycle:
+1. A source module performs an authenticated, authorized domain transition.
+2. The domain transaction commits its source-of-truth change and creates an outbox event atomically where feasible.
+3. A trusted worker consumes the durable outbox, validates the event schema and recipient eligibility, and applies preferences, mute, Block, account, and privacy policies.
+4. The worker creates one in-app notification per eligible recipient and records delivery attempts for supported channels.
+5. Push delivery is a best-effort wake-up/alert channel; the in-app notification record remains the durable user-visible history.
+6. Client receives a minimal Realtime invalidation/wakeup, then fetches authorized notification rows and unread count from the backend.
+7. On tap, backend/source module reauthorizes the target and returns the current permitted destination state.
+8. Retries are idempotent. Replaying an event cannot create another notification or duplicate push after the channel delivery has been accepted.
+
+Realtime is not the durable queue and must never be the only delivery mechanism. If push, Realtime, or the client is offline, the in-app record remains available on next authenticated fetch.
+
+## 27.4 Logical data model (not migration SQL)
+
+First inventory existing schema and reuse compatible objects. The logical concepts are:
+- Notification event/outbox: event ID, event type/version, source module, source object reference, actor reference where permitted, recipient reference, created time, minimal non-sensitive payload, idempotency key, processing state, and expiry/retention metadata.
+- In-app notification: notification ID, recipient ID, event reference, safe display fields or safe rendering key, canonical destination descriptor, created time, read time, dismissed/deleted state if supported, and category.
+- Per-recipient delivery state: in-app creation state and independent push/channel attempt status, attempt count, next retry time, accepted timestamp, and provider response category without secrets.
+- User notification preferences: category-level in-app and push choices, per-conversation/group/channel mute state where owned by that module, quiet-hours configuration if enabled, and preview privacy setting.
+- Device push registration: authenticated user/device association, platform, provider token encrypted or otherwise protected at rest, last-seen time, revocation state, and token rotation metadata. Never expose provider tokens to clients or logs.
+- Optional aggregation bucket: deterministic grouping key, category, recipient, time window, and member event references, only for explicitly approved high-volume categories.
+
+Do not duplicate canonical source data (post text, message body, private profile details, group membership lists) into notification payloads. Prefer minimal event references and safe rendering keys. Do not store secrets, authentication tokens, message bodies, media URLs, or encryption keys in notifications.
+
+## 27.5 Event contract and idempotency
+
+Every source module must publish a versioned, typed event contract with:
+- stable event type and schema version;
+- immutable event ID and unique idempotency key;
+- source module and source object identifier;
+- authenticated actor identity established by the trusted backend;
+- intended recipient identity/recipient derivation performed server-side;
+- event timestamp and correlation ID;
+- minimal safe metadata;
+- explicit destination type/reference, not an arbitrary client-provided URL.
+
+Use a unique constraint or equivalent atomic deduplication on the event/recipient identity. A single source event addressed to multiple recipients must have a distinct delivery record per recipient while preserving one source event. Retries, worker restarts, client reconnects, and provider callbacks must be safe to replay.
+
+Do not trust client-supplied actor IDs, recipient IDs, category, notification text, destination URLs, or authorization claims. The source module or trusted backend derives them from the committed domain transition.
+
+## 27.6 Notification policy and preferences
+
+- Separate in-app history from external delivery preferences: turning push off must not silently delete in-app history.
+- Provide category-level controls for in-app and push where meaningful; explain when a security-critical alert cannot be disabled.
+- Respect source-level mute settings for chats, groups, and channels. A muted source must not be re-enabled by a global category toggle.
+- Support privacy-safe lock-screen previews: default to generic content such as “You have a new notification” or safe event wording; allow more detail only through an explicit user setting and only when source privacy permits it.
+- Quiet hours/time zone may be offered as a user preference. Urgent security alerts follow a separately documented policy and must not be silently suppressed if they require user action.
+- Respect Block, account restrictions, recipient eligibility, source visibility, audience rules, and moderation confidentiality at event creation and again at delivery/open time.
+- Never notify a user about their own action unless a separately approved functional requirement exists.
+- Do not reveal hidden accounts, hidden friend relationships, private group membership, excluded audiences, or blocked-party state through notification existence, count, preview, actor label, or destination.
+- Preference changes apply to future deliveries; already-created in-app records remain subject to current authorization and retention rules.
+- Do not send marketing/promotional notifications unless a separate explicit opt-in and campaign policy is approved.
+
+## 27.7 Delivery channels and reliability
+
+- In-app: durable, paginated, authenticated notification history in Supabase-backed storage.
+- Realtime: minimal “new/changed notification” wake-up or invalidation; fetch actual rows through authorized queries.
+- Push: platform push provider integration through trusted server-side code only. Push payloads contain minimal opaque notification reference and generic text by default.
+- Email/SMS: not part of the initial notification channel unless a separate product decision and provider/security specification is approved.
+- Use bounded retries with exponential backoff and jitter for transient errors; classify permanent invalid-token/permission errors and revoke stale device registrations.
+- A provider acceptance is not proof that a person viewed the notification. Track states accurately: queued, attempted, provider accepted, failed/retryable, failed/permanent. Do not claim “read” based on push delivery.
+- On device reconnect or app launch, reconcile unread count and fetch missed notifications from the durable store.
+- Use pagination with stable cursor ordering (created_at plus unique ID); avoid offset pagination for large histories.
+- Do not rely on local-only state or localStorage as the source of truth.
+
+## 27.8 Grouping, ordering, and unread behavior
+
+- Default order is newest first using server timestamps and a stable unique tie-breaker.
+- Group high-volume reactions only when the events are semantically compatible, recipient is the same, target remains visible, and the group does not conceal a distinct actionable event.
+- Never group away Friend Requests, direct mentions, security alerts, tag approvals, moderation decisions, or other events requiring an individual decision.
+- Aggregation must be deterministic and idempotent. Define whether a newly arriving event updates an existing group or creates a new group; maintain a stable group identity and unread behavior.
+- Mark Read applies to the selected notification/group; Mark All Read is an authenticated, recipient-scoped operation with clear confirmation/undo behavior if supported.
+- Opening a notification may mark it read only after a successful authorized navigation or an explicit read action; define consistent behavior across mobile and desktop.
+- Unread badge count is derived from authorized, non-dismissed unread records, not from untrusted client counters.
+
+## 27.9 Deep links and authorization
+
+- Store a typed destination descriptor (module, destination kind, source object ID, optional safe subresource ID). Do not store arbitrary redirect URLs.
+- Resolve destination through the app's canonical router.
+- On every open, re-check authentication, current source-object existence, audience/privacy, membership, Block, moderation restrictions, and account status.
+- If access was revoked or the source object was deleted, show a safe “This content is no longer available” state without disclosing why or revealing hidden content.
+- Notification title, preview, actor identity, avatar, count, and push payload must not bypass the source module's privacy rules.
+- Never treat possession of a notification ID or deep link as authorization (prevent IDOR).
+- Preserve origin navigation and back-stack behavior.
+
+## 27.10 Security, privacy, and abuse controls
+
+- Supabase Postgres is the durable source of truth for in-app notifications and user preferences, subject to existing schema reconciliation.
+- RLS must scope notification reads, updates, and deletion to the authenticated recipient; clients cannot insert trusted domain events or choose recipients.
+- Event creation and recipient selection occur through trusted domain operations/worker paths with minimal grants and authenticated actor validation.
+- Protect push tokens and provider credentials; keep provider secrets server-side.
+- Rate-limit event-producing actions at their source modules; do not use AI-based spam analysis.
+- Validate event type/version, payload size, destination type, and recipient eligibility server-side.
+- Prevent cross-account leakage on shared devices, account switching, sign-out, stale caches, and notification taps.
+- Clear user-scoped in-memory/cache state on sign-out/account switch; never display the previous account's notifications during loading.
+- Log correlation IDs, event IDs, outcome categories, and timing only. Do not log private notification text, message bodies, tokens, hidden relationship details, or sensitive payloads.
+- Define retention and deletion rules for in-app notification history and outbox separately. Deleting a notification must not delete the underlying post/message/friendship. Source-object deletion or access revocation must make the destination unavailable immediately even if a notification row remains.
+- Moderation/report notifications must not disclose reporter identity or confidential investigation details unless policy explicitly authorizes it.
+
+## 27.11 Error and edge-case behavior
+
+- Duplicate event: return/reconcile the existing notification; do not create another.
+- Delayed event: preserve source-state correctness; show notification when safely processed, with original event time.
+- Missing/deleted source: retain only a safe unavailable state or remove according to retention policy; never expose cached private content.
+- Block or privacy change after event creation: suppress pending delivery where required and deny destination access on open.
+- Invalid push token: mark registration invalid and stop repeated retries; in-app notification remains.
+- Offline client: retain durable server-side record; reconcile on reconnect.
+- Worker outage: outbox remains pending and resumes safely.
+- Expired session: require re-authentication; do not show private cached notifications.
+- Account switch: discard previous recipient's notification state before loading the new account.
+- Permission denied: show a generic unavailable message; do not disclose hidden object or Block state.
+- Partial channel failure: report channel-specific state; do not roll back the committed source action or duplicate in-app history.
+
+## 27.12 Developer implementation sequence
+
+Task 0 — Discovery, no feature edits:
+- Inventory current notification tables/views, RPCs, RLS, triggers, Edge Functions/workers, Realtime subscriptions, push provider integration, device-token handling, preferences, routes, and UI.
+- Map Sections 23.9, 24.15, 26.11, 26.23, and 27 to actual repository files and schema.
+- Produce a reuse/gap report. No parallel notification infrastructure.
+
+Task 1 — Contracts and policy:
+- Define versioned event types, source ownership, recipient derivation, destination descriptors, preference semantics, retention, and dedupe keys.
+- Confirm which categories are actually enabled in the current release.
+
+Task 2 — Durable event pipeline:
+- Implement/reuse transactional outbox, trusted worker, idempotent per-recipient creation, bounded retries, and observability.
+
+Task 3 — In-app Notification Center:
+- Implement bell/unread count, All/Unread/category filters, date grouping, stable pagination, row actions, loading/empty/error/offline states, and read operations.
+
+Task 4 — Preferences and mute integration:
+- Implement category settings, privacy-safe previews, quiet hours if approved, and source-level mute integration without conflicting controls.
+
+Task 5 — Realtime and push:
+- Implement minimal Realtime invalidation, secure device registration, push delivery, token rotation/revocation, and reconnect reconciliation.
+
+Task 6 — Deep-link and cross-module integration:
+- Connect Friends, Posts, Messages, Groups/Community, Education, and Account/Security only for approved event types; reuse each module's canonical authorization.
+
+Task 7 — Hardening and evidence:
+- Complete privacy, RLS/direct API, dedupe/concurrency, retry/outage, account-switch, accessibility, responsive, performance, retention, and provider-failure tests.
+
+## 27.13 Acceptance and security test matrix
+
+Use synthetic accounts A, B, and C plus multiple devices. At minimum verify:
+1. A valid source event creates exactly one in-app notification for each eligible recipient.
+2. Replaying the same event, retrying a worker, or reconnecting Realtime never creates duplicates.
+3. A user's own action does not notify that same user.
+4. Push disabled still leaves authorized in-app history; in-app/push preferences behave independently.
+5. Source mute, Block, account restrictions, and privacy settings are enforced.
+6. Hidden/private content does not leak through title, body, avatar, count, preview, push payload, Realtime payload, search, or deep link.
+7. Changing privacy or blocking after event creation prevents unauthorized delivery/open.
+8. Deleted/restricted source objects show safe unavailable state and never render stale cached content.
+9. Mark Read, Mark Unread, Mark All Read, filters, grouping, and pagination remain correct under concurrent updates.
+10. Offline client, worker outage, provider outage, invalid token, retry, and reconnect recover without loss or duplicate user-visible notifications.
+11. Account switch and sign-out never expose the prior account's notification data.
+12. Direct API attempts to read/update/delete another user's notifications or register tokens for another account are denied.
+13. Push provider acceptance is never misreported as user read/view.
+14. Moderation/report notices preserve confidentiality.
+15. Keyboard, screen reader, reduced motion, mobile, tablet, and desktop behaviors meet accessibility and responsive requirements.
+
+## 27.14 Definition of Done and developer handoff
+
+A notification feature is complete only when:
+- source event and recipient derivation are documented;
+- event schema/version and idempotency are enforced;
+- durable in-app record, worker, retry, and channel states work;
+- preferences, mute, Block, privacy, and current authorization are enforced server-side;
+- UI includes all required states and canonical deep-link routing;
+- RLS/direct API, dedupe, outage/retry, privacy, accessibility, and responsive tests pass;
+- evidence includes exact changed files, schema diff, RLS/grants, test commands/results, screenshots, logs/artifacts, risks, and rollback plan.
+
+Developer must not silently alter event scope, notification wording, visual design, navigation, privacy defaults, retention, or channel behavior. Submit proposed deviations with evidence and wait for Owner approval.
+
+## 27.15 Explicit status
+
+- Global Notification Center product architecture, logical contracts, lifecycle, privacy/security policy, UI states, delivery model, developer sequence, and acceptance criteria are specified in this section.
+- Existing repository implementation and schema have not been inventoried or verified by this architecture update.
+- Concrete table/function/file mapping, provider configuration, implementation, tests, Main merge, live Supabase changes, and production deployment remain pending.
+- No application code, SQL migration, test, Main Branch, live Supabase, merge, or production deployment was changed by this blueprint update.
