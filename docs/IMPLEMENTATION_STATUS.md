@@ -318,3 +318,14 @@ This section supersedes earlier status statements above that said there was no A
 - Added the `review_community_report()` RPC to validate decisions and write each moderation action to the private audit log.
 - Added a separate Admin Panel Community Moderation page with report filtering and review actions. The page never displays reporter email addresses.
 - Database migration applied and schema verified. A SQL-context check without an authenticated user returned `false` for moderation access. Authenticated Owner/permission-holder browser workflow and adversarial cross-user tests remain pending.
+
+
+## Architecture verification follow-up — 2026-12-29
+
+- Re-read the current architecture specification and integration matrix against the latest GitHub Actions evidence.
+- Latest Browser E2E run #52505907049: Friends/Social job passed; Chromium job reported 36 passed, 4 failed and 1 skipped. The four failures were stale tests asserting that deferred Admin community moderation, Owner dashboard and Role Management pages should exist (three authenticated assertions and one public-route assertion).
+- Updated `tests/e2e/auth-and-ai.spec.ts` to remove Admin-console expectations from the ordinary User Panel test suite.
+- Updated `tests/e2e/public-routes.spec.ts` to assert that the deferred Admin routes remain unavailable in this release.
+- Updated `docs/FINAL_INTEGRATION_MATRIX.md` so PR #44 remains pending explicit Owner merge approval and the corrected E2E run is a verification gate.
+- These changes are on `chore/defer-admin-panel`; they do not change `main`, Supabase, Cloudflare or Production. No merge or deployment was performed.
+- Still pending: rerun and inspect the complete corrected E2E logs; validate the remaining approved User Panel/module flows, cross-account security, Storage, Auth, Cloudflare and production settings. Architecture documentation is complete; overall implementation certification is not.
