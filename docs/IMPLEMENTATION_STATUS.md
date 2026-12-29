@@ -1,3 +1,18 @@
+## Architecture documentation and live integration audit — 2026-12-29
+
+- Replaced the obsolete Laravel/MySQL architecture proposal with the current Supabase-native architecture in docs/ARCHITECTURE.md.
+- Added docs/PAGE_BY_PAGE_BLUEPRINT.md and docs/BUTTON_NAVIGATION_MAP.md to inventory current routes and visible controls, while distinguishing current main code from staged/unmerged work.
+- Replaced backend/API_CONTRACT.md with the actual Supabase Auth, Data API, RPC and Edge Function contract. No deployed custom Laravel/MySQL /api/v1 server is claimed.
+- Added docs/DATABASE_API_SECURITY_VERIFICATION.md from a read-only live Supabase audit and docs/FINAL_INTEGRATION_MATRIX.md to track remaining release gates.
+- Live database snapshot: 39/39 public tables and 8/8 private tables have RLS; 94 public policies; 49 recorded migrations; one active nextgen-ai-chat Edge Function at version 11 with JWT verification; one private home-feed Storage bucket.
+- Current Security Advisor still reports leaked-password protection disabled and 9 informational no-policy findings. Performance Advisor reports 3 unindexed foreign keys and 33 unused-index informational findings.
+- Identified a frontend/storage mismatch: Friends UI references a profile-media bucket, but live Storage inventory currently contains only the private home-feed bucket.
+- Identified approved-scope navigation mismatches still present in main: More still links Dashboard and Subscription Management; Features still lists Tools and Developer. These require a separate reviewed UI change.
+- Admin UI removal remains in PR #44 on chore/defer-admin-panel and is not merged. This branch includes the architecture documents on that same branch. No PR merge, Supabase mutation, Auth setting change, Cloudflare change or Production deployment was performed.
+- Documentation specification work is complete; live module integration, dynamic control E2E, multi-account security testing, external hosting/Auth checks and independent security review remain open. Do not call NEXTGEN fully integrated until those gates pass.
+
+---
+
 ## OTP UI and authenticated browser verification — 2026-12-20 (Run #85)
 
 - Updated the signup OTP verification success path so a verified user continues through the existing post-login/MFA gate rather than being sent back to the sign-in form.
