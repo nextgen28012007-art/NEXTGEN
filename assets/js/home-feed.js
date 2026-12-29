@@ -13,7 +13,7 @@ let busy = false;
 let feedChannel = null;
 let feedRefreshTimer = null;
 let feedLoadSequence = 0;
-let feedOffset = 0;
+let feedCursor = null;
 let feedMode = "for_you";
 
 function status(message, error = false) {
@@ -254,7 +254,7 @@ async function loadFeed({ append = false } = {}) {
   const root = $("feedList");
   const sequence = ++feedLoadSequence;
   if (!append) {
-    feedOffset = 0;
+    feedCursor = null;
     root.replaceChildren(make("p", "ng-feed-loading", "Loading posts…"));
   }
   const moreButton = $("loadMorePosts");
@@ -264,11 +264,17 @@ async function loadFeed({ append = false } = {}) {
     return;
   }
   if (moreButton) moreButton.disabled = true;
-  const { data: posts, error } = await supabase
-    .from("home_feed_posts")
+  let feedQuery = supabase.from("home_feed_posts")
     .select("id,user_id,author_label,body,image_path,audience,created_at")
     .order("created_at", { ascending: false })
-    .range(feedOffset, feedOffset + 59);
+    .order("id", { ascending: false });
+  if (append && feedCursor) {
+    feedQuery = feedQuery.or(
+      "created_at.lt." + feedCursor.created_at +
+      ",and(created_at.eq." + feedCursor.created_at + ",id.lt." + feedCursor.id + ")"
+    );
+  }
+  const { data: posts, error } = await feedQuery.limit(60);
   if (sequence !== feedLoadSequence) return;
   if (error) {
     if (!append) root.replaceChildren(make("p", "ng-feed-error", "Feed could not load. The approved database migration must be applied first."));
@@ -277,6 +283,10 @@ async function loadFeed({ append = false } = {}) {
   }
   const list = posts || [];
   const pageCount = list.length;
+  if (pageCount) {
+    const lastPost = list[pageCount - 1];
+    feedCursor = { created_at: lastPost.created_at, id: lastPost.id };
+  }
   const requestedId = append ? null : new URLSearchParams(location.search).get("post");
   if (requestedId && !list.some((post) => post.id === requestedId)) {
     const { data: requestedPost } = await supabase
@@ -383,12 +393,15 @@ async function loadFeed({ append = false } = {}) {
       new Date(b.created_at) - new Date(a.created_at)
     );
   }
+  if (append) {
+    const existingIds = new Set([...root.querySelectorAll(".ng-post")].map((card) => card.dataset.postId));
+    visibleList = visibleList.filter((post) => !existingIds.has(post.id));
+  }
   const cards = visibleList.map((post) =>
     makePost(post, likesByPost.get(post.id) || [], commentsByPost.get(post.id) || [])
   );
   if (append) root.append(...cards);
   else root.replaceChildren(...cards);
-  feedOffset += pageCount;
   if (moreButton) {
     moreButton.hidden = pageCount < 60;
     moreButton.disabled = false;
