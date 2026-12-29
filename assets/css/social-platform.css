@@ -297,3 +297,10 @@ body.ng-story-viewer-page{min-width:320px;min-height:100vh;background:#071a2d;co
 .ng-menu-signout{display:block;width:100%;margin-top:5px;padding:10px;border:0;border-top:1px solid #e5f1fa;background:#fff;color:#a52b36;text-align:left;font:inherit;font-weight:750;cursor:pointer}
 .ng-menu-signout:hover{background:#fff5f5}
 .ng-menu-signout:disabled{opacity:.6;cursor:wait}
+
+
+.ng-home-intro .ng-section-title{margin:0}
+.ng-feed-scope{padding:12px 16px}
+.ng-feed-scope .ng-feed-tabs{display:flex;gap:8px}
+.ng-composer-heading{margin:0 0 12px;font-size:17px}
+@media(max-width:520px){.ng-feed-scope .ng-feed-tabs{width:100%}}
