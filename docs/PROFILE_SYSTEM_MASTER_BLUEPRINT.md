@@ -4082,3 +4082,302 @@ The Messages Calling feature must cover these states within the Messages route h
 - Missed / declined / cancelled / failed
 - Call completed
 These are states/screens within the Messages Calling flow, not separate top-level modules or global navigation pages.
+
+
+---
+
+## NEXTGEN EDUCATION — COMPLETE PAGE & NAVIGATION BLUEPRINT
+
+**Status:** Product/UX architecture specification for developer handoff. This section defines intended architecture, not proof of implementation. Every page below is a distinct dedicated route/page unless explicitly described as a reusable shared component. Developers must not collapse separate systems into tabs/anchors on one page, invent additional modules, or silently change navigation. Material changes require Owner approval.
+
+**Scope and navigation boundary**
+- Entry: More Menu → Education → E00 Education Home.
+- Education contains nine systems: Learning Center, Courses, Classes, Study Materials, Video Learning, YouTube Classes, My Learning, Education Settings, and NEXTGEN Education AI.
+- NEXTGEN Education AI is a dedicated Education-specific AI system, distinct from the general NEXTGEN AI module.
+- AI & Smart Messaging remains disabled and is not part of this Education scope.
+- Dashboard and Subscription Management are excluded from the general More Menu and are not Education pages.
+- Do not introduce Groups, Reels, Marketplace, Events, Challenges, Pages, or other modules not approved by the Owner.
+- All pages use the approved NEXTGEN design system and responsive/mobile-first behavior. Do not copy another platform's branding, trade dress, assets, or exact screen composition.
+
+## 1. Global Education shell and navigation rules
+
+**Education shell**
+- Persistent Education header with Education identity, page title/breadcrumb, back navigation, and context-appropriate search.
+- Primary entry is E00. Each system opens its own dedicated Home page.
+- On mobile, use a clear back path and preserve the prior list's scroll/filter/search state when returning from details.
+- On larger screens, the same information hierarchy may use wider layouts; do not create different feature behavior.
+- Provide loading, empty, error, offline, permission-denied, and unavailable states for every data-backed page.
+- Search results and deep links must open the canonical page for the selected item; never create duplicate detail pages for the same content entity.
+- All page titles, page IDs, routes, buttons, destinations, and access rules must be maintained in a route registry. Route IDs below are canonical design identifiers; implementation route strings may follow repository conventions but must map one-to-one.
+
+**Cross-system navigation**
+- Course lessons may link to related Study Materials, Learning Center topics, and Video Learning items.
+- Video details/player may link to related courses or topics when a real relationship exists.
+- YouTube Class details may link to the associated class/course only when explicitly associated in data.
+- Saved learning resources appear in E07.5 and open their canonical source detail page.
+- Progress/history entries open the original canonical course, lesson, video, class, or resource.
+- Settings pages must not duplicate global account/security settings. Education Settings owns only Education-specific preferences; global account/security controls remain in their existing platform locations.
+- Back navigation returns to the previous page and preserves prior state; breadcrumbs provide a stable route to the relevant system Home.
+
+## 2. E00 — Education Home
+
+**Purpose:** Single discovery and navigation landing page for Education.
+
+**Page contents and order**
+1. Education header and global Education search.
+2. Continue Learning (only when the user has resumable activity).
+3. Featured/Recommended Learning (only when configured and eligible).
+4. Learning Center.
+5. Courses.
+6. Classes.
+7. Study Materials.
+8. Video Learning.
+9. YouTube Classes.
+10. My Learning.
+11. NEXTGEN Education AI.
+12. Education Settings (secondary utility entry; not a primary promotional tile).
+
+**Actions and destinations**
+- Continue Learning item → the exact canonical lesson/video/class activity page.
+- Learning Center tile → E01.
+- Courses tile → E02.
+- Classes tile → E03.
+- Study Materials tile → E04.
+- Video Learning tile → E05.
+- YouTube Classes tile → E06.
+- My Learning tile → E07.
+- NEXTGEN Education AI tile → E09.
+- Education Settings entry → E08.
+- Search submission → Education Search Results (shared search-results route; retain query and filters; result opens canonical source detail page). Search is a shared utility, not a new Education system.
+
+**Permissions:** Signed-in users may browse public/authorized Education content. Private progress and saved items are visible only to their owner. Restricted content must be checked server-side before display/open.
+
+## 3. E01 — Learning Center
+
+**Purpose:** Discover and study structured subjects, topics, and learning resources.
+
+**Page sequence**
+- E01 Learning Center Home → E01.1 Subject Categories → E01.2 Subject Details → E01.3 Learning Topics → E01.4 Topic Details → E01.5 Learning Resources → E01.6 Resource Details.
+
+**Page specifications**
+- **E01:** Subject/category discovery, featured topics if configured, search, category filters. Select category → E01.1/E01.2 as applicable.
+- **E01.1 Subject Categories:** Category list and counts. Select a subject → E01.2.
+- **E01.2 Subject Details:** Subject overview, available topic groups, linked courses/videos/materials. Select topic → E01.3.
+- **E01.3 Learning Topics:** Topics belonging to selected subject, sort/filter, progress marker where available. Select topic → E01.4.
+- **E01.4 Topic Details:** Topic explanation/outline and linked learning items. Open resources → E01.5; select a specific resource → E01.6; linked course/video opens its canonical page.
+- **E01.5 Learning Resources:** Resource list for the selected topic, with type and access metadata. Select resource → E01.6.
+- **E01.6 Resource Details:** Resource information, content/preview where supported, related items, save action if permitted, and canonical outbound navigation.
+
+**Primary actions:** Browse, search, filter, open, save/unsave (if supported), and navigate to linked canonical content. No fabricated content or empty categories presented as active.
+
+## 4. E02 — Courses
+
+**Purpose:** Discover courses, inspect curriculum, access eligible courses, and complete lessons.
+
+**Page sequence**
+- E02 Courses Home → E02.1 Course Categories → E02.2 Course List → E02.3 Course Details → E02.4 Course Curriculum → E02.5 Enrollment/Access Decision → E02.6 Course Learning Page → E02.7 Lesson Details → E02.8 Lesson Completion/Progress.
+
+**Page specifications**
+- **E02:** Course discovery, search, category entry, featured/continue items only when real data exists. Category → E02.1; all courses → E02.2.
+- **E02.1 Course Categories:** Available categories and counts. Choose category → E02.2 with category filter applied.
+- **E02.2 Course List:** Search, sort, filters, course cards/list, access/status labels. Select course → E02.3.
+- **E02.3 Course Details:** Course description, outcomes, instructor/owner attribution, level/duration if supplied, access terms, curriculum preview, related materials. View curriculum → E02.4.
+- **E02.4 Course Curriculum:** Modules/sections and lesson order, locked/available state. Choose Start/Continue → E02.5.
+- **E02.5 Enrollment/Access Decision:** Server checks whether course is free, already enrolled, restricted, or requires an approved access action. Do not impose enrollment on open/free courses when not required. Authorized user proceeds → E02.6; denied user sees a clear reason and permitted next step.
+- **E02.6 Course Learning Page:** Course workspace with module/lesson navigation, progress, and related materials. Select lesson → E02.7.
+- **E02.7 Lesson Details:** Lesson content, supported media, previous/next lesson, related material links, and completion control. Completion action → E02.8.
+- **E02.8 Lesson Completion/Progress:** Confirm saved progress/completion, next lesson and return-to-course actions. Update My Learning using server-confirmed state; do not trust client-only progress.
+
+**Rules:** Lesson order comes from course curriculum data. Previous/next navigation must respect access rules. Completion must be idempotent. Progress is private to the learner unless a separately approved sharing feature exists.
+
+## 5. E03 — Classes
+
+**Purpose:** Find and access scheduled or organized learning classes.
+
+**Page sequence**
+- E03 Classes Home → E03.1 Class Categories → E03.2 Class List → E03.3 Class Details → E03.4 Class Schedule → E03.5 Class Materials → E03.6 Class Learning Page.
+
+**Page specifications**
+- **E03:** Class discovery, upcoming/available class groupings when supported, search, category entry.
+- **E03.1 Class Categories:** Class subject/category list → E03.2 filtered list.
+- **E03.2 Class List:** Class name, instructor, schedule summary, availability/status. Select → E03.3.
+- **E03.3 Class Details:** Description, instructor, eligibility/access, schedule summary, announcements if supported, materials entry. Schedule → E03.4; materials → E03.5.
+- **E03.4 Class Schedule:** Authoritative schedule, timezone-aware display, changes/cancellations, and calendar action only if supported.
+- **E03.5 Class Materials:** Class-specific authorized materials; select item → canonical material details/preview (E04 flow).
+- **E03.6 Class Learning Page:** Approved class access destination, class content/activity and relevant links. If live meeting integration is not implemented, show the configured class resource rather than a fake join control.
+
+**Rules:** Schedule and access state must come from authoritative server data. Do not imply live classroom/video-conference capability unless a real provider/integration exists.
+
+## 6. E04 — Study Materials
+
+**Purpose:** Browse, preview, save, and access approved study documents/resources.
+
+**Page sequence**
+- E04 Study Materials Home → E04.1 Material Categories → E04.2 Subject Materials → E04.3 Material List → E04.4 Material Details → E04.5 Material Preview → E04.6 Download/Save Result.
+
+**Page specifications**
+- **E04:** Material discovery, search, file-type/category filters, recently viewed/saved entry when available.
+- **E04.1 Material Categories:** Material category list → E04.2.
+- **E04.2 Subject Materials:** Materials grouped by subject → E04.3.
+- **E04.3 Material List:** Authorized resource list, file type/size where available, access status → E04.4.
+- **E04.4 Material Details:** Title, description, attribution, file metadata, access/download policy, save/unsave, preview action → E04.5.
+- **E04.5 Material Preview:** In-app preview for supported file types; safe fallback for unsupported formats. Download/save action → E04.6.
+- **E04.6 Download/Save Result:** Show server-authorized download result or local save status; retry safely; distinguish saved-to-account from downloaded-to-device.
+
+**Rules:** Validate file type, size, MIME/signature, ownership and access policy server-side. Never expose private storage object paths or permanent public URLs. Do not promise offline availability until device storage confirms success.
+
+## 7. E05 — Video Learning
+
+**Purpose:** Discover and watch Education video lessons.
+
+**Page sequence**
+- E05 Video Learning Home → E05.1 Video Categories → E05.2 Video Library → E05.3 Video Details → E05.4 Video Player → E05.5 Related Videos; E05.6 Video History is accessible from E05 and My Learning.
+
+**Page specifications**
+- **E05:** Video discovery, continue watching if real history exists, search/category navigation.
+- **E05.1 Video Categories:** Category list → filtered E05.2.
+- **E05.2 Video Library:** Video list, filters, duration/availability metadata where supplied → E05.3.
+- **E05.3 Video Details:** Description, attribution, access status, related topic/course, watch action → E05.4.
+- **E05.4 Video Player:** Playback, supported captions/speed controls if provider supports them, progress saving, related navigation → E05.5; history entry → E05.6.
+- **E05.5 Related Videos:** Related authorized videos; selecting one opens its canonical E05.3/E05.4.
+- **E05.6 Video History:** User's own watch history, continue/reopen and remove-history action if approved by privacy policy.
+
+**Rules:** Do not claim a playback feature/control that the chosen media provider does not support. Respect content rights and provider restrictions.
+
+## 8. E06 — YouTube Classes
+
+**Purpose:** Organize Education classes delivered through YouTube videos/playlists.
+
+**Page sequence**
+- E06 YouTube Classes Home → E06.1 Class Categories → E06.2 YouTube Class List → E06.3 YouTube Class Details → E06.4 YouTube Video/Playlist → E06.5 Related Classes.
+
+**Page specifications**
+- **E06:** YouTube-based class discovery, search, category navigation.
+- **E06.1 Class Categories:** Categories → filtered E06.2.
+- **E06.2 YouTube Class List:** Published class entries and availability → E06.3.
+- **E06.3 YouTube Class Details:** Class title, description, educator attribution, playlist/video metadata, open action → E06.4.
+- **E06.4 YouTube Video/Playlist:** Use approved YouTube embed/deep-link behavior, provider-compliant controls, and clear external-navigation fallback.
+- **E06.5 Related Classes:** Related published entries → E06.3.
+
+**Publishing/ownership:** Only authorized content publishers may create/update class entries. Do not add an unnecessary extra approval step to the already-approved Education YouTube publishing flow. Publishing must still enforce authentication, role permissions, required metadata, valid YouTube resource IDs/URLs, and safe URL validation. Do not store or render arbitrary unsafe embed HTML.
+
+## 9. E07 — My Learning
+
+**Purpose:** Private learner workspace aggregating the user's own learning activity.
+
+**Page sequence**
+- E07 My Learning Home → E07.1 My Courses; E07.2 In Progress; E07.3 Completed; E07.4 Learning History; E07.5 Saved Materials; E07.6 Progress Details.
+
+**Page specifications**
+- **E07:** Overview of the user's learning, continue items and summary; no public exposure of private progress.
+- **E07.1 My Courses:** Courses the user is enrolled/authorized in → canonical E02.3/E02.6.
+- **E07.2 In Progress:** Active courses/lessons/videos/classes with resume action → canonical source page.
+- **E07.3 Completed:** Completed learning items and completion metadata → canonical source details.
+- **E07.4 Learning History:** Chronological learning activity with privacy-safe filters; item opens its canonical source.
+- **E07.5 Saved Materials:** Saved authorized resources → E04.4/E04.5 canonical details.
+- **E07.6 Progress Details:** Per-course/learning progress based on server-confirmed events, with last activity and completion state.
+
+**Rules:** My Learning is user-private by default. Do not invent certificates, grades, leaderboards, public profiles, or social comparison features unless separately approved. Removing a saved item must not delete the original resource.
+
+## 10. E08 — Education Settings
+
+**Purpose:** Manage Education-only preferences without duplicating global account settings.
+
+**Page sequence**
+- E08 Education Settings → E08.1 Learning Preferences; E08.2 Course Notifications; E08.3 Video Preferences; E08.4 Download Preferences; E08.5 Learning Privacy; E08.6 Progress Preferences → Save/Apply confirmation state.
+
+**Page specifications**
+- **E08.1 Learning Preferences:** Preferred learning language/display preferences and relevant study defaults only where supported.
+- **E08.2 Course Notifications:** Education course/class reminder and update preferences; must respect global notification permissions and protected security notifications.
+- **E08.3 Video Preferences:** Supported playback defaults such as captions/autoplay where provider and platform allow.
+- **E08.4 Download Preferences:** Download behavior and device/storage preferences; do not bypass content-owner restrictions.
+- **E08.5 Learning Privacy:** Controls for visibility/sharing of learning activity if a supported sharing feature exists; default private. Do not duplicate global privacy/security pages.
+- **E08.6 Progress Preferences:** Progress display preferences only; changing display must not alter authoritative completion records.
+
+**Rules:** Persist settings server-side when account-level; validate and apply settings consistently across devices. Local temporary UI state may be used for unsaved form interaction only.
+
+## 11. E09 — NEXTGEN Education AI
+
+**Purpose:** Dedicated AI learning assistant for Education tasks. It is separate from the general NEXTGEN AI module and must not be conflated with AI & Smart Messaging, which remains disabled.
+
+**Page sequence**
+- E09 Education AI Home → E09.1 AI Learning Chat; E09.2 AI Study Assistant; E09.3 AI Explain & Solve; E09.4 AI Notes Assistant; E09.5 AI Learning History; E09.6 Education AI Settings. E09.7 AI Context/Source Details is a contextual detail route opened from an answer when citations/learning sources are available.
+
+**Page specifications**
+- **E09:** Education AI introduction, supported learning actions, recent conversations if available, clear AI limitations notice, entry to each AI task.
+- **E09.1 AI Learning Chat:** Education-focused chat interface; user asks study questions; conversation history is private; new chat and clear/delete controls follow retention policy.
+- **E09.2 AI Study Assistant:** Helps explain concepts, build study plans, generate practice questions and revision guidance from the user's selected subject/topic. It must not claim to be a human teacher.
+- **E09.3 AI Explain & Solve:** Stepwise educational explanations for user-provided questions; show assumptions and uncertainty; encourage understanding rather than presenting unsupported certainty. For assessed work, support learning and explanation rather than impersonation or deceptive submission.
+- **E09.4 AI Notes Assistant:** Helps organize user-provided or authorized learning content into summaries/outlines/revision notes. Respect copyright and source permissions; do not reproduce long copyrighted source passages.
+- **E09.5 Education AI Learning History:** Private list of the user's AI conversations; open, rename if supported, delete according to retention policy. Deleted history must be removed from user-facing history and handled by backend retention rules.
+- **E09.6 Education AI Settings:** Education AI preferences, language, response style/learning level, optional context controls, data/privacy explanation, and conversation retention controls where supported. Do not duplicate global account security settings.
+- **E09.7 AI Context/Source Details:** Displays the source/context used for an answer when available; distinguishes verified Education content from model-generated explanation. If no source is available, say so rather than fabricating citations.
+
+**AI safety, privacy and quality**
+- Clearly label AI-generated output and state that it can be incorrect; provide a way to report an answer.
+- Use only content the user is authorized to access. Enforce authorization on the server, not solely in the UI.
+- Do not expose another user's learning records, private course data, or private conversations.
+- Do not send unnecessary personal data to the model. Provide data minimization, retention, and deletion behavior.
+- Do not fabricate sources, lesson facts, educator identities, or completion records. Show citations only when the retrieval system actually supplies them.
+- AI responses are assistive, not authoritative grading, medical, legal, or emergency advice.
+- Apply rate limits, abuse controls, prompt-injection defenses for retrieved documents, output validation, and cost/usage monitoring.
+- AI history and user settings must be account-scoped and protected by backend authorization/RLS.
+- AI is not permitted to silently modify course enrollment, grades, completion, published content, or account settings.
+
+## 12. Roles, permissions and content governance
+
+- **Learner/user:** Browse public/authorized content; access own enrollment, saved resources, progress, history, and AI conversations.
+- **Content publisher/instructor:** Create or manage only the Education content assigned to their role and ownership scope, if such roles are implemented and approved. Do not invent a new role without Owner approval.
+- **Education administrator:** Manage Education content/configuration only when explicitly assigned the relevant permission. This does not grant Owner Panel or global Admin Panel access.
+- **Owner/Super Admin/Admin:** Access is determined by existing platform role/permission architecture. Do not expose Admin/Owner Panel links in ordinary Education navigation.
+- Every protected read/write must be checked server-side. UI hiding is not authorization.
+- Enforce ownership, publication state, enrollment/access, content visibility, and moderation state on every route/action.
+- Supabase remains the source of truth. Do not use localStorage as authoritative storage for content, access, enrollment, progress, AI history, or preferences.
+
+## 13. Shared states and interaction requirements
+
+Every data-backed route must define:
+- Loading/skeleton state.
+- First-use empty state with a useful next action.
+- Search/filter no-results state.
+- Network/offline state and safe retry.
+- Permission denied / enrollment required / content unavailable state.
+- Not-found or removed-content state.
+- Save/download/playback failure state where applicable.
+- Success confirmation only after server/device confirmation.
+- Pagination or incremental loading for long lists.
+- Accessible labels, keyboard/screen-reader semantics, visible focus, adequate contrast, and touch-friendly controls.
+- No dead buttons, fake counts, fabricated reviews, placeholder cards represented as published content, or actions without a defined destination.
+
+## 14. Data and system-of-record expectations
+
+- Supabase/backend is authoritative for Education catalog, content metadata, categories, publishing permissions, enrollment/access, learner progress, saved items, history, Education settings, and Education AI conversation metadata/history.
+- Media/document binaries belong in protected storage/provider systems according to content policy; database stores metadata and controlled references, not public permanent file URLs.
+- Use stable IDs, ownership fields, publication/access state, timestamps, idempotent writes, and audit events for privileged content changes.
+- Apply RLS and backend checks to every user-scoped or restricted record. Never rely on client-side filtering alone.
+- Do not introduce schema/table names or migrations in this architecture document as if they already exist; developers must map the requirements to the actual schema and propose migrations separately.
+
+## 15. Developer implementation and acceptance checklist
+
+A system/page is complete only when all applicable checks pass:
+1. Dedicated route/page exists for every approved page ID; not merely a section or anchor on a combined page.
+2. Every navigation item opens the exact destination defined above; Back preserves previous list state.
+3. All buttons/actions have real behavior, loading/disabled states, and error handling.
+4. Access and role checks are enforced server-side for reads and writes.
+5. Private learner data is isolated to the authenticated owner.
+6. Supabase/backend is authoritative; no localStorage source-of-truth behavior.
+7. Empty, loading, offline, denied, not-found, and failure states are implemented.
+8. Search, filters, pagination, deep links, and canonical detail routes behave consistently.
+9. Education AI is separate from general NEXTGEN AI and does not enable AI & Smart Messaging.
+10. Education YouTube publishing validates permissions and resource references without adding an unapproved extra approval step.
+11. Accessibility, responsive layout, contrast, and approved NEXTGEN visual identity are verified.
+12. Tests cover route navigation, authorization/RLS, cross-user isolation, progress idempotency, saved-item behavior, media access, AI privacy/history, and failure/retry flows.
+13. Developer reports each page as Implemented / Partial / Missing / Blocked with evidence. Planned architecture must never be reported as implemented without verification.
+
+**Non-goals / explicit exclusions**
+- This blueprint does not authorize code changes, SQL migrations, tests, branch merge, production deployment, or live Supabase changes.
+- No new social modules, public learning leaderboard, certificates, grades, live meeting provider, payment/subscription flow, or AI auto-actions are implied.
+- No Dashboard or Subscription Management route in the More Menu.
+- No AI & Smart Messaging.
+
+**Architecture inventory count:** 1 Education Home + 8 other Education system homes/pages (E01–E08) + E09 Education AI = 9 top-level system entries including Education Home? Clarification: E00 is the single landing page; E01–E09 are nine dedicated systems. Subpages E01.1–E09.7 are separate page IDs as listed. Final implemented route count is determined by the canonical route registry after developers map any shared details to canonical entities; do not use the earlier rough 44-page estimate as an implementation count.
