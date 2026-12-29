@@ -99,7 +99,7 @@ All dynamic person-card actions must be tested with two or more accounts. The br
 | clearChat | Delete the currently selected cloud conversation after confirmation. |
 | menuToggle | Open/close responsive chat sidebar. |
 | Recent chat item | Load the selected conversation owned by the signed-in user. |
-| Account & Dashboard | Open ordinary User Panel. |
+| Account | Open ordinary account landing page at `/account/`; do not label it Dashboard in navigation. |
 | AI Writing/Learning/Developer/Business/Image preview links | Do not claim a completed separate workflow until dedicated route/API is implemented. |
 
 ## 7. Business (/business/)
@@ -171,7 +171,7 @@ Temporary saved project/assets must be purged within 48 hours after last activit
 | Auth | recovery-otp-form | Verify recovery code before password reset. |
 | Auth | new-password-form | Update password after valid recovery. |
 | Auth | mfa-form | Complete enrolled TOTP challenge. |
-| Profile | profile-form | Save own profile fields. |
+| Profile | profile-form | Save permitted own profile fields; system-assigned username is display-only and cannot be edited. |
 | Security | password-form | Update password after validation. |
 | Security | start-mfa / verify-mfa | Enroll and verify TOTP. |
 | Security | remove-mfa | Remove the verified factor after required confirmation. |
