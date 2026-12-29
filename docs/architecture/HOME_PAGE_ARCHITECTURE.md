@@ -65,10 +65,11 @@ The center column is the visual priority. Side rails must not compete with the c
 
 1. **Page heading:** “Home” plus short description.
 2. **Feed scope control:** recommended tabs are “For You” and “Friends”. “For You” uses only eligible content; “Friends” restricts to posts from accepted friends plus the user's own posts. Do not add a Following tab until the follow-feed product rule and query are explicitly defined.
-3. **Post composer:** immediately above the feed.
-4. **Feed list:** newest eligible posts first for the initial release; ranking can be introduced only with documented, explainable rules.
-5. **Load more:** cursor-based pagination; preserve the current scroll position when more items append.
-6. **Optional discovery rail:** Explore modules and Community links; recommendations must be real, permission-filtered data, never fabricated metrics or trending tags.
+3. **Stories tray:** Your Story/Add Story plus eligible friends' active stories.
+4. **Post composer:** immediately above the feed.
+5. **Feed list:** newest eligible posts first for the initial release; ranking can be introduced only with documented, explainable rules.
+6. **Load more:** cursor-based pagination; preserve the current scroll position when more items append.
+7. **Optional discovery rail:** Explore modules and Community links; recommendations must be real, permission-filtered data, never fabricated metrics or trending tags.
 
 If there are no eligible posts, show a useful empty state with “Create a post” and “Find people” actions. Do not imply that no posts exist globally when the user's filters or permissions simply return no visible posts.
 
@@ -78,7 +79,7 @@ If there are no eligible posts, show a useful empty state with “Create a post�
 - Composer card heading: “Create a post”.
 - Text area: placeholder “What's on your mind?”, accessible label, clear character counter and maximum length.
 - Audience selector: Public / Friends / Only Me; display the selected audience in plain language.
-- Media action: Add Photo; current baseline supports one JPG/PNG/WebP image up to 1 MB. Keep that limit visible until a separately approved media/storage design changes it.
+- Media actions: Add Photo and Add Video, with previews and remove controls. The existing baseline remains one JPG/PNG/WebP image up to 1 MB until the photo pipeline is explicitly expanded. Video must remain unavailable/disabled until supported formats, size/duration limits, processing and protected storage are implemented.
 - Selected-media preview with a Remove action.
 - Primary action: Post.
 - Secondary action: Clear draft (only if there is content; confirm before discarding).
@@ -106,6 +107,58 @@ Do not add live streaming, audio rooms, group calls or video-call controls to Ho
 - Feed visibility follows public-access policy.
 - Composer is read-only/disabled with a clear Sign in to post message and a sign-in destination.
 - Do not show a fake enabled composer or imply an anonymous user can publish.
+
+
+## 5.5 Media publishing — photo and video posts
+
+The composer must offer a clear media menu alongside the text field:
+- **Photo:** select one or more supported images; show previews, remove/reorder controls and upload progress. The existing one-image/1 MB baseline is not silently expanded in production: multi-image support and higher limits require the media implementation to define and validate storage, processing, moderation and performance limits.
+- **Video:** select a video file; show a local preview, duration/file-size validation, upload progress and a processing state. The final supported formats, maximum duration, maximum file size, transcoding/thumbnail generation and storage limits must be confirmed by the implementation owner before enabling the control. Do not display a working upload option until the backend/storage pipeline exists.
+- **Text + media:** allow a caption/body with the selected media, and preserve audience selection and the same privacy checks as text-only posts.
+- **Mixed media:** the architecture may support a post containing multiple images or a video, but a single post should not mix unsupported media types until the media pipeline is specified.
+- **Failure/retry:** retain the draft and selected audience; show which media failed; permit retry/removal; clean up orphaned uploads securely.
+
+Photo/video post media must be rendered responsively in the feed and post detail view. Video playback must be user-initiated, accessible, muted by default when autoplay previews are ever used, and respect reduced-motion/data-saving preferences. Do not autoplay audio. Never expose private storage objects through permanent public URLs; use access-controlled delivery.
+
+## 5.6 Stories — Home placement, creation and viewing
+
+Stories are a separate short-lived content type, not ordinary feed posts and not a post audience option.
+
+### Placement and discovery
+- Place a horizontal **Stories tray** near the top of Home, immediately below the Home heading/feed-scope control and above the post composer.
+- The first tile is **Your Story** with the signed-in user's avatar and a clearly labelled Add Story action.
+- Follow it with eligible friends' story circles/cards, ordered by the product's chosen recency rule; show an unread ring only when backed by the viewer's actual view state.
+- On mobile, the tray scrolls horizontally with touch and keyboard support; on tablet/desktop it remains a compact horizontal row and must not displace the central feed.
+- If there are no eligible stories, keep the Your Story entry visible and avoid fake sample stories or placeholder counts.
+
+### Create Story flow
+1. Select **Add Story** to open a dedicated story composer (mobile full-screen sheet; larger screens modal/panel).
+2. Choose a photo or video, preview it, and optionally add a short text/caption or supported decorative text overlay.
+3. Select a story audience using an explicitly defined privacy policy (recommended initial options: Friends and Public only if public stories are an approved product rule). Do not assume the feed's Only Me option is useful for a story; if private drafts are needed, keep them unpublished.
+4. Validate file type, size, video duration, content safety and upload permissions on both client and trusted backend.
+5. Publish to the story service; show upload/publishing state and preserve the draft on recoverable failure.
+6. After success, the user's Your Story tile opens their active story. Do not claim it was published until the server confirms success.
+
+### View Story flow
+- Selecting a story opens a dedicated full-screen viewer with the owner's avatar/name, posted time, progress indicator, pause/resume, close, and next/previous navigation across only the stories the viewer is permitted to see.
+- Tapping/clicking the media advances; keyboard and screen-reader controls must also be available. On desktop, provide visible previous/next controls.
+- A viewer may reply/react only if that interaction is enabled by the story owner's privacy settings; replies go to the private Messaging flow and must not become public comments.
+- A story owner may see a viewer list only if the platform explicitly enables that feature and the list is protected to the owner. Never expose viewer identities to other viewers.
+- Blocked users and users outside the selected audience must not see the story, its thumbnail, its metadata, viewer list or notification preview.
+
+### Expiry and archive
+- Recommended default story lifetime: 24 hours from successful publication, then it disappears from active story trays and viewers' story navigation.
+- Expiry must be enforced by trusted backend/database time, not only by a client timer or by hiding the card in the browser.
+- An optional private Story Archive may be added later, visible only to the owner; it is not required for the first release and must not make expired stories public again.
+- Story deletion by the owner should revoke access promptly, including media delivery and cached previews.
+
+### Story data and privacy contract
+The following are proposed logical entities, not assertions that they already exist:
+- Story: id, owner_user_id, media reference, optional caption, audience, created_at, expires_at, deleted_at/status.
+- Story view: story_id, viewer_user_id, viewed_at; readable only under the explicit owner-viewer-list policy.
+- Story reply/reaction: story_id, sender_user_id, type/body, created_at; route private replies to Messaging and apply block/privacy checks.
+- Story media must use the same protected upload/delivery principles as post media, but story expiry/deletion must also revoke access to the underlying media.
+- Apply audience and block checks before returning story records, thumbnails, media URLs, notifications or realtime events. RLS/trusted backend enforcement is mandatory.
 
 ## 6. Feed post card — standard anatomy
 
@@ -287,16 +340,18 @@ Moderator access is scoped and does not automatically grant global access to pri
 
 ## 18. Recommended implementation sequence (architecture order, not test results)
 
-1. Shared shell and responsive Home layout.
+1. Shared shell and responsive Home layout, including the Stories tray placement.
 2. Feed query contract and server-side audience/RLS rules.
-3. Composer and media upload lifecycle.
-4. Post card and ownership menu.
-5. Reactions and accurate counts.
-6. Comment/reply thread and ownership actions.
-7. Share sheet and canonical post deep links.
-8. Save/report flows and moderation handoff.
-9. Pagination, realtime update behavior and recovery states.
-10. Accessibility and responsive polish.
+3. Composer and protected photo upload lifecycle.
+4. Video processing/storage pipeline and video post publishing (before enabling Add Video).
+5. Story data model, audience/RLS, protected media delivery and backend expiry (before enabling Stories).
+6. Story composer, viewer, navigation and optional private replies/viewer list.
+7. Post card and ownership menu.
+8. Reactions and accurate counts.
+9. Comment/reply thread and ownership actions.
+10. Share sheet and canonical post deep links.
+11. Save/report flows and moderation handoff.
+12. Pagination, realtime update behavior, recovery states, accessibility and responsive polish.
 
 Keep each stage behind the same documented contracts. Do not introduce a new Home-only data model if an existing approved social model already owns the same entity.
 
@@ -306,7 +361,8 @@ A developer should be able to implement Home without guessing:
 - [ ] Page purpose and non-goals are clear.
 - [ ] Desktop/tablet/mobile layout and content order are specified.
 - [ ] Every visible button has a defined action and destination.
-- [ ] Composer fields, validation, upload and publish lifecycle are specified.
+- [ ] Composer fields, photo/video validation, upload and publish lifecycle are specified.
+- [ ] Stories tray placement, Add Story flow, viewer, privacy, 24-hour expiry and archive boundary are specified.
 - [ ] Like/Unlike/reaction replacement behavior is specified.
 - [ ] Comment/reply/edit/delete behavior is specified.
 - [ ] Share-link vs reshare behavior is distinguished.
