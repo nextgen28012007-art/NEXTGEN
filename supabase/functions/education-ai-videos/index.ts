@@ -44,16 +44,18 @@ Deno.serve(async (req: Request) => {
   if (query.length < 2 || query.length > 160) return response(400, { error: "Enter a topic between 2 and 160 characters." }, origin);
 
   const admin = createClient(supabaseUrl, serviceKey, { auth: { persistSession: false, autoRefreshToken: false } });
-  const terms = query.split(/\s+/).filter(Boolean).slice(0, 6);
-  let request = admin.from("edu_youtube_videos")
+  const { data, error } = await admin.from("edu_youtube_videos")
     .select("video_id,title,description,subject,chapter,published_at")
     .eq("is_verified", true).eq("privacy_status", "public")
     .order("published_at", { ascending: false }).limit(100);
-  // Search is restricted to the server-verified official-channel catalog; never accept arbitrary video URLs.
-  for (const term of terms) request = request.or("title.ilike.%" + term.replace(/[,%()]/g, "") + "%,subject.ilike.%" + term.replace(/[,%()]/g, "") + "%,chapter.ilike.%" + term.replace(/[,%()]/g, "") + "%");
-  const { data, error } = await request;
   if (error) return response(503, { error: "Official Education video catalog is unavailable." }, origin);
-
+  const terms = query.toLocaleLowerCase().split(/\\s+/).filter(Boolean);
+  const matches = (data ?? []).map((item: any) => {
+    const haystack = [item.title, item.description, item.subject, item.chapter].join(" ").toLocaleLowerCase();
+    return { item, score: terms.reduce((score, term) => score + (haystack.includes(term) ? 1 : 0), 0) };
+  }).filter((entry: any) => entry.score > 0)
+    .sort((a: any, b: any) => b.score - a.score)
+    .slice(0, 12).map((entry: any) => entry.item);
   const videos = (data ?? []).map((item: any) => ({
     title: item.title,
     subject: item.subject,
