@@ -10,6 +10,18 @@ test("Home Feed exposes the public feed and one-photo composer", async ({ page }
   await expect(page.locator("#postText")).toHaveAttribute("maxlength", "3000");
   await expect(page.locator("#postPhoto")).toHaveAttribute("accept", "image/jpeg,image/png,image/webp");
   await expect(page.locator("#feedList")).toBeVisible();
+
+  const primaryLinks = page.locator(".ng-nav a");
+  await expect(primaryLinks).toHaveCount(5);
+  await expect(primaryLinks.nth(0)).toHaveAttribute("aria-current", "page");
+  await expect(primaryLinks.nth(0)).toHaveAttribute("href", "index.html");
+  await expect(primaryLinks.nth(1)).toHaveAttribute("href", "friends/");
+  await expect(primaryLinks.nth(2)).toHaveAttribute("href", "messaging/");
+  await expect(primaryLinks.nth(3)).toHaveAttribute("href", "features/");
+  await expect(primaryLinks.nth(4)).toHaveAttribute("href", "more/");
+  await expect(page.getByRole("link", { name: "My Profile" })).toBeAttached();
+  await expect(page.locator(".ng-message-action")).toHaveCount(0);
+  await expect(page.getByRole("heading", { name: "Trending Topics" })).toHaveCount(0);
 });
 
 test("Messaging page exposes one-to-one text messaging controls", async ({ page }) => {
