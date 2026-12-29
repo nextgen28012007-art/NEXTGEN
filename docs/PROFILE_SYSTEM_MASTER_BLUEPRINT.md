@@ -1949,3 +1949,540 @@ Release gates:
 - **Database/RLS/Storage/live Supabase:** not verified or changed.
 - **Tests:** not run by this architecture work.
 - **Main merge and deployment:** not performed or authorized.
+
+---
+
+## Section 24 — NEXTGEN Messages: Mobile-First UX and Architecture Blueprint
+
+**Status:** Owner-reviewed draft architecture, with the mobile-first direction selected. This section is an architecture/developer handoff specification, not evidence of implementation.
+
+### 24.1 Product scope and release direction
+
+- Product name: **NEXTGEN Messages**.
+- The first UX and release priority is Android/mobile.
+- Desktop Three-panel Workspace is deferred to a later phase. Do not build or optimize the Desktop layout as part of the initial mobile setup.
+- Tablet behavior is adaptive and follows the mobile semantic hierarchy.
+- The experience may use familiar, general messaging conventions, but must have original NEXTGEN branding, visual identity, component styling, navigation, icons/illustrations, and interaction details. Do not copy another product's logo, proprietary artwork, exact screen composition, or distinctive branded assets.
+- Supabase is the authoritative source of truth. Client storage may be used only for temporary UI state/cache where safe; it must not become the authority for messages, membership, privacy, delivery, or permissions.
+- Preserve existing working NEXTGEN features and integrate with the existing identity, friendship/follow, block, notification, and account systems where appropriate. Do not create a competing identity or block system.
+
+### 24.2 Mobile navigation contract
+
+Primary mobile bottom navigation has five destinations, in this order:
+
+1. **Chats** — default landing destination and primary Inbox.
+2. **Groups** — group conversation list and group discovery/creation entry points.
+3. **Channels** — channel list and permitted discovery/creation entry points.
+4. **Calls** — reserved for the future Calling extension; remain hidden or visibly disabled until Calling is implemented and separately approved.
+5. **Settings** — Messages-specific settings.
+
+Chats contains secondary destinations as nested filters/pages, not additional bottom-navigation items:
+- Inbox.
+- Pinned Conversations.
+- Unread Messages/filter.
+- Message Requests.
+- Saved Messages.
+- Archived Conversations.
+
+Do not add more top-level bottom-navigation items without Owner approval. The Calls destination must not imply that calling is already available.
+
+### 24.3 Mobile screen and route inventory
+
+The following is the canonical logical screen inventory. Exact route strings and whether an item is a full page, nested page, sheet, or dialog must be mapped against the existing Main-branch router before implementation; do not invent duplicate routes or replace existing working navigation without an approved reconciliation.
+
+| ID | Screen / destination | Presentation |
+|---|---|---|
+| M01 | Messages Home / Inbox | Main mobile screen |
+| M02 | Conversation Search | Nested screen or search state |
+| M03 | New Message / Recipient Picker | Full screen |
+| M04 | Personal Chat | Full-screen conversation |
+| M05 | Group Chat | Full-screen conversation |
+| M06 | Channel View | Full-screen conversation |
+| M07 | Conversation Information | Nested screen |
+| M08 | Shared Media Center | Nested screen |
+| M09 | Message Requests | Nested screen |
+| M10 | Saved Messages | Nested screen |
+| M11 | Archived Conversations | Nested screen |
+| M12 | Create Group | Guided full-screen flow |
+| M13 | Group Management | Nested screen |
+| M14 | Create Channel | Guided full-screen flow |
+| M15 | Channel Management | Nested screen |
+| M16 | Message Search / Search in Conversation | Nested screen |
+| M17 | Privacy Settings | Settings screen |
+| M18 | Encryption & Devices | Settings screen |
+| M19 | Notification Settings | Settings screen |
+| M20 | Storage & Data | Settings screen |
+| M21 | Safety & Blocking | Settings screen |
+| M22 | Calling Settings | Settings screen; relevant controls remain unavailable until Calling exists |
+| M23 | Report / Moderation submission flow | Nested flow |
+
+The route map must preserve source context when returning from a nested screen, including the prior conversation, search query/filter, and scroll position where practical.
+
+### 24.4 Messages Home / Inbox — exact component order
+
+1. NEXTGEN Messages header/title and permitted header actions.
+2. Conversation search entry.
+3. New Message action.
+4. Pinned Conversations section, when non-empty.
+5. Recent Conversations list.
+6. Unread filter/control.
+7. Loading, empty, error, retry, offline, and end-of-list states.
+
+Each Conversation Row may show:
+- Person avatar or group/channel image.
+- Conversation display name.
+- Latest authorized message preview.
+- Latest activity time.
+- Unread indicator/count.
+- Muted indicator, when applicable.
+- Pin indicator, when applicable.
+
+Rules:
+- Inbox is the default landing screen when opening Messages.
+- Do not add an unnecessary welcome/interstitial screen.
+- A conversation row must reference the canonical Conversation record; do not duplicate conversations to represent different Inbox filters.
+- Unread and preview metadata must be authorization-checked before being returned.
+- Search/filter/list state should be preserved when opening a conversation and returning.
+- Use cursor pagination and stable ordering for long lists; avoid unbounded full-history loads.
+
+### 24.5 Personal Chat — exact component order
+
+1. Back navigation.
+2. Participant avatar.
+3. Participant display name.
+4. Activity/Last Active status only when permitted by privacy settings.
+5. Voice Call and Video Call actions only when Calling is implemented, available, and authorized.
+6. Conversation Information action.
+7. Message History.
+8. Date separators and server-authoritative message ordering.
+9. Message delivery/read status, subject to user privacy preferences.
+10. Message action affordances (reply, reaction, and permitted overflow actions).
+11. Reply/forward context preview where applicable.
+12. Attachment preview.
+13. Message Composer.
+14. Send action and clear sending/failure feedback.
+
+Message Composer supports the approved content categories when implemented:
+- Text.
+- Emoji.
+- Photo.
+- Video.
+- File.
+- Voice Message.
+- Reply context.
+
+No numeric attachment size, count, duration, format, or quota may be invented by a developer. Submit proposed limits with technical rationale and user-facing validation behavior for Owner approval before implementation.
+
+### 24.6 New Message / Recipient Picker
+
+Flow:
+1. User opens New Message.
+2. Search eligible NEXTGEN accounts using permitted in-platform identifiers.
+3. Show only account information permitted by discovery/privacy settings.
+4. User selects a recipient.
+5. Server checks identity, block state, messaging permission, and existing canonical conversation.
+6. Open the existing conversation or create one canonical conversation if none exists.
+
+Rules:
+- Personal conversations contain exactly two authorized participants.
+- Enforce a unique canonical personal conversation for the participant pair; prevent duplicate conversations under concurrent creation.
+- Do not expose contact discovery by phone/email unless separately enabled by approved platform privacy settings.
+- Do not trust client-supplied participant IDs or permission claims.
+
+### 24.7 Message interaction contract
+
+Available actions depend on message ownership, conversation type, role, and policy:
+- Reply.
+- Reaction.
+- Forward.
+- Copy, where allowed.
+- Edit own message.
+- Delete for Me.
+- Unsend, where policy permits.
+- Save Message.
+- Report Message.
+
+Rules:
+- Message identity is canonical and stable.
+- Edit, Delete for Me, Unsend, Archive, and Expiry are distinct operations and must not be conflated.
+- Edit history/retention behavior must be explicitly defined before implementation; do not silently rewrite message identity or audit history.
+- One active reaction per user per message; changing a reaction replaces it atomically.
+- Prevent duplicate submissions and stale reaction/delivery counts.
+- Message actions must re-check current authorization on the server.
+- Do not expose moderation actions to ordinary users beyond the approved Report flow.
+
+### 24.8 Group System
+
+Required screens and capabilities:
+- Group List.
+- Create Group.
+- Select Members.
+- Group Conversation.
+- Group Information.
+- Member List.
+- Owner/Admin/Member roles.
+- Member Permissions.
+- Invitation Management.
+- Group Shared Media.
+- Group Settings.
+
+Rules:
+- Group membership and roles are server-authoritative.
+- Group Owner, Admin, and Member permissions must be distinct and explicit.
+- Membership changes must invalidate unauthorized cached message/media access.
+- Invitation creation, acceptance, expiry, and revocation must be validated server-side.
+- Group block behavior must be separately specified. A block must not silently reveal private content or grant membership/permission. Any shared-group behavior must follow an explicit approved policy.
+- Do not reuse Channel publishing permissions as Group membership permissions.
+
+### 24.9 Channel System
+
+Required screens and capabilities:
+- Channel List.
+- Discover Channels, only within approved discovery/privacy policy.
+- Create Channel.
+- Channel Information.
+- Subscriber/Member Management.
+- Publisher Permissions.
+- Channel Messages.
+- Channel Shared Media.
+- Channel Settings.
+
+Rules:
+- Channel is a distinct conversation/governance type, not merely a Group with a different label.
+- Owner/Admin/Publisher/Subscriber permissions must be explicit.
+- Only authorized Publishers/Admins may publish according to the Channel policy.
+- Subscription, membership, and publishing permissions must be enforced server-side.
+- Channel content previews, search results, notifications, and media must be independently authorized.
+
+### 24.10 Message Requests and connection integration
+
+- Support incoming Message Requests where the sender is not already permitted to start a normal conversation.
+- Provide Accept, Reject, Block, and Report actions as allowed by policy.
+- Message permission must remain separate from Friendship, Follow, and Group membership.
+- Integrate with the existing NEXTGEN Friendship/Follow/Block architecture; do not create duplicate relationship records or a second block system.
+- Preserve the existing Block System rule: after unblocking a person, the same user cannot be blocked again until 16 hours have elapsed. Enforce this in the trusted backend/database, not only in UI.
+- Block and messaging permissions must be checked on every relevant operation and on conversation reopening.
+
+### 24.11 Media Center
+
+Required media capabilities:
+- Photo sharing.
+- Video sharing.
+- File sharing.
+- Attachment preview.
+- Shared Media gallery.
+- Authorized download/access controls.
+- Storage and data management.
+
+Security rules:
+- Storage objects remain private by default.
+- A media reference does not grant access to the underlying Conversation or Message.
+- Authorize membership and media ownership before issuing or serving a URL.
+- Use short-lived signed URLs where suitable; revoke/invalidate access after membership removal, block, message deletion/unsend, or permission changes.
+- Validate uploaded content on trusted infrastructure.
+- Numeric media limits remain Owner-pending until approved; do not inherit limits from Post, Story, or Album systems.
+
+### 24.12 Privacy and authorization — mandatory zero-trust contract
+
+Supabase RLS and trusted backend authorization are authoritative. Client-side hiding is not security.
+
+Every read/write/realtime/media/search/notification operation must validate:
+1. Authenticated identity and valid session.
+2. Current device/session policy where applicable.
+3. Canonical Conversation membership.
+4. Current role and operation permission.
+5. Block and messaging policy.
+6. Message/media ownership and conversation relationship.
+7. Applicable encryption and privacy policy.
+
+Fail closed when authorization fails, membership is ambiguous, or the trusted service cannot validate access.
+
+Mandatory A-B-C isolation matrix:
+
+| Conversation | Authorized viewers | Unauthorized viewer |
+|---|---|---|
+| A ↔ B | A and B only | C |
+| A ↔ C | A and C only | B |
+| B ↔ C | B and C only | A |
+
+The same isolation must hold across:
+- Database RLS and direct database/API access.
+- Backend/RPC endpoints.
+- Realtime subscriptions and event payloads.
+- Message previews and unread metadata.
+- Media objects, downloads, and signed URLs.
+- Notifications and notification previews.
+- Global and in-conversation search.
+- Cached/offline data and device synchronization.
+- Direct URL/deep-link access and session changes.
+
+Never return unauthorized message bodies, attachments, private metadata, or revealing existence/count information. Re-check authorization when opening a notification or deep link; a previously authorized preview is not a permanent grant.
+
+### 24.13 Encryption and device security
+
+Architecture must reserve explicit boundaries for:
+- Device Identity.
+- Secure Key Exchange.
+- End-to-End Encryption (E2EE).
+- Group Key Management.
+- Device Verification.
+- Key Rotation.
+- Revoked Device Handling.
+- Encrypted Backup and Recovery.
+
+E2EE is not equivalent to TLS or encryption at rest. Before implementation, provide a complete key lifecycle and threat model covering new devices, multiple devices, group membership changes, device revocation, backup/recovery, reporting/moderation, and search. Require independent security review.
+
+**Owner decision pending:** whether E2EE must be fully delivered in the first release or whether the core architecture is prepared first and E2EE is delivered in a later approved phase. Do not claim E2EE is implemented merely because the architecture reserves these modules.
+
+### 24.14 Realtime delivery and synchronization
+
+Required message lifecycle states:
+- Sending.
+- Sent.
+- Delivered.
+- Read.
+- Failed.
+
+Requirements:
+- Server-authoritative ordering/sequence.
+- Idempotent message submission.
+- Duplicate prevention under retries and reconnects.
+- Durable processing/event handling where required.
+- Realtime authorization before event delivery.
+- Offline/reconnect synchronization.
+- Retry with bounded backoff.
+- Conflict handling.
+- Read receipts that respect recipient privacy settings.
+- Cache invalidation after membership, block, deletion, or permission changes.
+
+Do not allow event payloads, presence, or delivery metadata to disclose private content to unauthorized sessions.
+
+### 24.15 Notifications
+
+Supported event categories may include:
+- New Message.
+- Group Message.
+- Channel Message, subject to user preferences.
+- Message Request.
+- Reaction.
+- Reply.
+- Mention.
+- Invitation.
+- Moderation/Report status where the recipient is entitled to know.
+
+Rules:
+- Apply user notification preferences and mute settings.
+- Do not notify a user about their own action unless a separately approved functional reason exists.
+- Group high-volume events where appropriate without hiding actionable requests.
+- Re-authorize the target Conversation/Message before opening a notification.
+- Notification previews must not disclose content that the recipient cannot currently access.
+- Push payloads should minimize private content and metadata.
+
+### 24.16 Search, Saved Messages, and Archive
+
+Search scopes:
+- Eligible People.
+- Authorized Conversations.
+- Authorized Messages.
+- Groups and Channels.
+- Authorized Shared Media.
+
+Saved Messages:
+- Personal library/reference; saving does not copy, forward, or grant access to the source message.
+- Saved items remain visible only to the saving account unless a separate sharing feature is approved.
+- Re-check source authorization when opening the saved reference.
+
+Archive:
+- Removes a conversation from the primary Inbox presentation only.
+- Does not delete the conversation, change membership, or change privacy.
+- New activity behavior and restoration rules must be specified consistently before implementation.
+
+Search must never return unauthorized content, snippets, attachment names, or revealing metadata. E2EE-compatible search design requires separate review and an explicit Owner decision.
+
+### 24.17 AI & Smart Messaging — disabled for now
+
+**Owner decision: Disabled / Out of current scope.**
+
+Do not implement, activate, expose as a navigation destination, or process private Messages through:
+- AI Conversation Summaries.
+- Smart Inbox / AI prioritization.
+- AI Search Assistance.
+- AI Notification Grouping.
+- AI Message Processing or AI-generated replies.
+- AI-based message-content analysis.
+
+This exclusion applies to client UI, backend services, scheduled jobs, data pipelines, external AI integrations, and analytics that process message content for AI purposes.
+
+The ordinary non-AI Search, Inbox sorting, Notifications, and safety controls may still be implemented using deterministic, policy-approved logic.
+
+AI & Smart Messaging may be reconsidered only after a separate explicit Owner approval. Do not interpret approval of this Blueprint or any other Messaging feature as approval to enable AI.
+
+### 24.18 Calling extension — deferred
+
+Calling is a separate future extension:
+- Voice Calling.
+- Video Calling.
+- Incoming Call Screen.
+- Call History.
+- Call Permissions.
+- Audio/Video Device Controls.
+- Calling Privacy and Settings.
+
+Calling is deferred until Core Messaging is stable and the Owner separately approves its scope, providers, privacy, permissions, and implementation. Until then, do not display functional call controls or imply that calling is available. The Calls bottom-navigation destination must remain hidden or disabled.
+
+### 24.19 Mobile design and interaction system
+
+Visual direction:
+- Original NEXTGEN identity and assets.
+- Proposed primary blue: #176DB5.
+- Proposed light blue: #EAF4FF.
+- White surfaces: #FFFFFF.
+- Proposed dark text: #25364A.
+- These are proposed design tokens and must be checked against the existing approved NEXTGEN design system before implementation.
+
+Rules:
+- Original icons, illustrations, message bubbles, conversation rows, and navigation treatment.
+- Clear typography and contrast.
+- Comfortable touch targets.
+- Android system Back button/gesture support.
+- Keyboard-aware Message Composer.
+- No mandatory horizontal scrolling on narrow screens.
+- Clear sending, delivered, read, failed, retry, offline, empty, and loading states.
+- Accessible labels for icon-only controls.
+- Screen-reader and keyboard/accessibility support where applicable.
+- Reduced-motion support.
+- Do not rely on color alone or hover-only interactions.
+- Preserve a consistent semantic hierarchy across mobile sizes.
+
+### 24.20 Tablet and future Desktop behavior
+
+- Mobile remains the first implementation and acceptance target.
+- Tablet adapts the mobile semantic order into a readable two-pane or adaptive layout without changing permission semantics.
+- Desktop Three-panel Workspace (Navigation + Conversation List + Active Conversation) is explicitly deferred to a later phase.
+- Do not implement Desktop Three-panel layout as part of the initial mobile release.
+- Future Desktop must reuse the same canonical Conversation, Message, Membership, Privacy, and Authorization model; it must not create a separate messaging backend.
+
+### 24.21 Logical backend domains
+
+These are logical domains, not approved physical table names or migration instructions:
+1. Identity and Sessions.
+2. Conversations.
+3. Conversation Members.
+4. Messages.
+5. Message Events and Edits.
+6. Delivery and Read States.
+7. Groups and Roles.
+8. Channels and Publishing Permissions.
+9. Media.
+10. Privacy and Blocking.
+11. Encryption and Keys.
+12. Devices.
+13. Notifications.
+14. Search.
+15. Moderation and Reports.
+16. Reliability and Operations.
+
+A modular monolith with clean service boundaries is the preferred initial architecture. Do not introduce microservices without demonstrated scale/operational need. Exact tables, columns, indexes, RPCs, policies, queues, and migrations require Main-branch and schema audit first.
+
+### 24.22 Reliability, operations, and data minimization
+
+Requirements:
+- Cursor pagination for long lists.
+- Optimistic UI only with reliable server reconciliation and rollback.
+- Idempotency for send, edit, delete/unsend, reactions, membership changes, and invitations.
+- Bounded retries/backoff.
+- Reconnect and offline recovery.
+- Cache invalidation and stale-session handling.
+- Storage integrity and backup/restore planning.
+- Health/error monitoring.
+- Rate limiting and abuse controls based on an approved policy.
+- Log security-relevant events without logging plaintext private message bodies, encryption keys, or unnecessary personal data.
+
+### 24.23 Release roadmap
+
+| Phase | Scope |
+|---|---|
+| 0 | Audit Main Branch, current routes, schema, RLS, Storage, and existing Messaging implementation |
+| 1 | Mobile navigation and Inbox |
+| 2 | Personal Conversation and Message Core |
+| 3 | Delivery states, Realtime, retry, and synchronization |
+| 4 | Privacy, Block integration, and A-B-C isolation tests |
+| 5 | Media sharing and Shared Media Center |
+| 6 | Group System |
+| 7 | Channel System |
+| 8 | Message Requests, Saved Messages, and Archive |
+| 9 | Deterministic Search and Notifications |
+| 10 | Encryption and Device Security, after approved threat model/review |
+| 11 | Calling, only after separate approval |
+| 12 | AI & Smart Messaging remains disabled unless separately re-approved |
+| 13 | Full Mobile acceptance, security, regression, and performance testing |
+| Later | Tablet refinement and Desktop Three-panel Workspace |
+
+Phases may be refined after the Main audit. No phase implies implementation authorization.
+
+### 24.24 Developer handoff and change control
+
+For every screen/system, developer handoff must include:
+- Existing Main-branch implementation and route evidence.
+- Canonical route/entry point and exact component order.
+- Visible controls, actions, and disabled conditions.
+- Back/cancel destination and context restoration.
+- Canonical data record and read/write behavior.
+- Identity, membership, role, block, and privacy checks.
+- RLS/RPC/Storage/realtime authorization requirements.
+- Loading, empty, error, retry, offline, and success states.
+- Mobile responsive and accessibility behavior.
+- Existing feature/data preservation mapping.
+- Unit, integration, RLS, direct API, multi-account A-B-C E2E, concurrency, and regression tests.
+- Rollback and migration-risk notes.
+
+Developers must not independently change approved navigation, screen hierarchy, message permissions, AI-disabled scope, or the mobile-first release order. Material changes require prior Owner approval.
+
+### 24.25 Owner decisions still pending
+
+The following are not settled by the current Mobile-first selection:
+- E2EE delivery timing: first release versus staged delivery after Core Messaging.
+- Message History: permanent history, expiring messages, or both under user control.
+- Multi-device synchronization: mandatory in first release or later phase.
+- Numeric media/file limits and retention values.
+- Detailed group-block/shared-group policy.
+- Message edit-history and unsend retention policy.
+- Calling provider/scope and release timing.
+- Any later request to re-enable AI & Smart Messaging.
+
+Unanswered decisions remain Pending; developers must not guess.
+
+### 24.26 Acceptance criteria
+
+Before Mobile release, verify at minimum:
+- Mobile Inbox and navigation match the approved order.
+- Personal Chat send/receive and canonical conversation uniqueness.
+- Server-authoritative ordering and duplicate prevention.
+- Sending/Sent/Delivered/Read/Failed behavior.
+- A-B-C conversation isolation across database, API, realtime, media, notifications, search, and caches.
+- Direct unauthorized API/URL access is denied.
+- RLS and backend membership enforcement.
+- Block integration and 16-hour re-block cooldown.
+- Group roles and Channel publishing permissions.
+- Private media access and revocation.
+- Request, Saved, Archive, Search, and Notification privacy.
+- Offline/reconnect/retry behavior.
+- Android Back, keyboard, touch targets, accessibility, and responsive behavior.
+- AI & Smart Messaging is absent/disabled across UI and backend processing.
+- Calling is not represented as functional until approved and implemented.
+- Test logs and evidence are reviewed; no critical privacy/security failures remain.
+
+### 24.27 Status and implementation boundary
+
+- **Mobile-first product direction:** selected by Owner.
+- **Desktop Three-panel Workspace:** deferred; not part of initial Mobile setup.
+- **Mobile UX and logical architecture:** documented in this Blueprint section.
+- **AI & Smart Messaging:** explicitly disabled for now and excluded from current scope.
+- **Calling:** deferred pending separate approval.
+- **E2EE, message history, multi-device, media limits, and other listed decisions:** pending where noted.
+- **Main-branch Messaging audit:** not performed by this architecture update; current implementation must be verified before claiming any feature exists.
+- **Database/RLS/Storage/live Supabase:** not verified or changed by this update.
+- **Application code, SQL migrations, and tests:** not changed or run by this update.
+- **Main merge and production deployment:** not performed or authorized.
+- **This commit updates only the Master Blueprint on the Development Branch.**
+
