@@ -192,6 +192,7 @@ These documents define the intended behavior and handoff contract; they do not c
 - [Supabase API Contract](../backend/API_CONTRACT.md)
 - [Database/API/Security Verification](DATABASE_API_SECURITY_VERIFICATION.md)
 - [Final Integration Matrix](FINAL_INTEGRATION_MATRIX.md)
+- [Architecture Document Consistency Audit](ARCHITECTURE_DOCUMENT_CONSISTENCY_AUDIT.md)
 
 Together these form the current User Panel developer-facing design baseline. They specify intended behavior; they do not assert that runtime implementation, provider configuration, CI, security tests or production deployment are complete. Any unresolved provider/legal/product decision is an explicit implementation blocker and must not be guessed by the developer.
 
