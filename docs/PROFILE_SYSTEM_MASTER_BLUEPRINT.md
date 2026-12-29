@@ -3365,3 +3365,219 @@ Release gates:
 - Exact visual measurements/assets and implementation-specific API names remain subject to the existing approved NEXTGEN Design System and Main Branch inventory; do not invent them.
 - This is a developer-ready product/technical specification, not proof of implemented or tested software.
 - No application code, SQL migration, test suite, Main Branch, live Supabase configuration/data, merge, or production deployment was changed or authorized by this blueprint update.
+
+
+## 26.28 Code-Implementation Blueprint — Developer Must Follow
+
+### 26.28.1 Purpose and authority
+This is the implementation-planning layer for Section 26. It translates approved product requirements into code tasks without guessing product behavior. Sections 26.1–26.27 remain authoritative. If implementation conflicts with them, stop and report; do not silently reinterpret the product.
+
+This document does not prescribe an unverified framework, file path, function name, SQL schema, package, or deployment command. Map the logical components below onto the actual repository after inspecting the authorized development branch and existing Main implementation. Record that mapping before editing.
+
+### 26.28.2 Mandatory repository and system mapping
+Before feature coding, produce a Friends Implementation Map in the development task/PR description containing:
+1. Existing framework, routing, state/data-fetching conventions, component system, and test tooling.
+2. Existing Profile action component and exact connection-mode, Follow, and Profile Lock implementation points.
+3. Existing Friends routes/components, if any.
+4. Existing Supabase tables, views, constraints, indexes, RLS policies, RPCs, Edge Functions, and generated types relevant to profiles, requests, follows, blocks, notifications, and privacy.
+5. Existing notification outbox/delivery pattern and realtime subscription lifecycle.
+6. Existing design tokens, shared components, and responsive navigation shell to reuse.
+7. Exact files proposed for each task, with reasons.
+8. Existing behavior that must remain unchanged and conflicts/gaps found.
+
+Do not begin feature coding until this map and schema-difference report are ready. Do not create parallel relationship, privacy, notification, or Block systems where authoritative equivalents already exist.
+
+### 26.28.3 Required implementation layers
+Implement using repository conventions and keep responsibilities separated:
+
+**A. Presentation layer**
+- Friends Hub; Received and Sent requests; All Friends; authorized search; suggestions and optional Friend Lists only after privacy rules are ready.
+- Profile connection-action states.
+- Loading, empty, stale/offline, error, restricted, and success states.
+
+**B. Application/use-case layer**
+Logical use cases: SendRequest, AcceptRequest, DeclineRequest, CancelRequest, ListReceivedRequests, ListSentRequests, ListFriends, SearchDiscoverableAccounts, ListSuggestions, DismissSuggestion, Unfriend, ReadRelationshipState, UpdateConnectionPreferences, and optional ManagePrivateFriendList.
+These are logical names, not mandatory exported symbol names. Map them to repository naming conventions.
+
+**C. Data-access layer**
+- Typed queries/mutations for canonical relationship state.
+- Cursor-based list/search access.
+- Authoritative refresh and realtime reconciliation.
+- No direct UI table writes for operations requiring trusted atomic transitions.
+
+**D. Trusted backend layer**
+- Atomic request/friendship transitions.
+- Actor derived from authenticated identity.
+- Block, discoverability, request preference, account-state, and rate-limit enforcement.
+- Idempotency and unique constraints.
+- Notification outbox creation with the trusted transition where feasible.
+- Minimal, privacy-safe response payloads.
+
+**E. Shared policy layer**
+- One canonical relationship-state resolver shared by Profile, Friends, Search, Suggestions, Feed audience checks, and notification routing.
+- Reuse existing Follow, Block, Profile Lock, privacy, and Messages authorization.
+- Client visibility helpers are presentation aids only; backend authorization is decisive.
+
+### 26.28.4 Logical code contracts and expected behavior
+
+For every use case document input/output types, authentication, authorization, idempotency, expected errors, loading behavior, and test coverage.
+
+**SendRequest**
+- Input: recipient account identifier and idempotency key. Server derives sender from authenticated session.
+- Validate recipient eligibility without exposing hidden account or Block state.
+- Reject self-request; enforce Block, discoverability, request preferences, account status, and rate limits.
+- If already friends, return minimal current relationship state.
+- If a pending incoming request exists from the target, return reciprocal-request state so the existing request can be accepted; do not create a second request.
+- If the same outgoing request is pending, return it idempotently.
+- Otherwise create exactly one pending request and its notification outbox event.
+- Show Requested only after authoritative success, or use optimistic state with guaranteed rollback.
+
+**AcceptRequest**
+- Only the intended recipient may accept.
+- In one atomic transaction, verify request is pending/valid, recheck Block and account policy, create or activate exactly one canonical friendship edge, and transition request to accepted.
+- Duplicate retries return the same authoritative result.
+- Create accepted notification event once.
+- Friends-only authorization begins only after transaction commit.
+
+**DeclineRequest / CancelRequest**
+- Only recipient may decline; only original sender may cancel.
+- Transition only a pending request; duplicate retries are harmless.
+- Never create friendship or Friends-only access.
+- Return generic safe results for stale/unavailable requests.
+
+**Unfriend**
+- Either endpoint may end an active friendship.
+- Atomically deactivate canonical edge and invalidate relationship-derived access/cache.
+- Do not create Block, delete conversation history, or silently alter Follow.
+- Both clients reconcile from server state.
+
+**List and Search**
+- Enforce visibility and Block restrictions in trusted backend queries, not only client filtering.
+- Use stable cursor pagination and bounded page sizes.
+- Search only allowed display-name/username fields.
+- Never return email/phone, hidden relationship counts, private list membership, or private Block state.
+
+**Suggestions and Friend Lists**
+- Keep behind feature/configuration gates until data source and privacy rules are verified.
+- Suggestions never auto-send requests.
+- Private Friend Lists do not grant content permissions.
+- If policy cannot be met, do not ship the feature; report the blocker.
+
+### 26.28.5 Canonical client state model
+Render from one typed, authoritative relationship state. Conceptual states:
+- none
+- outgoing_pending
+- incoming_pending
+- friends
+- following
+- restricted_or_unavailable
+
+Adapt enum names to repository conventions. Do not maintain contradictory independently mutable booleans such as isFriend, requestSent, and requestReceived. Derive actions from one resolved state plus connection mode and permission policy.
+
+Resolution priority:
+1. Unavailable/restricted account or Block policy: suppress prohibited actions and show generic safe state.
+2. Active accepted friendship: Friends.
+3. Incoming pending request: recipient actions.
+4. Outgoing pending request: Requested/Cancel.
+5. Follow state only in Follow mode and where no higher-priority state applies.
+6. Otherwise Add Friend in Friend Requests mode or Follow in Follow mode.
+
+Server remains authoritative. Realtime triggers refresh; it never directly grants access. On reconnect, app resume, account switch, or event gap, refetch authoritative state and clean up old subscriptions.
+
+### 26.28.6 UI-to-backend wiring
+For every control implement this full path:
+User action → input validation → use-case call → authenticated backend operation → authorization/transaction → authoritative response → UI reconciliation → notification/realtime refresh.
+
+Examples:
+- Add Friend → SendRequest → Requested only after server confirmation.
+- Accept → AcceptRequest → Friends only after atomic commit.
+- Decline → DeclineRequest → remove from Received; no friendship.
+- Cancel → CancelRequest → remove from Sent; no friendship.
+- Unfriend → confirmation → Unfriend → both sides lose Friends state after refresh.
+- Search → bounded query → server-filtered results → no unauthorized account disclosure.
+- Dismiss suggestion → DismissSuggestion → only viewer's suggestion state changes.
+
+Every action requires disabled/loading state, duplicate-submit prevention, success feedback, safe error mapping, retry behavior, and authoritative refresh. Never report success before backend confirmation.
+
+### 26.28.7 Database and migration rules
+- Treat current Main schema as unknown until inspected; do not assume table or column names from this blueprint.
+- Reuse existing canonical friendship/follow/block/request structures when safe.
+- Before any migration proposal, provide current-schema evidence, desired schema diff, backfill plan, lock/availability risk, rollback plan, RLS/grant impact, and compatibility plan.
+- Use database constraints for canonical pair uniqueness and valid lifecycle where supported.
+- Use transactions for multi-record changes; never rely on sequential client calls for atomicity.
+- Add indexes for measured/query-supported access paths and document query shape.
+- Enable RLS for exposed tables and test authenticated and unauthorized direct API access.
+- Privileged functions need explicit grants, fixed search_path, minimal privileges, authenticated actor checks, and safe exceptions.
+- Do not run live Supabase migrations or change production settings without explicit Owner approval.
+- Never place service-role secrets in client code or logs.
+
+### 26.28.8 Type safety, validation, and errors
+- Reuse generated database types and the repository's established workflow.
+- Define narrow input/output types; do not pass unrestricted database rows directly into UI.
+- Validate user-controlled identifiers, strings, cursors, and preferences server-side.
+- Normalize search consistently with existing account rules.
+- Map failures to stable safe categories: unauthenticated, not_allowed, unavailable, conflict, rate_limited, offline, unexpected.
+- Do not expose SQL errors, stack traces, private Block state, or whether a hidden account exists.
+- Log correlation IDs and minimal event metadata only; do not log private list contents or sensitive profile data.
+
+### 26.28.9 Coding order and Definition of Done
+
+**Task 0 — Discovery (no feature edits)**
+- Complete implementation map and schema-difference report.
+- Done when every logical layer maps to repository locations and conflicts are documented.
+
+**Task 1 — Canonical state and backend foundations**
+- Confirm/implement canonical state resolver, constraints, trusted operations, and RLS.
+- Done when direct API tests prove actor checks, uniqueness, privacy, and atomic transitions.
+
+**Task 2 — Profile connection actions**
+- Wire Add Friend / Requested / Friends and Follow mode using canonical state.
+- Done when states reflect server truth and Profile Lock/Follow remain compatible.
+
+**Task 3 — Request management**
+- Implement Received/Sent, accept, decline, cancel, pagination, and notification outbox.
+- Done when lifecycle/concurrency/retry tests pass without duplicate requests or notifications.
+
+**Task 4 — Friends list and search**
+- Implement privacy-filtered list/search and stable pagination.
+- Done when direct API tests show no hidden account/list/count leakage.
+
+**Task 5 — Privacy, Block, and integration**
+- Reuse existing privacy and Block services; connect Feed audience and Messages authorization.
+- Done when unfriend/block/settings changes revoke derived access and do not alter unrelated systems.
+
+**Task 6 — Suggestions and private lists (gated)**
+- Implement only after approved data source, privacy policy, and authorization tests are complete.
+- Done when private graph signals do not leak and list membership grants no audience permissions.
+
+**Task 7 — Hardening and evidence**
+- Complete Sections 26.25–26.26, accessibility, performance, abuse controls, rollback evidence, and Owner review.
+- Done only when release gates pass and no critical/high privacy/security defect remains.
+
+A task is not complete merely because its screen renders. It is complete only when UI, use case, trusted backend, authorization, error states, tests, and evidence are complete.
+
+### 26.28.10 Required developer handoff for every task/PR
+Submit:
+1. Requirement IDs: exact Section 26 references addressed.
+2. Exact files changed and reason for each.
+3. Behavior implemented and user-visible before/after.
+4. Backend/data changes: operations, schema diff, RLS/grants, indexes, migration status.
+5. Security review: actor checks, privacy, Block, IDOR/direct API results.
+6. Tests: commands, pass/fail counts, logs/artifacts, untested cases.
+7. Screenshots/recordings: loading, empty, populated, error, restricted, responsive states.
+8. Risks/deviations; no silent scope changes.
+9. Rollback/recovery plan.
+10. Explicit statement whether Main merge, live Supabase mutation, or production deployment occurred; these require separate approval.
+
+### 26.28.11 No-improvisation and change control
+- Do not change approved scope, labels, navigation, visual design, permissions, privacy defaults, relationship semantics, or cross-system behavior without Owner approval.
+- Do not add AI features, AI spam analysis, theme-store/theme-gallery work, contact syncing, or extra relationship modes.
+- Do not copy another platform's exact UI, assets, branding, copy, or source code.
+- Do not refactor unrelated modules or modify working features for convenience.
+- If blocked, submit exact blocker/evidence, affected requirements, options, security/privacy impact, and recommended smallest change; wait for approval before changing product requirements.
+- Developers may choose implementation details only when they preserve approved requirements and repository conventions; document material choices.
+
+### 26.28.12 Status
+- Code-implementation workflow, logical use-case contracts, state model, coding sequence, Definition of Done, and developer handoff evidence requirements are specified.
+- Exact repository file mapping, concrete function names, schema mapping, and code implementation remain pending developer discovery of the actual repository.
+- No application code, SQL, tests, Main Branch, live Supabase, merge, or production deployment was changed by this specification.
