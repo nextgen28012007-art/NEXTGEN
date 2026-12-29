@@ -135,13 +135,15 @@ Stories are a separate short-lived content type, not ordinary feed posts and not
 1. Select **Add Story** to open a dedicated story composer (mobile full-screen sheet; larger screens modal/panel).
 2. Choose a photo or video, preview it, and optionally add a short text/caption or supported decorative text overlay.
 3. Select a story audience using an explicitly defined privacy policy (recommended initial options: Friends and Public only if public stories are an approved product rule). Do not assume the feed's Only Me option is useful for a story; if private drafts are needed, keep them unpublished.
-4. Validate file type, size, video duration, content safety and upload permissions on both client and trusted backend.
+4. Validate supported file type and size on the client and through Storage bucket restrictions. Current development limits: images up to 1 MB; MP4/WebM videos up to 25 MB and 60 seconds. The 60-second duration check is currently client-side only; add trusted server-side media inspection/transcoding before production release.
 5. Publish to the story service; show upload/publishing state and preserve the draft on recoverable failure.
 6. After success, the user's Your Story tile opens their active story. Do not claim it was published until the server confirms success.
 
 ### View Story flow
-- Selecting a story opens a dedicated full-screen viewer with the owner's avatar/name, posted time, progress indicator, pause/resume, close, and next/previous navigation across only the stories the viewer is permitted to see.
-- Tapping/clicking the media advances; keyboard and screen-reader controls must also be available. On desktop, provide visible previous/next controls.
+- Selecting a story opens a dedicated full-screen viewer with the owner's name, posted time, progress indicator and a single visible Close control at the top.
+- Preserve both photo and video stories. Photo stories advance on a short timer; video stories autoplay muted and advance immediately when playback ends. A center tap toggles video sound.
+- No visible Next or Previous buttons. Tapping the right side advances to the next permitted story; tapping the left side returns to the previous permitted story. At the first story, a left tap does nothing; after the last story, playback completion closes the viewer and returns Home.
+- Keyboard left/right arrows provide equivalent navigation and Escape closes the viewer. The media tap zones must have accessible labels and focus treatment.
 - A viewer may reply/react only if that interaction is enabled by the story owner's privacy settings; replies go to the private Messaging flow and must not become public comments.
 - A story owner may see a viewer list only if the platform explicitly enables that feature and the list is protected to the owner. Never expose viewer identities to other viewers.
 - Blocked users and users outside the selected audience must not see the story, its thumbnail, its metadata, viewer list or notification preview.
@@ -506,7 +508,7 @@ Before release, automated tests must prove at minimum:
 3. Composer and protected photo upload lifecycle.
 4. Video processing/storage pipeline and video post publishing (before enabling Add Video).
 5. Story data model, audience/RLS, protected media delivery and backend expiry (before enabling Stories).
-6. Story composer, viewer, navigation and optional private replies/viewer list.
+6. Story composer, viewer, tap-zone navigation, video auto-advance, privacy and optional private replies/viewer list.
 7. Post card and ownership menu.
 8. Reactions and accurate counts.
 9. Comment/reply thread and ownership actions.
