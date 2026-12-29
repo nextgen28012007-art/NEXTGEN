@@ -543,3 +543,140 @@ A developer should be able to implement Home without guessing:
 Profile editing, Friends management, private Messaging, group management, Business tools, Education learning flows, Admin moderation console and Owner global controls remain owned by their respective pages/workspaces. Home may link to them but must not duplicate their full functionality.
 
 **Completion boundary:** Home page architecture is complete when this specification is accepted as the implementation contract and any product decisions explicitly marked as proposed are resolved. It does not mean the implementation is complete, tested or deployed.
+
+
+## 21. Product experience strategy — why users choose NEXTGEN
+
+The goal is not to copy Facebook's interface or maximize compulsive screen time. NEXTGEN should earn repeat visits by combining useful social connection, meaningful discovery, creator ownership, learning and trusted community in one coherent experience. Every return loop must provide user value and remain under user control.
+
+### 21.1 Product promise
+
+**“Your people, your interests, your opportunities — together in NEXTGEN.”**
+
+The Home page should answer five questions immediately:
+1. What has happened with people and communities I care about?
+2. Is there something worth responding to?
+3. Can I share something easily and control who sees it?
+4. Can I discover a useful person, community, learning resource or tool?
+5. Can I continue an activity I intentionally started earlier?
+
+### 21.2 Home information architecture — exact placement
+
+**Global header (persistent):**
+- Left: NEXTGEN logo → Home.
+- Center/primary: Home, Friends, Features, More.
+- Right: Search, Messages, Notifications, account menu.
+- Header must remain compact; unread badges only show authoritative non-zero counts.
+
+**Left rail (desktop only; collapsible on tablet):**
+1. Profile identity card → Profile page.
+2. Friends and requests → Friends page.
+3. Saved Posts → Saved page.
+4. Groups/Communities → Community page.
+5. Recently visited NEXTGEN modules → destinations the user has actually opened; never fabricated.
+6. Privacy & Security shortcut → relevant account settings.
+
+**Center column (all devices; primary focus):**
+1. Home heading and feed scope.
+2. Stories tray.
+3. Composer.
+4. Optional “Continue where you left off” card, only when there is a real unfinished user-initiated activity (draft, saved item, or opted-in course/task); dismissible.
+5. Feed cards.
+6. Contextual discovery card inserted at a restrained interval, only when relevant and permission-safe.
+7. Cursor-based “Load more”; never infinite-scroll in a way that removes the user's sense of position or control.
+
+**Right rail (desktop only; below center content on tablet; hidden behind a Discover entry on mobile):**
+1. NEXTGEN Discover: relevant people, communities and modules.
+2. Community highlights from sources the user can access.
+3. Useful upcoming events or learning opportunities only when backed by real data.
+4. “Your week on NEXTGEN” only as an optional, privacy-respecting summary based on real activity and with clear controls.
+
+Do not fill empty space with advertisements, fake trending lists, fake active-user counts or repetitive promotional cards.
+
+### 21.3 Feed modes and relevance
+
+- **For You:** explainable relevance ranking using followed/friend relationships, declared interests and explicit feedback. Include freshness and diversity; do not let one creator or topic dominate.
+- **Friends:** chronological or clearly explained friend-network feed, including the user's own eligible posts.
+- **Latest:** strictly chronological from the selected eligible audience; no ranking or hidden boosts.
+- A user can understand why a post appears (for example: “Because you are friends” or “Because you follow this topic”).
+- Interested / Not Interested changes future recommendations; it never silently subscribes the user, sends a notification, or repeats a dismissed item.
+- Provide “Why am I seeing this?”, “Show less like this”, “Hide”, and “Reset feed preferences”.
+- Keep Public/Friends/Only Me eligibility and block exclusions upstream of ranking. Ranking must never reveal an otherwise inaccessible post.
+
+### 21.4 Story experience
+
+- Stories tray sits directly below feed scope and above the composer.
+- “Your Story” is always the first tile for signed-in users; then eligible friends' stories, ordered by unviewed-first and recency, with a clear viewed state.
+- Photo and video story cards use the same visual frame and show a subtle video indicator.
+- Viewer: full-screen media, progress at top, author identity, Close at top-right; right-side tap advances, left-side tap goes back, video end advances automatically. No visible Next/Previous buttons.
+- Close returns to the originating Home scroll position. It stops playback immediately.
+- Sound state is obvious and user-controlled; autoplay starts muted where browser policy requires it.
+- Story owner can see permitted viewer information; viewer identity is not exposed to other viewers.
+- Expiry, archive, audience, block and deletion rules must be consistent between tray, viewer, storage and database.
+
+### 21.5 Composer and creator experience
+
+- Composer is immediately after Stories, with a clear prompt (“What would you like to share?”).
+- Primary actions: Text, Photo, Video, Feeling/Activity, Audience.
+- Drafts are visibly labelled and user-controlled; never publish automatically.
+- Before publish, audience is visible and easy to change.
+- Post-publish confirmation offers “View post” and “Share link”; do not force a follow-up action.
+- Creator controls remain discoverable on every own post: edit, audience, save, delete.
+- Media upload progress, retry and cancellation are explicit. Do not claim a post is published until the server confirms it.
+
+### 21.6 Meaningful repeat-use loops (user-benefit based)
+
+1. **Connection loop:** relevant update → thoughtful response → reply/notification → return to the conversation.
+2. **Creator loop:** publish → audience feedback → useful insights → optional next post.
+3. **Discovery loop:** discover a person/topic/community → inspect context → follow/join only with consent → see relevant updates.
+4. **Learning/opportunity loop:** optional learning or event card → open dedicated module → resume only if the user chooses.
+5. **Save-and-return loop:** save an item → find it in Saved → resume or remove it.
+
+For every loop:
+- Give the user a clear reason to return and a clear way to stop.
+- Notifications are opt-in by category, batched where appropriate, quiet-hour aware and easy to mute.
+- No deceptive red badges, artificial urgency, forced streaks, infinite autoplay outside an explicitly opened viewer, or guilt-based “you are missing out” copy.
+- Provide session controls, notification controls and a chronological feed option.
+
+### 21.7 Trust, safety and user control
+
+- Visibility is determined by server-side permissions before content is delivered.
+- Block means no unintended profile, story, post, comment, recommendation or interaction exposure across the platform.
+- Report flow is private, gives a confirmation and provides a status path without exposing reporter identity to the reported user.
+- Recommendation explanations and preference reset are available.
+- Provide accessible content controls: mute/unmute, reduce motion, hide media previews, alt text and captions where supported.
+- Never invent engagement counts, online presence, testimonials or popularity indicators.
+- User data export, account controls and notification preferences remain accessible without searching through the feed.
+
+### 21.8 Visual design system direction
+
+- Premium, calm sky-blue and white foundation; readable dark text and consistent contrast.
+- One clear primary action per surface; secondary actions use quiet text/icon controls.
+- Cards share consistent radius, spacing, border and elevation; avoid excessive gradients and decorative effects.
+- Feed content remains visually dominant; rails and promotions stay secondary.
+- Story tiles, post media and composer controls use consistent proportions and predictable responsive behavior.
+- Motion is brief, purposeful, reduced when the user requests reduced motion, and never used to delay access to content.
+
+### 21.9 Success measures (quality, not addiction)
+
+Measure:
+- Meaningful conversations started and replies received.
+- User-rated relevance and usefulness of the feed.
+- Successful creator publishing and upload reliability.
+- Saves that users later revisit.
+- Discovery that results in voluntary follows, joins or module visits.
+- Report handling quality, privacy incidents and unwanted-notification rates.
+- Accessibility, load performance and error-free sessions.
+
+Do not optimize solely for minutes watched, scroll depth, notification opens or raw daily visits. A shorter session that helps someone accomplish their goal is a successful experience.
+
+## 22. Developer handoff boundary
+
+This document is the product and UX architecture contract. The implementing developer owns:
+- all frontend/backend code and database changes;
+- API and schema design details not yet approved;
+- security review, automated and manual testing;
+- accessibility verification and device/browser testing;
+- deployment, monitoring, rollback and production readiness.
+
+The architect's role is to define page hierarchy, user journeys, interaction rules, states, permissions intent, design principles and acceptance expectations. No implementation or test completion is implied by this document.
