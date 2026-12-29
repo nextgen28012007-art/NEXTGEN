@@ -335,6 +335,7 @@ async function loadFeed({ append = false } = {}) {
       .eq("user_id", currentUser.id)
       .order("updated_at", { ascending: false })
       .limit(100);
+    if (sequence !== feedLoadSequence) return;
     if (!feedbackResult.error && feedbackResult.data?.length) {
       const feedback = feedbackResult.data;
       const hiddenIds = new Set(feedback.filter((item) => item.action === "hidden").map((item) => item.post_id));
@@ -344,6 +345,7 @@ async function loadFeed({ append = false } = {}) {
         const signalResult = await supabase.from("home_feed_posts")
           .select("id,user_id,body")
           .in("id", signalIds);
+        if (sequence !== feedLoadSequence) return;
         if (!signalResult.error) {
           const signalPosts = new Map((signalResult.data || []).map((post) => [post.id, post]));
           const positiveTerms = new Set();
