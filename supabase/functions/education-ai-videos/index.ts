@@ -56,7 +56,7 @@ Deno.serve(async (req: Request) => {
   }).filter((entry: any) => entry.score > 0)
     .sort((a: any, b: any) => b.score - a.score)
     .slice(0, 12).map((entry: any) => entry.item);
-  const videos = (data ?? []).map((item: any) => ({
+  const videos = matches.map((item: any) => ({
     title: item.title,
     subject: item.subject,
     chapter: item.chapter,
