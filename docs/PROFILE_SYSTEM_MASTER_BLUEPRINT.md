@@ -436,3 +436,74 @@ Add one setting under the existing Settings / Privacy or Connections area: **Who
 - **Database enforcement and tests:** pending developer implementation/review.
 - **Live Supabase:** not verified.
 - **Authorization:** this specification does not authorize code, SQL, live settings, merge, or deployment changes.
+
+
+## 14. Profile Lock — Private Profile Mode
+
+### Product decision
+
+Add an owner-controlled **Profile Lock** setting. When B enables Profile Lock, B's profile becomes private to non-friends. A stranger must not be able to browse B's profile content. The stranger-facing profile shows only the minimum identity information needed to identify the account (subject to platform identity rules) and these two actions only:
+
+- **Add Friend** — send a friend request, if requests are permitted.
+- **Message** — only if B's separate Message privacy policy permits it and neither account has blocked the other.
+
+Do not show Follow, Following, public post previews, Photos, private About fields, Friends list, or other profile-content navigation to a non-friend while Profile Lock is active. Do not show locked-content placeholders or counts that reveal hidden content.
+
+### What happens after a friend request is accepted
+
+- A sends B a friend request.
+- B accepts it.
+- The relationship becomes an accepted friendship (not merely a follower relationship).
+- A can then view B's profile content whose audience is Friends or otherwise permits A.
+- Friends-only posts become visible to A. Posts set to Only Me, hidden from A, or otherwise not authorized remain hidden.
+- If the friendship is later removed or either account blocks the other, friend-only access is revoked immediately.
+
+### Mode interaction
+
+- Profile Lock and Follow mode are mutually exclusive. Enabling Profile Lock automatically selects Friend Requests as the connection mode and disables new Follow actions for that profile.
+- While Profile Lock is active, the stranger-facing primary connection action is Add Friend; Follow must never appear.
+- Existing accepted friendships remain friendships and can view content according to each field/post's audience policy.
+- Existing followers are not automatically converted into friends. They do not gain Friends-only access by following. Follow creation is disabled while Profile Lock is active.
+- If the owner disables Profile Lock, the owner may separately choose Friend Requests or Followers connection mode again. Do not silently convert existing relationships.
+- Message remains an independent permission and can be disabled even while Profile Lock is active.
+
+### Owner controls and safe defaults
+
+- Provide a clear Profile Lock on/off control in the existing Privacy settings area.
+- Explain before enabling that non-friends will no longer see profile content and Follow will be disabled.
+- Do not change the audience of existing posts or fields when locking/unlocking. Profile Lock is an additional profile-level restriction for non-friends; the underlying per-field and per-content audience still applies.
+- Unlocking the profile must not automatically make Friends-only or Only Me content public.
+- Block remains stronger than Profile Lock and denies profile access and all connection/message actions.
+
+### Backend and privacy enforcement
+
+- Persist Profile Lock as an authoritative account-level setting.
+- Enforce it in database/RLS/backend authorization, not only in profile UI.
+- Apply the restriction consistently to profile routes, direct post/photo/story URLs, feed previews, search, comments, reactions, counts, shares, notifications, realtime payloads, media storage and signed URLs.
+- A non-friend must not bypass the lock by guessing IDs or calling APIs directly.
+- Evaluate block first; then Profile Lock for non-friends; then each field/content audience. Fail closed on errors.
+- Do not leak whether hidden posts, photos, friends, or About fields exist.
+- Re-check current friendship and lock state on every protected read/action; do not rely on stale client state or cached authorization.
+
+### Required tests
+
+- With Profile Lock on, a stranger sees only permitted basic identity and Add Friend + Message (if Message is allowed); Follow and all content tabs are absent.
+- A stranger cannot read profile fields/posts/photos through direct URLs, API/RPC, search, feed previews, realtime, or media URLs.
+- A can send a friend request; before acceptance A cannot see Friends-only content.
+- After B accepts, A becomes a friend and can see Friends-audience posts/fields, but not Only Me or excluded content.
+- If B declines or the request remains pending, A remains a non-friend and sees no protected content.
+- Removing the friendship or blocking either direction revokes Friends-only access immediately.
+- Existing followers are not treated as friends and do not see Friends-only content.
+- Profile Lock prevents new Follow actions even through direct API/RPC calls.
+- Enabling Profile Lock switches connection mode to Friend Requests without converting existing followers or accepted friendships.
+- Disabling Profile Lock does not silently publish private fields/posts or convert relationship edges.
+- Message visibility and send permission remain independently controlled.
+- Verify no leaks through counts, thumbnails, cache, notifications, comments, reactions, shares, and signed media URLs.
+
+### Status
+
+- **Architecture:** specified here.
+- **Main implementation:** Profile Lock behavior has not been verified in the audited Main files.
+- **Database enforcement and tests:** pending developer implementation/review.
+- **Live Supabase:** not verified.
+- **Authorization:** this specification does not authorize code, SQL, live settings, merge, or deployment changes.
