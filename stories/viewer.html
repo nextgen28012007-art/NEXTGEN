@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#0878df">
+<title>NEXTGEN — Story Viewer</title>
+<link rel="stylesheet" href="../assets/css/winter-theme.css">
+<link rel="stylesheet" href="../assets/css/social-platform.css">
+<script src="../admin/config.js"></script>
+<script type="module" src="viewer.js"></script>
+</head>
+<body>
+<header class="ng-topbar">
+  <a class="ng-brand" href="../index.html" aria-label="NEXTGEN Home"><img src="../assets/brand/nextgen-logo.svg" alt="NEXTGEN"></a>
+  <nav class="ng-nav" aria-label="Story navigation"><a href="../index.html">Home</a><a href="editor.html">Create Story</a></nav>
+</header>
+<main class="ng-story-page">
+  <section id="storyViewerCard" class="ng-card ng-story-viewer" hidden>
+    <div class="ng-story-viewer-head"><strong id="storyViewerAuthor">NEXTGEN Member</strong><span id="storyViewerExpiry"></span></div>
+    <img id="storyViewerImage" alt="Story photo">
+    <p id="storyViewerCaption"></p>
+    <div class="ng-story-form-actions"><a href="../index.html">Back to Home</a><button id="storyDelete" class="ng-post-action ng-post-delete" type="button" hidden>Delete my story</button></div>
+  </section>
+  <p id="storyViewerStatus" class="ng-hint" role="status" aria-live="polite">Loading story…</p>
+</main>
+</body>
+</html>
