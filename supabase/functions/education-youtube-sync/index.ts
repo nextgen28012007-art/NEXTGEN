@@ -118,6 +118,6 @@ Deno.serve(async (req: Request) => {
     }, origin);
   } catch (error) {
     console.error("Official Education YouTube sync failed:", error);
-    return reply(502, { error: "Official YouTube sync failed. Existing verified feed was not intentionally changed." }, origin);
+    return reply(502, { error: "Official YouTube sync did not complete. Retry after checking the configured YouTube API and database permissions." }, origin);
   }
 });
