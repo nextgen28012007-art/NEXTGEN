@@ -70,6 +70,12 @@
 
 **Consequences:** Each workflow needs an approved scope, working UI action, data/API contract, server-side authorization, persistence, loading/empty/error/retry states, accessibility/responsive verification, negative-path tests and operational/rollback ownership. Production certification also requires host/Auth configuration checks, backup/restore evidence and independent security review.
 
+## ADR-012 — Re-block cooldown after unblocking
+
+**Decision:** After a user unblocks another account, that same user must not be able to block the same account again until 16 hours have elapsed.
+
+**Consequences:** Enforce the cooldown in the database/backend using the authoritative unblock timestamp; UI timers or client-side checks are not security controls. Reject early re-block attempts with a stable cooldown error and expose the remaining wait only as safe user feedback. The rule is directional: it applies to the same blocker/target pair.
+
 ## Cross-cutting architecture requirements
 
 - **Identity:** use the authenticated Supabase user identity; never trust browser-supplied role or user IDs for authorization.
