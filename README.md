@@ -2,63 +2,59 @@
 
 **One Platform. Endless Possibilities.**
 
-NEXTGEN is a bilingual (বাংলা + English) digital platform planned for Bangladesh and a global audience.
+NEXTGEN is a bilingual (বাংলা + English) platform for social connection, learning, business and creative work.
 
-## Brand
-- Theme: Modern Teal
-- Background: #071C24
-- Cards: #102C35
-- Primary: #13B8A6
-- Accent: #35D5C5
-- Text: #FFFFFF
-- Secondary text: #A8C5C9
+## Current approved application scope
 
-## Current application scope
-1. NEXTGEN AI
-2. NEXTGEN Business
-3. NEXTGEN Education
-4. NEXTGEN Design
-5. NEXTGEN Community
-6. Account and ordinary User Panel
-7. Payment System
+- Core social experience: Home, Profile, Friends, Messaging and More.
+- NEXTGEN AI.
+- NEXTGEN Business.
+- NEXTGEN Education — School, College, Polytechnic, University, Skills and Online Courses, with a dedicated NEXTGEN Education AI.
+- NEXTGEN Design.
+- Community, subject to its separately tracked availability/rollout decision.
+- Ordinary User Panel and account services.
+- Payment and subscription records, where enabled.
 
-**Administration UI is deferred and is not part of the current User Panel or current application navigation.** Owner Panel, Super Admin, Admin and Moderator screens/routes must not be added unless the Owner explicitly requests that work again.
+Tools and Developer are excluded from the approved active scope; existing folders are legacy code and must not be re-advertised or extended without a scope reversal.
 
-## Active stack
-- Supabase PostgreSQL + Supabase Auth (project ref: `pmxplsuezcyxcvypvkmt`, Singapore region).
-- Static HTML/CSS/JavaScript frontend.
-- Browser uses the Supabase project URL and a publishable key only.
-- Private database operations are exposed through narrowly scoped, server-authorized RPCs.
-- Hosting/deployment is deferred until the hosting details are supplied and reviewed.
+## Administration UI is deferred
 
-## Identity and authorization foundation
-- `public.user_profiles` plus private roles, permissions, role assignments, permission grants, business workspaces/memberships and audit logs exist as backend groundwork.
-- RLS is enabled on the private authorization tables; direct browser access to the private schema is denied.
-- Signup trigger creates a profile for each new Auth user.
-- Existing role/permission RPCs and Owner-related database objects are backend-only groundwork. They do not authorize exposing an Admin/Owner UI or adding administrative navigation to the User Panel.
-- Do not modify or expose these backend objects as part of the Admin UI deferral task.
+The Admin UI pages, scripts and styles have been removed on branch chore/defer-admin-panel. PR #44 is open and not merged. Until it is merged, main and Production still contain the prior Admin UI.
 
-## Admin UI status
-- The Admin UI pages, scripts and styles have been removed from the `chore/defer-admin-panel` branch.
-- `admin/config.js` is retained only as shared public Supabase browser configuration because existing ordinary application pages load it. It is not an Admin Panel page or authorization feature.
-- Do not recreate Admin, Owner, Super Admin or Moderator screens, routes, menus or blueprints until the Owner explicitly requests them.
+- No Admin Panel, Owner Panel, Super Admin, Admin or Moderator UI belongs in the ordinary User Panel or current navigation.
+- Do not create a new Admin blueprint, page, menu or route unless the Owner explicitly requests that work again.
+- admin/config.js is retained only as shared public Supabase browser configuration because ordinary pages still import it. It is not an Admin UI page and contains no service-role secret.
+- Existing private authorization/database groundwork was not modified by the Admin UI removal.
 
-## Important limitations
-- Removing the Admin UI does not make the whole platform production-ready.
-- Auth email delivery/password recovery, complete frontend User Panel integration, module APIs, tenant-scoped business operations, payment processing, automated browser tests, independent security review and hosting deployment remain outstanding.
-- Private tables intentionally have RLS enabled with no direct client policies; access is through trusted, narrowly scoped functions.
-- Legacy MySQL and Firebase files are historical only; do not configure them as the active backend.
+PR: https://github.com/nextgen28012007-art/NEXTGEN/pull/44
 
-## Documentation
-- [Platform architecture](docs/PLATFORM_ARCHITECTURE.md)
-- [Implementation status](docs/IMPLEMENTATION_STATUS.md)
+## Active technical architecture
+
+- Frontend: static HTML, CSS and JavaScript modules.
+- Identity: Supabase Auth.
+- Source of truth: Supabase PostgreSQL with grants, RLS, constraints and indexes.
+- API: Supabase Data API, narrowly scoped PostgreSQL RPCs and Supabase Edge Functions.
+- AI: server-side provider adapters; never expose provider keys in browser code.
+- Hosting target: Cloudflare Pages; deployed host settings must be verified independently.
+- GitHub: source control, pull requests and automated browser checks.
+
+Legacy MySQL/Firebase/Laravel files are not the active backend. No deployed Laravel/MySQL API server is claimed.
+
+## Architecture and implementation documentation
+
+- [Authoritative architecture](docs/ARCHITECTURE.md)
+- [Page-by-page blueprint](docs/PAGE_BY_PAGE_BLUEPRINT.md)
+- [Button-by-button navigation map](docs/BUTTON_NAVIGATION_MAP.md)
+- [Actual repository structure](docs/PROJECT_STRUCTURE.md)
+- [Supabase API contract](backend/API_CONTRACT.md)
+- [Database, API and security verification](docs/DATABASE_API_SECURITY_VERIFICATION.md)
+- [Final integration matrix and release gates](docs/FINAL_INTEGRATION_MATRIX.md)
+- [Security hardening history](docs/SECURITY_HARDENING.md)
+- [Browser E2E guide](docs/BROWSER_E2E.md)
 - [Supabase setup](docs/SUPABASE_SETUP.md)
-- [Backend readiness](backend/README.md)
 
-## Security principles
-- Deny access by default and enforce authorization in the database/server, not only in the UI.
-- Never expose service-role or secret keys to browser code or GitHub.
-- Scope business records to their owning workspace.
-- Verify payment status server-side before changing transaction state.
-- Isolate untrusted code execution from the main application.
-- A feature is complete only after its workflow, backend validation, authorization, persistence, error handling and tests pass.
+## Completion rule
+
+A feature is complete only when its approved UI workflow, API/database behavior, server-side authorization, persistence, loading/error states, accessibility, responsive behavior and relevant automated tests pass. A route shell, preview, unmerged PR or green partial test suite is not production certification.
+
+No PR merge, Supabase mutation or Production deployment is authorized by this documentation update.
