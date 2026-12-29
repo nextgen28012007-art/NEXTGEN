@@ -22,6 +22,24 @@ test.describe("NEXTGEN Education rebuilt workspace", () => {
     await expect(page.locator('a[href="https://www.youtube.com/@NEXTGENOfficial-cls"]')).toHaveCount(1);
   });
 
+  test("provides separate dedicated routes for every Education system", async ({ page }) => {
+    const routes = [
+      ["courses", /Courses & Learning/i], ["course-details", /Course Details/i],
+      ["classes", /Video Classes/i], ["assignments", /Assignments & Homework/i],
+      ["exams", /Exams & Quizzes/i], ["results", /Results & Progress/i],
+      ["certificates", /Certificates/i], ["ai", /Education AI/i],
+      ["student", /Student Workspace/i], ["teacher", /Teacher Workspace/i],
+      ["institutions", /Institution Management/i], ["planner", /Study Planner/i],
+      ["library", /Digital Library/i], ["notifications", /Education Notifications/i]
+    ] as const;
+    await page.goto("/education/");
+    for (const [route, heading] of routes) {
+      await expect(page.locator('a[href="' + route + '/"]')).toHaveCount(1);
+      await page.goto("/education/" + route + "/");
+      await expect(page.getByRole("heading", { name: heading })).toBeVisible();
+    }
+  });
+
   test("renders the new workspace on a narrow mobile viewport", async ({ page }) => {
     await page.setViewportSize({ width: 360, height: 800 });
     await page.goto("/education/");
