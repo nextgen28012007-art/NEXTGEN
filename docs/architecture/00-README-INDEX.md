@@ -26,6 +26,7 @@ This package consolidates the platform-wide architecture decisions and Developer
 12. [Developer Tasks, Testing & Release Acceptance](12-developer-tasks-testing-release-acceptance.md)
 13. [Canonical Architecture Gap Closure & Detailed Handoff](13-canonical-architecture-gap-closure.md)
 14. [Repository Discovery Baseline](14-repository-discovery-baseline.md)
+15. [Architecture Finalization Register & Owner Handoff](15-architecture-finalization-register.md)
 
 ## Authority and conflict resolution
 
