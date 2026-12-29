@@ -363,3 +363,15 @@ with check ((select private.is_active_owner()) or (created_by=(select auth.uid()
 
 grant select on public.edu_courses,public.edu_chapters,public.edu_lessons to anon,authenticated;
 grant select,insert,update on public.edu_institutions,public.edu_institution_members,public.edu_courses,public.edu_chapters,public.edu_lessons,public.edu_enrollments,public.edu_lesson_progress,public.edu_assignments,public.edu_assignment_submissions,public.edu_exams,public.edu_exam_questions,public.edu_exam_attempts,public.edu_exam_answers,public.edu_certificates,public.edu_study_plans,public.edu_library_items to authenticated;
+
+
+-- Expose only the current caller's Owner boolean to the Education UI.
+create or replace function public.edu_is_active_owner()
+returns boolean
+language sql stable security definer
+set search_path = ''
+as $$
+  select private.is_active_owner();
+$$;
+revoke all on function public.edu_is_active_owner() from public, anon;
+grant execute on function public.edu_is_active_owner() to authenticated;
