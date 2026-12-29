@@ -41,7 +41,7 @@ For every control specify: visible label, location, allowed actor, preconditions
 | Profile My Content | Filter to author's posts | Stable chronological pagination |
 | Photos | Filter author's photo posts | Must not become a second upload composer |
 | Edit Personal Details | Open identity form | `/profile/personal-details.html` |
-| Save profile | Validate and persist own profile | Unique username conflict shown inline |
+| Save profile | Validate and persist permitted own profile fields | Username is system-assigned and read-only; no username edit or conflict flow in User Panel |
 
 ## Friends
 
