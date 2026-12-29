@@ -8,6 +8,7 @@
 
 | Deliverable | Status | Evidence |
 |---|---|---|
+| Cross-document consistency audit | PASS WITH EXPLICIT GATES; material documentation conflicts corrected; staged feature detail and Owner/provider decisions remain blocked | [Architecture Document Consistency Audit](ARCHITECTURE_DOCUMENT_CONSISTENCY_AUDIT.md) |
 | Numbered developer entry guide and blueprint reading order | COMPLETE as developer handoff index | [00 — Developer Start Here](00_DEVELOPER_START_HERE.md) |
 | System architecture, layers and trust boundaries | COMPLETE as design specification | [ARCHITECTURE.md](ARCHITECTURE.md) |
 | Owner decisions and product boundaries | COMPLETE as recorded decisions | [ARCHITECTURE_DECISIONS.md](ARCHITECTURE_DECISIONS.md) |
