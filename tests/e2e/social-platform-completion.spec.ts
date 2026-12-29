@@ -13,7 +13,9 @@ test("Home Feed exposes Public, Friends and Only Me audience choices", async ({ 
   await expect(page.locator('[data-feed-mode="for_you"]')).toHaveText("For You");
   await expect(page.locator('[data-feed-mode="latest"]')).toHaveText("Latest");
   const feedScript = readFileSync("assets/js/home-feed.js", "utf8");
-  expect(feedScript).toContain(".range(feedOffset, feedOffset + 59)");
+  expect(feedScript).toContain("feedQuery.limit(60)");
+  expect(feedScript).toContain("feedQuery.or(");
+  expect(feedScript).toContain("feedCursor = { created_at: lastPost.created_at, id: lastPost.id }");
   expect(feedScript).toContain('loadFeed({ append: true })');
 });
 
