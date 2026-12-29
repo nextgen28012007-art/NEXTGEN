@@ -3797,3 +3797,134 @@ Developer must not silently alter event scope, notification wording, visual desi
 - Existing repository implementation and schema have not been inventoried or verified by this architecture update.
 - Concrete table/function/file mapping, provider configuration, implementation, tests, Main merge, live Supabase changes, and production deployment remain pending.
 - No application code, SQL migration, test, Main Branch, live Supabase, merge, or production deployment was changed by this blueprint update.
+
+## 27.16 Owner direction — familiar social-network notification experience
+
+The Notification Center should feel immediately understandable to users familiar with mainstream social networks, including Facebook's broad interaction patterns, while remaining an original NEXTGEN product. This is a product-usability reference only, not permission to reproduce another service's protected expression.
+
+Originality requirements:
+- Use the product name **NEXTGEN Notifications** in product documentation and NEXTGEN's own visual identity.
+- Create original screen composition, spacing, typography, color tokens, iconography, illustrations, microcopy, motion, and interaction details under the approved NEXTGEN Design System.
+- Do not copy Facebook's exact notification screen, visual hierarchy, icon treatments, text, branded assets, source code, or distinctive trade dress.
+- Common functional concepts (notification list, unread indicator, friend request, reaction, comment, mention, group invitation, date grouping, and notification preferences) may be implemented in an original way.
+- Do not imply affiliation with or endorsement by another platform.
+
+## 27.17 Notification Center information architecture and row behavior
+
+Primary screen title: **Notifications**. The global bell opens the Notification Center. Keep the page focused on notifications; do not mix in a general social activity feed.
+
+Screen structure:
+1. Header: title “Notifications”; unread indicator/count; settings shortcut. A contextual “Mark all as read” action is available without crowding the header.
+2. Filter row: All, Unread, and category filters. On narrow screens, category filters may scroll horizontally only if touch-accessible and visually clear; the page itself must not require horizontal scrolling.
+3. Optional time grouping: New, Today, Earlier, using the user's local display time while preserving server timestamps and stable ordering.
+4. Notification rows: original NEXTGEN icon/avatar composition, concise event-specific text, relative time, unread visual marker, and optional request/action controls.
+5. Older items load by stable cursor pagination. Do not load the entire notification history at once.
+6. Empty state explains that new activity will appear here; it must not pressure users or fabricate sample events.
+7. Loading, offline, stale, retry, no-filter-results, restricted destination, and session-expired states are explicitly designed.
+
+Row anatomy:
+- Actor avatar or an original category icon when there is no individual actor.
+- One concise sentence with the actor and action, e.g. “Rafi sent you a friend request” or “Mina commented on your post.”
+- Object context only when currently authorized, such as a safe post thumbnail or group name. Never show private message text or hidden content in the row by default.
+- Timestamp and unread indicator.
+- For actionable events (friend request, invitation, tag approval), show clear inline actions only if the action can be securely performed and its current state is still pending.
+- Tapping the non-action area opens the canonical destination. Inline action buttons must not also trigger row navigation.
+- Read/unread state must be visually clear without relying on color alone.
+- A row's appearance and icon must be original NEXTGEN design components, not copied from another platform.
+
+## 27.18 Event catalog — what each notification means and where it opens
+
+Every event below is conditional on its source module being implemented, approved, and authorized. Use concise, human-readable, localized copy. Do not emit notifications for events that the recipient is not entitled to know.
+
+### A. Friends and connections
+- Friend Request Received: “{name} sent you a friend request.” Open the specific request in Received Requests; inline Accept and Delete/Decline controls may appear.
+- Friend Request Accepted: “{name} accepted your friend request.” Open the actor's canonical profile or Friends destination.
+- Follow: only if the product's Follow notification policy explicitly enables it; open the canonical profile.
+- Friend invitation/reminder: out of scope by default; no unsolicited reminders or contact harvesting.
+
+### B. Posts and content
+- Post Reaction: “{name} reacted to your post.” Open the post if it remains visible to the recipient.
+- Multiple Reactions: aggregate compatible high-volume events into an original summary such as “{name} and {count} others reacted to your post.” Do not group comments or actionable events into this summary.
+- Comment: “{name} commented on your post.” Open the relevant comment.
+- Reply: “{name} replied to your comment.” Open the comment thread at the reply.
+- Mention: “{name} mentioned you in a post/comment.” Open the authorized source and relevant context.
+- Direct Share: notify only recipients of a supported direct share, or the original author when a separately approved product event requires it. Do not notify the source author merely because someone copied a link.
+- Tag Request: “{name} wants to tag you.” Open Tag Review; show Approve/Reject only while the request remains pending.
+- Tag Approved/Rejected: notify the requester only where the tagging policy permits; open the source post/profile context if still authorized.
+- Saved post: no notification to the post author merely because another user saved their post.
+- Profile visit: no notification by default.
+
+### C. Messages
+- New Personal Message: generic safe text such as “New message from {name}.” Never include message body in push or lock-screen preview by default.
+- Group Message: “New activity in {group}” or “New message in a group.” Respect group mute and membership privacy; avoid revealing hidden group names.
+- Channel Post: “New post in {channel}” only when channel notification preferences allow it.
+- Message Request: “{name} sent you a message request.” Open Requests, not the private chat directly, until accepted.
+- Mention/Reply/Reaction: event-specific alert when supported and not muted; do not expose private message content in previews.
+- Message sent/read/delivered by the recipient: do not create noisy notifications for ordinary delivery receipts.
+
+### D. Groups and community
+- Group Invitation: open invitation details with Accept/Decline while pending.
+- Join Request Decision: notify the requester of acceptance/decline according to group policy.
+- Membership or Role Change: notify the affected member when the change affects their access or responsibilities.
+- Group Event/Announcement: only explicit, opt-in or policy-approved announcements; respect mute and frequency controls.
+- Moderator Action: notify only the affected user and only with the information allowed by the moderation/appeal policy. Never reveal reporter identity or confidential investigation details.
+
+### E. Education and other approved modules
+- Assignment, exam, class, course, or announcement reminders may be added only when the Education module defines the event, recipient, schedule, opt-in/preferences, and destination.
+- No notification should be invented from a planned but unimplemented Education feature.
+- Account/security alerts are a separate high-importance category, with minimal sensitive detail and a secure account-settings destination.
+
+## 27.19 Category filters and settings labels
+
+Recommended category filters:
+- All
+- Unread
+- Friends
+- Posts
+- Messages
+- Groups
+- Education (only when active)
+- Account & Security
+
+A category appears only if its module/category is enabled for the current release or useful as a stable preference setting. Empty categories must not clutter the primary filter row.
+
+Settings:
+- In-app notifications by category.
+- Push notifications by category.
+- Message/group/channel mute controls remain owned by Messages and are reflected here; avoid contradictory duplicate controls.
+- Lock-screen preview: Hide details (default) / Show safe details, subject to source privacy.
+- Quiet hours if implemented and approved.
+- Device notification permission status with clear OS-settings guidance.
+- Do not provide a global “turn off all security alerts” control for essential account-security events.
+
+## 27.20 Interaction rules and safeguards
+
+- Friend Request rows expose inline actions only while the request is pending. After Accept/Decline, update the row from authoritative server state; repeated taps are idempotent.
+- Tag and group invitation actions follow the same pending-state rule.
+- Reaction/comment/reply rows navigate to the source; they do not perform source actions directly.
+- Mark Read/Unread changes only the recipient's notification state; it never changes the underlying post, message, friendship, membership, or source object.
+- Dismiss/Delete removes or hides only the notification record according to retention policy; it never deletes the source content.
+- Mark All Read is scoped to the authenticated user and should provide clear completion feedback.
+- Tapping a notification must reauthorize the source at that moment. If access has changed, show a neutral unavailable state.
+- No automatic follow, friend request, group join, message acceptance, or content reaction occurs merely by opening a notification.
+- No surprise sounds, excessive animation, or aggressive badges. Respect system accessibility and reduced-motion settings.
+
+## 27.21 Release acceptance for the social-style experience
+
+The release is accepted only when:
+1. The Notification Center is recognizable and easy to understand, but uses original NEXTGEN design and assets.
+2. Every enabled event category has exact trigger, recipient, copy key, row action, destination, preference, privacy rule, and test.
+3. Actionable notifications show only current pending actions and cannot be double-applied.
+4. All row destinations reauthorize source content and membership.
+5. No hidden post, private message, private group, blocked relationship, reporter identity, or confidential moderation information leaks through rows, counts, avatars, thumbnails, push, or Realtime.
+6. Unread count, grouping, pagination, Mark Read/Unread, and Mark All Read remain correct under concurrent events and retries.
+7. Push-off, mute, quiet hours, lock-screen privacy, OS permission denial, and account switching behave as specified.
+8. UI review confirms no copied third-party logos, assets, exact screen composition, proprietary copy, or distinctive branded iconography.
+9. All enabled event types pass the developer's RLS, API, retry, accessibility, responsive, and deep-link acceptance tests.
+
+## 27.22 Status of Owner's latest direction
+
+- Owner's direction for a familiar mainstream social-network notification experience, implemented with original NEXTGEN identity and no copying of protected expression, is recorded.
+- The event-by-event catalog, row anatomy, filters, settings, inline-action rules, and release acceptance criteria are specified.
+- Existing application UI, event producers, notification schema, push provider, and repository implementation have not been inspected or changed by this architecture addition.
+- This section does not authorize Main merge, production deployment, or live Supabase changes.
