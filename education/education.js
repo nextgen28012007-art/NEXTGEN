@@ -13,8 +13,9 @@ function renderWorkspaces(){
  const roles=new Set(memberships.map(x=>x.role));
  if(user)roles.add("student");
  if(user&&roles.has("owner"))roles.add("institution_admin");
- const items=[["student","Student workspace","Courses, assignments, exams, results, progress and your temporary Education AI sessions.","#student-tools","◉"],["teacher","Teacher workspace","Manage courses, chapters, lessons, assignments, questions, exams and released results.","#catalog","✎"],["institution_admin","Institution workspace","Manage institution profile, memberships, academic structure and teacher access.","#workspace","▦"],["owner","NEXTGEN Owner workspace","Platform-level oversight and education configuration.","#workspace","◆"]];
- const visible=items.filter(x=>roles.has(x[0]));\n $("syncOfficialClasses").hidden=!roles.has("owner");
+ const items=[["student","Student workspace","Courses, assignments, exams, results, progress and temporary Education AI sessions.","student/","◉"],["teacher","Teacher workspace","Manage courses, lessons, assignments, exams and results.","teacher/","✎"],["institution_admin","Institution workspace","Manage institution profile, memberships and academic structure.","institutions/","▦"],["owner","NEXTGEN Owner workspace","Platform-level oversight and Education configuration.","institutions/","◆"]];
+ const visible=items.filter(x=>roles.has(x[0]));
+ $("syncOfficialClasses").hidden=!roles.has("owner");
  if(!visible.length){empty(root,"Sign in to access Education. Your Student workspace will use your existing NEXTGEN account.");return}
  visible.forEach(([role,title,desc,href,icon])=>{const card=node("article","workspace-card");card.append(node("span","role-icon",icon),node("h3","",title),node("p","",desc));const link=node("a","", "Open workspace →");link.href=href;card.append(link);root.append(card)});
  $("roleCount").textContent=visible.length;
@@ -23,7 +24,7 @@ function renderCourses(){
  const root=$("courseGrid"),q=$("courseSearch").value.trim().toLowerCase();root.replaceChildren();
  const found=courses.filter(c=>(level==="All"||c.education_level===level)&&[c.title,c.subject,c.description,c.education_level].join(" ").toLowerCase().includes(q));
  if(!found.length){empty(root,"No published courses found for this filter.");return}
- found.forEach(c=>{const card=node("article","course-card");card.append(node("span","tag",c.education_level||"Course"),node("div","subject",(c.subject||"GENERAL").toUpperCase()),node("h3","",c.title),node("p","",c.description||"Course details will be available soon."));const meta=node("p","",[(c.course_code||""),c.delivery_mode||"Self-paced"].filter(Boolean).join(" · "));card.append(meta);const btn=node("button","", "View course");btn.type="button";btn.addEventListener("click",()=>toast("Course detail and enrollment workflow is being connected to the Education database."));card.append(btn);root.append(card)});
+ found.forEach(c=>{const card=node("article","course-card");card.append(node("span","tag",c.education_level||"Course"),node("div","subject",(c.subject||"GENERAL").toUpperCase()),node("h3","",c.title),node("p","",c.description||"Course details will be available soon."));const meta=node("p","",[(c.course_code||""),c.delivery_mode||"Self-paced"].filter(Boolean).join(" · "));card.append(meta);const btn=node("a","course-open","View course →");btn.href="course-details/?id="+encodeURIComponent(c.id);card.append(btn);root.append(card)});
 }
 function renderClasses(){
  const root=$("classGrid");root.replaceChildren();
@@ -43,7 +44,8 @@ async function syncOfficialClasses(){
  }catch(error){console.error("Official channel sync failed",error);toast("Official channel sync is unavailable. Check server configuration.")}
  finally{button.disabled=false;button.textContent="Sync official channel"}
 }
-\nasync function findOfficialVideos(){
+
+async function findOfficialVideos(){
  const query=$("educationVideoQuery")?.value?.trim()||"";
  const root=$("educationAiVideoResults"),button=$("educationVideoSearch");
  if(!query){empty(root,"Enter a subject, chapter or topic to find an official class video.");return}
@@ -87,5 +89,6 @@ async function load(){
 }
 $("courseSearch").addEventListener("input",renderCourses);
 $("levelFilters").addEventListener("click",event=>{const btn=event.target.closest("button[data-level]");if(!btn)return;level=btn.dataset.level;document.querySelectorAll("#levelFilters button").forEach(el=>el.classList.toggle("active",el===btn));renderCourses()});
-if($("educationVideoSearch"))$("educationVideoSearch").addEventListener("click",findOfficialVideos);\nif($("syncOfficialClasses"))$("syncOfficialClasses").addEventListener("click",syncOfficialClasses);
+if($("educationVideoSearch"))$("educationVideoSearch").addEventListener("click",findOfficialVideos);
+if($("syncOfficialClasses"))$("syncOfficialClasses").addEventListener("click",syncOfficialClasses);
 load().catch(error=>{console.error("Education initialization failed",error);toast("Education could not load. Please try again.")});
