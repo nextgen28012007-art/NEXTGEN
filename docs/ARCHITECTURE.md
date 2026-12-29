@@ -183,6 +183,8 @@ These documents define the intended behavior and handoff contract; they do not c
 - [Workflow & Interaction Catalogue](WORKFLOW_INTERACTION_CATALOGUE.md)
 - [UI System & Screen-State Specification](UI_SYSTEM_AND_SCREEN_STATE_SPEC.md)
 - [Data Lifecycle & Operations Contract](DATA_LIFECYCLE_AND_OPERATIONS.md)
+
+- [Architecture Completion Specification](ARCHITECTURE_COMPLETION_SPEC.md) — trust boundaries, consistency/concurrency, cross-module authorization, failure recovery, observability, environment/secrets, migrations, storage, privacy, accessibility and release/rollback architecture.
 - [Page-by-Page Blueprint](PAGE_BY_PAGE_BLUEPRINT.md)
 - [Button-by-Button Navigation Map](BUTTON_NAVIGATION_MAP.md)
 - [Supabase API Contract](../backend/API_CONTRACT.md)
