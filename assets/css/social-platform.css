@@ -292,3 +292,8 @@ body.ng-story-viewer-page{min-width:320px;min-height:100vh;background:#071a2d;co
 .ng-story-viewer-status{max-width:600px;margin:40px auto;padding:16px;color:#fff;text-align:center}
 .ng-story-viewer-status[data-state="error"]{color:#ffd1d1}
 @media(max-width:520px){.ng-story-stage{padding:10px}.ng-story-stage-media>img{max-height:calc(100vh - 170px)}.ng-story-nav{width:34px;height:48px}.ng-story-stage-foot{align-items:flex-start;flex-direction:column}}
+
+
+.ng-menu-signout{display:block;width:100%;margin-top:5px;padding:10px;border:0;border-top:1px solid #e5f1fa;background:#fff;color:#a52b36;text-align:left;font:inherit;font-weight:750;cursor:pointer}
+.ng-menu-signout:hover{background:#fff5f5}
+.ng-menu-signout:disabled{opacity:.6;cursor:wait}
