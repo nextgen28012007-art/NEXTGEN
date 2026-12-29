@@ -9,7 +9,7 @@
 |---|---|---|---|
 | Home — / | Social home feed and the only feed-post composer | Global Home; links to Profile, Friends, Features, Messaging, More, Notifications | Post composer is present; verify auth gating, post/photo limits, audience visibility, realtime feed and My Content consistency. Stories remain a separate Home-created surface. |
 | Profile — /profile/ | Own profile and My Content | Global Profile; Personal Details; Friends | Profile metadata form and social links exist. Published posts/photos must render under My Content; the current main markup still contains placeholder copy for posts/photos. |
-| Personal Details — /profile/personal-details.html | Edit display identity details | Profile → Personal Details | Separate from interests/background/bio fields. Validate username uniqueness and safe display-name updates. |
+| Personal Details — /profile/personal-details.html | Edit display identity details | Profile → Personal Details | Separate from interests/background/bio fields. Display name is editable; username is system-assigned and read-only, not user-editable. |
 | Friends — /friends/ | Requests, friends, followers, following, blocked users and discovery | Global Friends; Friend Requests; Profile social links | Tabs/search/refresh/load-more controls exist. Verify all dynamic accept/reject/cancel/unfriend/follow/unfollow/block/unblock actions with multiple accounts. After unblocking a user, the same blocker cannot re-block that same target for 16 hours; enforce in DB/backend. |
 | Features — /features/ | Approved primary workspace catalogue | Global Features | Target: show only approved active workspaces (AI, Business, Education and Design; Community only when its separately approved rollout permits). Tools and Developer are excluded. Main still advertises legacy entries; navigation correction is a release blocker. |
 | Messaging — /messaging/ | Direct text conversations | Global Messaging; user search; conversation list | Current main is one-to-one text messaging. AI & Smart Messaging is disabled. Group messaging and media transfer remain separately staged work, not presumed live. |
@@ -32,9 +32,9 @@
 
 | Page / route | Page blueprint | Primary controls / data | Status boundary |
 |---|---|---|---|
-| Account Dashboard — /account/ | Signed-in overview, plan summary, recent activity and account links | Auth session; profile; user_subscriptions; account_activity | Existing ordinary User Panel page. Dashboard is not a More-menu destination; this route remains an ordinary account landing page only if retained in the User Panel design. It must contain no Admin Panel, Owner Panel, Super Admin, Admin or Moderator UI or links. |
+| Account landing — /account/ | Signed-in overview, plan summary, recent activity and account links | Auth session; profile; user_subscriptions; account_activity | Ordinary account landing page, not a general More-menu Dashboard destination. It must contain no Admin Panel, Owner Panel, Super Admin, Admin or Moderator UI or links. |
 | Auth — /account/auth.html | Register, sign in, forgot password, email OTP verification, recovery OTP, new password and MFA challenge | Supabase Auth; account activity | UI and Auth integration exist. Verify actual email delivery, fresh-account signup, recovery, OTP expiry/replay, and MFA challenge in real accounts. Email OTP policy remains 8 digits. |
-| Profile — /account/profile.html | Edit display name, username, email display, phone and bio | user_profiles | Verify field-level grants, unique username behavior, validation and save feedback. |
+| Profile — /account/profile.html | Edit permitted display name, email display, phone and bio; show system-assigned username read-only | user_profiles | Verify field-level grants, username immutability, validation and save feedback. |
 | Security — /account/security.html | Change password, enroll/verify/remove TOTP, global sign-out | Supabase Auth MFA/session APIs | Controls exist. TOTP enrollment/removal and session invalidation need real account tests. Do not confuse TOTP digit length with email OTP length. |
 | Privacy — /account/privacy.html | Profile discoverability and personalization preferences | user_privacy_preferences | Defaults are opt-out. Verify that every consumer actually enforces these preferences before enabling dependent features. |
 | Notifications — /account/notifications.html | Notification preferences, inbox, refresh and mark all read | user_notification_preferences, user_notifications, Realtime | Preferences and inbox schema exist. Verify event producers, unread counts, realtime, delivery and per-user isolation. |
@@ -58,7 +58,7 @@
 
 | Route | Purpose | Required behavior |
 |---|---|---|
-| /workspace/ | Separate personal Tasks & Notes workspace | Account-owned cloud persistence; no local-only durable source of truth. |
+| /workspace/ | Legacy alias only; redirect to `/account/workspace.html` if retained for compatibility | Do not create a second workspace page or separate data source. Canonical Tasks & Notes workspace is `/account/workspace.html`. |
 | /account/notifications.html | Also serves global notification destination | Same signed-in inbox; no duplicate notification source. |
 | /features/ | Approved workspace directory | Hide excluded legacy modules and all admin destinations. |
 | /more/ | Secondary destinations | Do not list Dashboard, Subscription Management or Admin/Owner links. |
