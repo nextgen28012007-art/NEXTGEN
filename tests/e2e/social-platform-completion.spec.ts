@@ -13,7 +13,7 @@ test("Home Feed exposes Public, Friends and Only Me audience choices", async ({ 
   await expect(page.locator('[data-feed-mode="for_you"]')).toHaveText("For You");
   await expect(page.locator('[data-feed-mode="latest"]')).toHaveText("Latest");
   const feedScript = readFileSync("assets/js/home-feed.js", "utf8");
-  expect(feedScript).toContain(".range(feedOffset, feedOffset + 29)");
+  expect(feedScript).toContain(".range(feedOffset, feedOffset + 59)");
   expect(feedScript).toContain('loadFeed({ append: true })');
 });
 
@@ -157,4 +157,18 @@ test("Home Stories use dedicated editor/viewer pages and private expiring media"
   expect(migration).toContain("expires_at > now()");
   expect(migration).toContain("set public = false");
   expect(migration).toContain("home_stories_visible_read");
+});
+
+
+test("Story editor and viewer routes load as separate responsive pages", async ({ page }) => {
+  const editorResponse = await page.goto("/stories/editor.html");
+  expect(editorResponse).not.toBeNull();
+  expect(editorResponse!.status()).toBeLessThan(400);
+  await expect(page.getByRole("heading", { name: "Create a Story" })).toBeVisible();
+  await expect(page.locator("#storyForm")).toBeAttached();
+
+  const viewerResponse = await page.goto("/stories/viewer.html");
+  expect(viewerResponse).not.toBeNull();
+  expect(viewerResponse!.status()).toBeLessThan(400);
+  await expect(page.locator("#storyViewerStatus")).toBeVisible();
 });
