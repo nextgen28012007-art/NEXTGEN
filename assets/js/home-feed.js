@@ -615,6 +615,22 @@ async function publishPost(event) {
   await loadFeed();
 }
 async function init() {
+  const signOutButton = $("homeSignOutButton");
+  if (signOutButton) {
+    signOutButton.addEventListener("click", async () => {
+      if (!supabase) { status("Account service is unavailable. Refresh and try again.", true); return; }
+      signOutButton.disabled = true;
+      signOutButton.textContent = "Signing out…";
+      const { error } = await supabase.auth.signOut();
+      if (error) {
+        signOutButton.disabled = false;
+        signOutButton.textContent = "Sign out";
+        status("Could not sign out. Please try again.", true);
+        return;
+      }
+      location.replace("account/auth.html");
+    });
+  }
   if (!supabase) {
     setComposerEnabled(false);
     status("NEXTGEN Supabase configuration is missing.", true);
