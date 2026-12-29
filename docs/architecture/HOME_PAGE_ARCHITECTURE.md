@@ -680,3 +680,136 @@ This document is the product and UX architecture contract. The implementing deve
 - deployment, monitoring, rollback and production readiness.
 
 The architect's role is to define page hierarchy, user journeys, interaction rules, states, permissions intent, design principles and acceptance expectations. No implementation or test completion is implied by this document.
+
+
+## 23. Advanced Post System — product and UX architecture
+
+**Purpose:** Make publishing on NEXTGEN expressive, accessible and useful while keeping the composer understandable. This section extends the Home architecture; it does not assert that the proposed post types or supporting backend services are implemented.
+
+### 23.1 Post type taxonomy
+
+The composer should present a small, scannable set of primary choices. Advanced types open a focused creation flow rather than placing every field in the default composer.
+
+**Core post types**
+1. **Text post:** plain text, optional supported background/style treatment, links and line breaks. Text remains readable and selectable; decorative backgrounds must not reduce contrast.
+2. **Photo / album post:** one or multiple images, caption, accessible alt-text entry, preview, reorder and remove. Multi-image publishing remains gated until storage, limits, processing and moderation are implemented.
+3. **Video post:** caption, preview, processing status, captions/subtitles where available and accessible playback controls. Keep disabled until trusted server-side validation, processing/transcoding, protected storage, limits and moderation are ready.
+4. **Poll post:** question plus 2–6 answer options, optional close time, one vote per account by default, change-vote policy disclosed before voting, results visibility policy disclosed before voting, and closed/results state.
+5. **Feeling / Activity post:** optional structured feeling/activity label attached to a normal text/media post. The user can remove it; do not infer or publish sensitive personal attributes.
+6. **Event post (lightweight):** title, description, date/time with timezone, optional location or online link, host and visibility. Full RSVP, ticketing or event management belongs to a dedicated Events module if approved; Home only previews and links to it.
+7. **Link preview post:** user-provided URL, safe fetched title/description/image preview, editable accompanying text and clear remove-preview control. Treat remote metadata as untrusted; do not execute embedded scripts or expose private URLs.
+
+**Special / advanced post types**
+8. **Featured post:** author-controlled highlight or pin on their own profile/page where that surface supports it. Clearly label it as Featured; never sell ranking or silently boost it in other people's feeds. The user can unfeature/unpin it.
+9. **Question post:** a clear question prompt with optional topic tag; responses use the standard comment thread initially. Do not create a separate Q&A product inside Home.
+10. **Collaboration post:** proposed co-author workflow. The initiating author invites another eligible account; the invitee must accept before their name appears as co-author. Both co-authors' permissions and edit/removal consequences must be explained. If the collaboration service is not ready, hide this option.
+11. **Achievement post:** user-authored milestone or accomplishment with optional media. It is not a platform-verified credential unless a separate trusted verification process exists; never display an unearned verification badge.
+12. **Interactive post:** a controlled umbrella for supported participation formats such as polls or a question prompt, not a vague button. Each interactive format must disclose what participation records, who can see results and when it closes.
+
+### 23.2 Composer information architecture
+
+**Default composer (Home):**
+- Prompt: “What would you like to share?”
+- Text field.
+- Audience selector visibly set to the user's last explicitly chosen audience, with the current value always shown and easy to change.
+- Compact primary shortcuts: Photo, Video (only when enabled), Poll, Feeling/Activity.
+- “More” opens Question, Event, Link and any enabled advanced type.
+- Preview of selected media or structured content.
+- Primary Publish button; secondary Save draft / Discard controls only where draft support exists.
+
+**Creation flow:**
+1. Choose a type or start with text.
+2. Enter content and required fields; show inline guidance and limits.
+3. Add optional media/metadata.
+4. Select audience and interaction permissions.
+5. Review a preview that reflects the actual audience and layout.
+6. Publish explicitly; show progress and prevent duplicate submissions.
+7. Confirm only after the server reports success; offer View post and Copy link without forcing either.
+
+The user must be able to go back to edit without losing entered content. Switching post type must warn before discarding incompatible fields and preserve compatible text/media where safe. No type may publish automatically.
+
+### 23.3 Feed card anatomy and visual hierarchy
+
+Use one consistent post-card shell for every type:
+1. Author identity, timestamp and permitted audience label.
+2. Optional type marker (Poll, Question, Event, Featured, Collaboration, Achievement) with restrained styling.
+3. Main content and media.
+4. Type-specific interaction block, if any.
+5. Real engagement summary, subject to visibility rules.
+6. Standard actions: React, Comment, Share; Save and Report in overflow where applicable.
+
+Type-specific presentation:
+- Text: comfortable line length and readable typography.
+- Photo/album: responsive image grid; tapping opens an accessible viewer; show album count only when true.
+- Video: stable thumbnail/aspect ratio, explicit play control, captions and playback controls; never force audio autoplay.
+- Poll: options as clear selectable rows, visible selected/voted state, submit/confirmation state, then results according to the declared policy. Do not reveal interim results when the poll owner selected results-after-vote/close.
+- Feeling/activity: small contextual label, subordinate to the author's actual message.
+- Event: concise date/time and location/online indicator; CTA opens the event destination, not an invented RSVP action.
+- Link: preview domain and title, safe thumbnail, open-link affordance; avoid misleading preview metadata.
+- Featured: subtle “Featured by author” marker; pinning changes only the owner's supported profile ordering, not global feed ranking.
+- Question: visually emphasize the question sentence; responses remain in the comment thread.
+- Collaboration: show accepted co-authors only; pending invitations are private to invitees and initiator.
+- Achievement: show user-provided context; no false “verified” language.
+- Interactive: clearly state the action and what happens after participation.
+
+### 23.4 Audience, interaction and permission rules
+
+- Every post type inherits the platform's Public / Friends / Only Me audience policy unless a dedicated, explicitly approved policy is documented.
+- Audience eligibility is checked in the trusted backend/database before returning post content, media, previews, poll results, comments, counts, search results, notifications or realtime events.
+- A post's owner may edit or delete it. Co-author controls apply only after accepted collaboration and must be explicitly defined; an invited user cannot edit before acceptance.
+- Poll participation is one account per poll by default; enforce uniqueness server-side. Do not expose voter identities publicly by default. If a poll is anonymous, no public or ordinary owner-facing UI may reveal individual voters.
+- Only the owner can pin/feature their own content on a supported surface. No paid or hidden feed boost is implied.
+- Reports are private; reporter identity is never exposed to the reported user.
+- Block and audience restrictions apply consistently to every type, including link previews, album images, poll results and event details.
+- Reshares preserve original attribution and never broaden the source audience.
+
+### 23.5 Draft, edit, delete and lifecycle
+
+- Drafts are private to their author and are never visible in feeds, search, notifications or public APIs.
+- Publishing is always an explicit user action.
+- Editing a structured post revalidates required fields and permissions; show an edited marker only if the product's policy defines it.
+- Deleting a post immediately revokes ordinary viewer access to content and media; backend retention/moderation rules govern any restricted audit copy.
+- Expired or closed interactive content must display an accurate closed state and must not accept further participation.
+- If upload or publish fails, preserve recoverable content and explain the failed step; do not create duplicate posts on retry.
+
+### 23.6 Accessibility and content safety
+
+- All controls have accessible names, keyboard operation, visible focus and touch-friendly targets.
+- Poll choices expose selected state and results in screen-reader-readable text; charts are not the only way to communicate results.
+- Media supports alt text and captions/subtitles where applicable.
+- Do not rely on color alone for audience, selected, closed or error states.
+- Render user text safely; sanitize link previews and validate media server-side.
+- Provide report, hide and block paths without exposing sensitive reporter information.
+- Respect reduced motion, data-saving preferences and user-controlled playback.
+- Do not use fake engagement, false scarcity, forced streaks, misleading verification or guilt-based prompts to increase posting.
+
+### 23.7 Recommended release order and feature gates
+
+**Stage A — reliable core:** Text, single-photo post, audience selection, preview, publish/edit/delete, standard feed card and safe link copy. Preserve the existing verified baseline; implementation owner must inspect current code and tests before changing it.
+
+**Stage B — media expansion:** Multi-photo albums and video only after protected storage, trusted validation, processing, limits, moderation, accessibility and recovery behavior are ready.
+
+**Stage C — participation:** Poll and Question, including server-side vote uniqueness, result visibility, close state and abuse controls.
+
+**Stage D — contextual publishing:** Feeling/Activity, safe Link Preview and lightweight Event preview with clear ownership boundaries.
+
+**Stage E — advanced creator formats:** Featured, Collaboration and Achievement only after permissions, attribution, invitation/acceptance, removal and verification rules are approved and tested.
+
+A feature that has not passed its backend/security and UX release gates must remain hidden or clearly disabled; a visual control alone is not an implemented feature.
+
+### 23.8 Developer handoff and acceptance criteria
+
+The implementing developer must produce the code, data/API design, security review and automated/manual tests. Before release, verify:
+- [ ] Every enabled post type has a complete create, preview, publish, read, edit and delete lifecycle as applicable.
+- [ ] Unavailable types are not presented as working controls.
+- [ ] Public / Friends / Only Me and block rules are enforced server-side for every post type and its derived data.
+- [ ] Poll voting cannot be duplicated or altered by crafted client requests; anonymous poll rules are respected.
+- [ ] Collaboration names appear only after explicit acceptance; permissions and attribution are correct.
+- [ ] Featured content does not receive hidden global ranking boosts.
+- [ ] Link previews and uploaded media cannot execute untrusted content or bypass access controls.
+- [ ] Failed uploads/publishing preserve recoverable drafts and retries do not duplicate posts.
+- [ ] Keyboard, screen-reader, reduced-motion, responsive and data-saving behavior is verified.
+- [ ] Feed cards show only genuine counts and authorized metadata.
+- [ ] Privacy, block, report and deletion behavior is tested across feed, profile, search, notifications and realtime delivery.
+
+**Status boundary:** Section 23 is an architecture proposal for developer handoff. It does not mean these post types are coded, tested, merged into Main or deployed.
