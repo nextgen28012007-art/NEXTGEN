@@ -163,3 +163,15 @@ A route shell, mock, sample course, preview, passing syntax check or unmerged PR
 ## 10. Release boundary
 
 This document completes the architecture specification baseline. It does not assert that every module workflow, API, live database integration, security control or production deployment is complete. The remaining evidence-based work is listed in docs/FINAL_INTEGRATION_MATRIX.md.
+
+
+## 11. Developer handoff and interaction-level specifications
+
+The developer-facing screen, workflow, control, state and acceptance baseline is documented in:
+
+- [Developer Handoff Specification](DEVELOPER_HANDOFF_SPEC.md) — global shell, route responsibilities, authentication screen flows, module workflows, data/API/security contract, quality requirements and implementation order.
+- [Workflow & Interaction Catalogue](WORKFLOW_INTERACTION_CATALOGUE.md) — global navigation actions, page-level controls, expected outcomes, state transitions and universal interaction behavior.
+- [Page-by-Page Blueprint](PAGE_BY_PAGE_BLUEPRINT.md) — route inventory and page responsibilities.
+- [Button & Navigation Map](BUTTON_NAVIGATION_MAP.md) — control destinations and navigation boundaries.
+
+These documents define the intended behavior and handoff contract; they do not certify that the corresponding runtime controls or integrations already work. Before coding a route, the developer must compare the specification against current main-branch code, live Supabase schema/RLS and existing tests, then record discrepancies and acceptance evidence. Unverified external settings or provider capabilities remain blocked items, not assumptions.
