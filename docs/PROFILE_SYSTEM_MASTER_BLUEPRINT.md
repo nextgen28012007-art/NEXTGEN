@@ -507,3 +507,44 @@ Do not show Follow, Following, public post previews, Photos, private About field
 - **Database enforcement and tests:** pending developer implementation/review.
 - **Live Supabase:** not verified.
 - **Authorization:** this specification does not authorize code, SQL, live settings, merge, or deployment changes.
+
+
+## 15. User-selectable Public Profile or Locked Profile
+
+### Product decision
+
+Profile Lock is optional. Every account owner can choose either **Public Profile** or **Locked Profile** from the existing Privacy settings. The owner may switch between these states at any time.
+
+- **Public Profile:** non-friends may view profile fields and content whose individual audience policy permits Public access. The profile's primary connection action follows the owner's selected Connection Mode: Add Friend in Friend Requests mode, or Follow in Followers mode. Message remains independently controlled.
+- **Locked Profile:** non-friends cannot browse profile content. They see only permitted basic identity and Add Friend, plus Message only when separately permitted. Follow is disabled. Accepted friends continue to see only fields and content whose audience policy permits them.
+- **Friends:** accepted friends retain access to Friends-audience fields and posts in either profile mode, subject to Only Me, Custom exclusions, Hide lists, and Block rules.
+
+### Public/Locked switching rules
+
+- The default profile mode for new accounts is Public unless the product owner later approves a different default.
+- Switching Public to Locked does not delete, rewrite, or change the audience value of existing fields or posts. It adds the Locked Profile restriction for non-friends.
+- Switching Locked to Public removes only the profile-level lock restriction. It does not turn Friends, Friends-of-Friends, Custom, or Only Me fields/posts into Public content.
+- After unlocking, the owner's Connection Mode determines whether non-friends see Add Friend or Follow. Do not silently change the chosen mode except when enabling Profile Lock requires Friend Requests mode as specified in Section 14.
+- Existing friend and follow edges are not converted when switching profile visibility.
+- Re-evaluate authorization immediately after each setting change and invalidate any cached/private profile responses or media access that could otherwise outlive the permission change.
+- Block always overrides Public and Locked settings. Per-field and per-content audiences remain independently enforced in both modes.
+
+### Required tests
+
+- A Public profile exposes only Public-authorized fields/content to a non-friend.
+- A Locked profile hides profile content from non-friends and exposes only permitted basic identity and allowed actions.
+- Switching Public to Locked immediately denies non-friend access through UI, direct URLs, APIs, search, realtime and media URLs.
+- Switching Locked to Public exposes only fields/posts whose own audience is Public; Friends/Only Me/Custom-restricted content stays protected.
+- Accepted friends retain only audience-authorized access in both modes.
+- Switching modes never converts followers into friends or friends into followers.
+- Connection Mode and Profile Lock produce the correct mutually exclusive Add Friend/Follow action.
+- Message remains independently authorized.
+- Either-direction Block denies access in both Public and Locked modes.
+- Verify stale caches, signed media URLs, counts, previews and notifications cannot leak newly restricted content.
+
+### Status
+
+- **Architecture:** Public and Locked are both supported as user-selectable profile visibility modes.
+- **Main implementation:** not verified in the audited Main files.
+- **Database enforcement and tests:** pending developer implementation/review.
+- **Live Supabase:** not verified.
