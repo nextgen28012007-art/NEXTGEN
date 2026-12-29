@@ -8,6 +8,7 @@ test("Home Feed exposes the public feed and one-photo composer", async ({ page }
   await expect(page.getByRole("heading", { name: "Home Feed" })).toBeVisible();
   await expect(page.locator("#postComposer")).toBeVisible();
   await expect(page.locator("#postText")).toHaveAttribute("maxlength", "3000");
+  await expect(page.locator("#postAudience")).toHaveValue("public");
   await expect(page.locator("#postPhoto")).toHaveAttribute("accept", "image/jpeg,image/png,image/webp");
   await expect(page.locator("#feedList")).toBeVisible();
 
