@@ -6,16 +6,14 @@ const el = (tag, cls, text) => { const node = document.createElement(tag); if (c
 async function loadStories() {
   if (!root || !supabase) return;
   const { data: stories, error } = await supabase.from("home_feed_stories")
-    .select("id,user_id,author_label,caption,image_path,audience,created_at,expires_at")
+    .select("id,user_id,author_label,caption,image_path,media_type,audience,created_at,expires_at")
     .gt("expires_at", new Date().toISOString()).order("created_at", { ascending: false }).limit(60);
   if (error) {
     root.replaceChildren(el("p", "ng-story-hint", "Stories are temporarily unavailable. Check the approved Stories migration."));
     return;
   }
   const groups = new Map();
-  for (const story of stories || []) {
-    if (!groups.has(story.user_id)) groups.set(story.user_id, story);
-  }
+  for (const story of stories || []) if (!groups.has(story.user_id)) groups.set(story.user_id, story);
   root.replaceChildren();
   const add = el("a", "ng-story-tile ng-story-add", "+");
   add.href = "stories/editor.html";
@@ -27,11 +25,17 @@ async function loadStories() {
     if (!signed?.signedUrl) return null;
     const tile = el("a", "ng-story-tile");
     tile.href = "stories/viewer.html?story=" + encodeURIComponent(story.id);
-    const img = el("img");
-    img.src = signed.signedUrl;
-    img.alt = "";
-    img.loading = "lazy";
-    tile.append(img, el("span", "", story.author_label || "NEXTGEN Member"));
+    if (story.media_type === "video") {
+      const video = el("video", "ng-story-tile-video");
+      video.src = signed.signedUrl; video.muted = true; video.playsInline = true; video.preload = "metadata";
+      video.setAttribute("aria-hidden", "true");
+      tile.append(video, el("span", "ng-story-video-mark", "▶"));
+    } else {
+      const img = el("img");
+      img.src = signed.signedUrl; img.alt = ""; img.loading = "lazy";
+      tile.append(img);
+    }
+    tile.append(el("span", "ng-story-tile-author", story.author_label || "NEXTGEN Member"));
     return tile;
   }));
   root.append(...cards.filter(Boolean));
