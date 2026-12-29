@@ -1,3 +1,5 @@
+> **DATED SETUP NOTES — VERIFY BEFORE USE.** This document contains earlier setup guidance and may refer to Owner dashboards, role management or Admin Panel integration from a prior project phase. Admin/Owner/Super Admin/Admin/Moderator UI and architecture are deferred and must not be implemented in the User Panel. For current backend behavior follow [Backend README](../backend/README.md), [API Contract](../backend/API_CONTRACT.md), [Developer Start Here](00_DEVELOPER_START_HERE.md) and the current [Final Integration Matrix](FINAL_INTEGRATION_MATRIX.md). Any Auth/provider setting must be checked against the live project before action; this document is not proof of current configuration.
+
 ## Current project state override — 2026-12-20
 
 This section supersedes earlier checklist statements below that said there was no Auth user or active Owner; those describe the pre-bootstrap state.
