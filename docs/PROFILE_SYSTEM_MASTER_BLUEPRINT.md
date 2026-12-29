@@ -4479,3 +4479,257 @@ The page must remain usable with assistive technology and on small screens. Coun
 - Do not add Groups, Reels, Marketplace, Pages, Events, Challenges, or any other unapproved module as part of Block System work.
 - Do not create duplicate blocklists inside Friends, Messages, and Settings; they must use the single canonical block service and Blocked Accounts page.
 - Do not weaken either 16-hour rule for convenience. Any change requires explicit Owner approval.
+
+
+---
+
+## SETTINGS SYSTEM — COMPLETE ORIGINAL PAGE ROUTING & NAVIGATION BLUEPRINT
+
+**Status:** Product/UX architecture specification for developer handoff. This section defines the intended Settings navigation graph and page behavior. It is not evidence of implementation, test completion, or production deployment.
+
+### 1. Product direction and originality
+
+NEXTGEN Settings should provide the familiar ease of use expected from a modern social platform: one Settings landing page, clear categories, dedicated detail pages, contextual search, predictable back navigation, guided tasks, and explicit save/confirmation states. This is a usability reference only.
+
+The implementation must remain an original NEXTGEN product. Do not copy Facebook's or another platform's screen composition, exact category names where distinctive, visual hierarchy, icons, illustrations, typography, colors, copy, interaction choreography, assets, source code, or trade dress. Use NEXTGEN's approved sky-blue/white visual language, original iconography, original microcopy, original layouts, and original interaction patterns. Do not imply affiliation with another platform or claim legal clearance.
+
+### 2. Global navigation contract
+
+- **S00 — Settings Home** is the single canonical entry point for all app-wide settings.
+- Each main category opens its own dedicated route. A category is not merely an anchor or an expandable card containing every setting.
+- Every child setting opens the exact canonical child route listed below. Do not invent routes or silently substitute a different page.
+- A breadcrumb/header shows the current section and page title. Back returns to the actual previous in-app route when available; otherwise it returns to the canonical parent route.
+- Opening a setting from search, a notification, or a module deep link opens the same canonical route as opening it from Settings Home. It must not create duplicate setting screens or duplicate data stores.
+- Module pages (Profile, Friends, Messages, Education, Designer, and other approved modules) may deep-link to a relevant central setting. Module-specific preferences remain in their own module; app-wide security/privacy/account settings remain centralized here.
+- Search results must identify the destination page and open that exact page. Search must not expose settings the current user is not authorized to access.
+- Preserve route state and unsaved form state when navigating back where safe. Warn before leaving a page with unsaved changes.
+- Each page defines loading, empty, validation, success, failure, offline, and access-denied states as applicable.
+- Use consistent page headers, explanatory descriptions, accessible controls, keyboard/screen-reader support, responsive layouts, and clear focus order.
+- Destructive or security-sensitive actions require a clear impact summary and confirmation; sensitive changes additionally require fresh authentication or MFA where appropriate.
+- Save behavior must be explicit: either auto-save with visible saved status, or a Save action with validation and success/failure result. Never imply a change was saved if the backend rejected it.
+- A global Settings Search and a Quick Actions area are available from S00. Search and Quick Actions are navigation shortcuts, not separate copies of the underlying settings.
+
+### 3. Canonical page hierarchy and routes
+
+Use the following stable page IDs as the architecture registry. Developers may map them to framework-specific URL strings, but must preserve the one-to-one route identity and parent-child relationships.
+
+#### S00 — Settings Home
+Entry route: App Navigation → Settings & Privacy → S00.
+
+S00 contains:
+- Settings Search → S00.1 Search Results.
+- Account Center → S01.
+- Security & Login → S02.
+- Privacy Center → S03.
+- Security Checkup → S04.
+- Privacy Checkup → S05.
+- Device & Session Manager → S06.
+- Account Recovery Center → S07.
+- Notification Settings → S08.
+- General Preferences → S09.
+- Account Center shortcuts remain linked to S01; do not create a second Account Center.
+- Data & Permissions → S10.
+- Safety Center → S11.
+- Connected Apps → S12.
+- Help & Support → S13.
+- Recent Settings Changes → S00.2.
+- Quick Actions link to the canonical pages/actions below.
+
+S00.1 Search Results: query → matching setting results → selected canonical page. Empty/no-result state offers corrected search terms and category browsing.
+S00.2 Recent Settings Changes: change list → change detail (S00.2.1) where an auditable event exists. Show only changes the signed-in user is permitted to view; do not fabricate history.
+
+#### S01 — Account Center
+S01.1 Personal Information
+- S01.1.1 Name & Profile Identity → edit → review → save result.
+- S01.1.2 Date of Birth → edit → verification/eligibility checks if required → save result.
+- S01.1.3 Personal Details → edit → save result.
+S01.2 Contact Information
+- S01.2.1 Email Addresses → add/change → verification → confirmed result.
+- S01.2.2 Phone Numbers → add/change → verification where supported → confirmed result.
+S01.3 Login Methods → S01.3.1 available login methods → add/change/remove method → re-authentication → result.
+S01.4 Account Ownership & Verification → request → evidence/verification status → result. Do not imply verification is guaranteed.
+S01.5 Account Status & Control
+- S01.5.1 Temporarily Deactivate → explanation → re-authentication → confirmation → status result.
+- S01.5.2 Permanently Delete → impact and retention explanation → re-authentication → explicit final confirmation → deletion request/status result. Never make deletion a one-tap action.
+S01.6 Account Preferences → relevant account-level preferences → save result.
+S01.7 Account Data Shortcuts → deep links to S10.5 Download My Data and S10.6 Data Deletion Requests; do not duplicate those workflows.
+
+#### S02 — Security & Login
+S02.1 Password & Login → change password form → validation → fresh-authentication check → save result.
+S02.2 Two-Step Verification → overview → authenticator setup → QR/manual secret presentation → verification challenge → enabled status; disable flow requires re-authentication and clear warning.
+S02.3 Recovery Codes → generate/regenerate → fresh authentication → one-time display/download → acknowledgement. Never show previously consumed codes again.
+S02.4 Login Alerts → alert preferences → save result.
+S02.5 Login History → event list → event detail. Display only available, privacy-safe event information.
+S02.6 Suspicious Login Protection → available protection settings → save result.
+S02.7 Security Notifications → notification preferences → save result.
+S02.8 Security Checkup shortcut → S04.
+Device and session administration is canonical under S06; do not create a second independent device/session manager here.
+
+#### S03 — Privacy Center
+S03.1 Privacy Dashboard → visibility summary → select a control → its canonical page below.
+S03.2 Profile Privacy → profile visibility → audience selector/details → save result.
+S03.3 Content Privacy → default audience → post/photo/video audience guidance → save result. Content-specific audience selection at publishing time remains available.
+S03.4 Friends & Connections Privacy → friend-list visibility and connection visibility → save result.
+S03.5 Messages Privacy → who can contact the user and message-request privacy → deep link to canonical Messages settings S08.2 where controls overlap; avoid duplicate storage.
+S03.6 Online Status & Activity Privacy → status/activity controls → save result.
+S03.7 Tagging & Mention Privacy → tag/mention permissions → review controls → save result.
+S03.8 Search & Discoverability → profile discovery controls → save result.
+S03.9 Blocked Accounts (canonical blacklist page) → blocked-account list → blocked-account detail S03.9.1 → block status and server-calculated countdown → Unblock confirmation only after the required lock expires → result. The Block System's two independent 16-hour rules remain mandatory: no unblock within 16 hours of a block, and no re-block of the same directed pair within 16 hours after a successful unblock. Enforce in backend/database; the UI countdown is informational only. Reuse the canonical block records and service across Profile, Friends, Messages, and Settings.
+S03.10 Restricted Accounts → restricted list → account detail → restriction controls → confirmation/result. Do not treat Restrict as Block.
+S03.11 Data Sharing & Privacy Controls → available data-sharing controls → save result.
+S03.12 Audience & Visibility Help → contextual explanation → link back to the relevant canonical control.
+
+#### S04 — Security Checkup
+S04.1 Checkup Overview → start/resume checkup.
+S04.2 Password Review → S02.1.
+S04.3 Two-Step Verification Review → S02.2.
+S04.4 Active Sessions Review → S06.
+S04.5 Recovery Readiness → S07.
+S04.6 Security Alerts Review → S02.4/S02.7.
+S04.7 Checkup Summary → completed, needs-attention, or unable-to-check states → open relevant canonical page.
+Checkup is a guided view of existing controls, not a second place that stores independent security settings. Do not show a numeric security score as a guarantee of safety.
+
+#### S05 — Privacy Checkup
+S05.1 Privacy Checkup Overview → start/resume.
+S05.2 Profile Audience Review → S03.2.
+S05.3 Content Audience Review → S03.3.
+S05.4 Connection Visibility Review → S03.4.
+S05.5 Message Contact Review → S08.2.
+S05.6 Discovery Review → S03.8.
+S05.7 Block & Restricted Accounts Review → S03.9/S03.10.
+S05.8 Privacy Checkup Summary → completed/needs-attention → relevant canonical page.
+Like Security Checkup, this is a guided review and must not duplicate the underlying controls.
+
+#### S06 — Device & Session Manager
+S06.1 Devices & Sessions List → each session/device detail S06.1.1.
+S06.1.1 Device/Session Detail → available device/session information, last activity, approximate location only if legitimately available, and current-session indicator.
+S06.2 Sign Out Selected Session → impact summary → confirmation → revocation result.
+S06.3 Sign Out Other Sessions → impact summary → fresh authentication/MFA if required → confirmation → result.
+S06.4 Sign Out All Sessions → explicit impact warning and current-session behavior → fresh authentication → confirmation → result.
+S06.5 Trusted Devices → list → device detail → remove trust → confirmation/result.
+S06.6 Emergency Session Lock → explanation → re-authentication → revoke eligible sessions → result. This must not lock the owner out without a recovery path.
+All revocation must be enforced server-side and invalidate relevant tokens/sessions. UI-only logout is insufficient.
+
+#### S07 — Account Recovery Center
+S07.1 Recovery Overview → current recovery readiness/status.
+S07.2 Recovery Email/Phone → deep link to S01.2.
+S07.3 Recovery Methods → available methods → add/verify/remove with appropriate safeguards.
+S07.4 Recovery Codes → S02.3.
+S07.5 Can't Access Account → guided recovery request → identity verification steps → request status.
+S07.6 Recovery Request Status → request detail and next permitted action.
+Never expose recovery secrets or allow an unverified contact method to replace a verified recovery route without safeguards.
+
+#### S08 — Notification Settings
+S08.1 Notification Overview → category list and global preferences.
+S08.2 Message Notifications → message request/notification controls; message-contact privacy itself remains canonical at S03.5.
+S08.3 Friend & Connection Notifications → request/follow/connection alerts.
+S08.4 Comments & Replies Notifications → controls.
+S08.5 Reactions & Mentions Notifications → controls.
+S08.6 Content Notifications → post/photo/video/story notification controls where supported.
+S08.7 Education Notifications → Education-specific notification preferences.
+S08.8 Designer Notifications → Designer-specific notification preferences.
+S08.9 Security Alerts → security alert delivery preferences; do not allow disabling mandatory critical security notices where policy requires delivery.
+S08.10 Push Notifications → device/platform delivery preferences.
+S08.11 Email Notifications → email category preferences.
+S08.12 Quiet Hours → schedule and timezone → save result.
+S08.13 Notification Preview & Test → preview/test where supported; never send an actual notification without a clear user action.
+
+#### S09 — General Preferences
+S09.1 Appearance & Theme → Light/Dark/System and approved NEXTGEN theme options → preview → apply.
+S09.2 Display Preferences → layout/display options → save result.
+S09.3 Text Size & Readability → preview → apply.
+S09.4 Accessibility → available accessibility preferences → save result.
+S09.5 Language → language list → preview/confirm → apply; handle fallback language.
+S09.6 Region, Date & Time → region/date/time preferences → save result.
+S09.7 Media & Playback Preferences → available media preferences → save result.
+S09.8 Content & Feed Preferences → available feed/content display preferences → save result.
+S09.9 Reduced Motion & Animation → preview → apply.
+Module-only preferences stay inside their own module and may deep-link here only for genuinely app-wide preferences.
+
+#### S10 — Data & Permissions
+S10.1 Data & Permissions Overview → data access summary.
+S10.2 Connected Services Permissions → service list → permission detail → revoke confirmation/result.
+S10.3 App Permissions → supported permission categories and current grants; explain device OS permissions separately from server-side permissions.
+S10.4 Data Access History → authorized access events → detail where available.
+S10.5 Download My Data → request scope → review → re-authentication if needed → request status → download when ready.
+S10.6 Data Deletion Requests → scope and impact → review → re-authentication → request status.
+S10.7 Session/Device Data → deep link to S06 for session controls; do not duplicate session records.
+S10.8 Data Retention & Privacy Information → plain-language policy details.
+Data exports and deletion must follow the platform's approved retention/privacy policies; never claim an export or deletion has completed until confirmed.
+
+#### S11 — Safety Center
+S11.1 Safety Overview → available safety tools.
+S11.2 Blocked Accounts → S03.9.
+S11.3 Restricted Accounts → S03.10.
+S11.4 Reporting & Reports History → create report flow → review → submission confirmation → report status/detail where available.
+S11.5 Comment & Interaction Controls → relevant privacy/interaction settings.
+S11.6 Message Request Safety → S03.5/S08.2 canonical controls.
+S11.7 Tag & Mention Safety → S03.7.
+S11.8 Safety Guidance → educational guidance and links to canonical controls.
+Safety Center is a guided entry point; it must not create duplicate block, restriction, message, or privacy data.
+
+#### S12 — Connected Apps
+S12.1 Connected Apps List → app/service detail S12.1.1.
+S12.1.1 Connected App Detail → identity, granted scopes, connection status, last authorized access where available.
+S12.2 Revoke Connection → scope/impact explanation → confirmation → revocation result.
+S12.3 Connection History → authorized connection events where available.
+S12 is the canonical connection-management surface. S10.2 links here rather than creating a second app list.
+
+#### S13 — Help & Support
+S13.1 Help Center → searchable help topics.
+S13.2 Frequently Asked Questions → topic → answer → related help.
+S13.3 Report a Problem → category → details/optional evidence → review → submit confirmation.
+S13.4 Report an Account → reporting flow → review → submit confirmation.
+S13.5 Support Requests → request list → request detail → permitted follow-up.
+S13.6 NEXTGEN Guidelines → guideline topic → detail.
+S13.7 About NEXTGEN → app information, policies, and legal notices.
+
+### 4. Standard page transition patterns
+
+Use these consistent flows throughout the Settings system:
+
+**Read-only detail:** Parent list → Detail page → Back to exact parent.
+**Editable preference:** Parent → Setting detail → Change value → Save/Auto-save validation → Saved or error state → remain on page with clear result.
+**Multi-step setup:** Overview → Step 1 → Step 2 → Verification → Success/Failure → return to overview with updated state.
+**Sensitive action:** Detail → Impact explanation → Fresh authentication/MFA if required → explicit confirmation → server action → success/failure result.
+**Guided checkup:** Checkup overview → one canonical control at a time → review summary → open a control or finish; no duplicated settings.
+**Search deep link:** S00 Search → results → canonical destination → Back returns to search results and preserves query where safe.
+**Cross-module deep link:** Module setting shortcut → canonical Settings page → Back returns to originating module route.
+
+### 5. Global behavior and consistency requirements
+
+- One canonical source of truth for each setting and one canonical route for each setting detail.
+- One Blocked Accounts page and one block service; Profile, Friends, Messages, Privacy Center, and Safety Center link to it.
+- One Device & Session Manager; Security & Login and Account Recovery link to it as appropriate.
+- One Connected Apps registry; Data & Permissions links to S12 for connection revocation.
+- Security Checkup and Privacy Checkup orchestrate existing settings; they do not maintain parallel copies.
+- Settings Search must be permission-aware, typo-tolerant, and route to canonical pages.
+- Quick Actions must open the canonical destination or a guarded action flow, never bypass confirmation or re-authentication.
+- Clearly distinguish Cancel, Back, Save, Apply, Revoke, Sign Out, Deactivate, and Delete.
+- Support unsaved-change warnings, idempotent submissions, duplicate-submit prevention, retry after safe failures, and server-confirmed result states.
+- Provide accessible labels and non-color-only status indicators.
+- Do not add Dashboard or Subscription Management to Settings or More Menu as a consequence of this architecture.
+- Do not add unapproved modules or features. Existing scope decisions remain in force, including Developer and Tools exclusion from the current module scope, Education and Designer retention, and AI & Smart Messaging remaining disabled.
+
+### 6. Developer handoff and acceptance criteria
+
+1. Every page ID in Sections 2–3 is mapped to one canonical route and appears in a route registry.
+2. Every listed parent-child transition opens the specified page; no placeholder or dead-end navigation remains.
+3. Back navigation returns to the actual prior route or canonical parent and preserves safe search/form state.
+4. Search results and module deep links resolve to the same canonical route as Settings Home navigation.
+5. Duplicate settings screens and duplicate stores for Block, Sessions, Connected Apps, or checkup controls do not exist.
+6. Save, auto-save, verification, confirmation, error, retry, offline, loading, empty, and access-denied states are tested where applicable.
+7. Sensitive actions enforce server-side authorization and fresh authentication/MFA as required.
+8. Settings are scoped to the authenticated account; cross-user reads or writes are denied.
+9. Responsive behavior, accessibility, keyboard navigation, focus management, and screen-reader labels are verified.
+10. All routes respect current role and permission boundaries; Admin/Owner-only panels remain outside ordinary user Settings.
+11. The two 16-hour Block System cooldowns are preserved and enforced server-side as defined in the Block Management section.
+12. Tests cover navigation graph integrity, direct-route access, deep links, back-stack behavior, state persistence, permissions, and failure/retry behavior.
+13. Developer reports each route as Implemented / Partial / Missing / Blocked with evidence. This architecture document alone must never be treated as implementation proof.
+
+### 7. Change control and non-goals
+
+- This section authorizes architecture and developer handoff only. It does not authorize code edits, SQL migrations, tests, Main merge, production deployment, or live Supabase changes.
+- Do not copy another platform's protected UI, screen composition, assets, wording, icons, code, or trade dress.
+- Do not add unapproved modules or reintroduce excluded systems.
+- Any change to canonical route ownership, duplicated settings policy, security-sensitive action flow, or the two 16-hour Block System rules requires explicit Owner review.
