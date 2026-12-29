@@ -79,7 +79,7 @@ The user must be eligible to message the target; blocks and membership rules are
 - list_social_requests(p_direction, p_limit, p_offset)
 - get_social_counts()
 
-Friend/follow/block mutations must follow the table policies and triggers. UI-only hiding is insufficient.
+Friend/follow/block mutations must follow the table policies and triggers. UI-only hiding is insufficient. **Directional re-block cooldown:** after user A unblocks user B, A must not be able to block B again until 16 hours have elapsed. Enforce this in a database trigger or guarded RPC using the persisted unblock timestamp; reject earlier attempts even if the client is modified. The rule does not imply that B is restricted from independently blocking A.
 
 ### AI
 - consume_ai_request()
