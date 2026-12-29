@@ -1,0 +1,280 @@
+# NEXTGEN Profile System — Master Architecture Blueprint
+
+**Status:** Architecture baseline prepared; implementation status is separately classified below.  
+**Product area:** Profile, profile privacy, social graph visibility, and account-level discovery controls.  
+**Source branch audited:** `main` at `40852c4bc416963285102a3ec74b025343523505`.  
+**Blueprint branch:** `design/unified-social-platform-refresh`.  
+**Scope boundary:** Product/UX architecture and developer acceptance criteria only. This document does not authorize code changes, SQL migrations, live database changes, merge, or deployment.
+
+## 1. Source-of-truth and status labels
+
+Use these labels in all future progress reports:
+
+- **Existing in Main code/migrations:** found in the audited Main branch. This does not prove the feature is active in production.
+- **Partial / placeholder:** a UI, data field, or partial workflow exists, but the agreed user experience is incomplete.
+- **Planned:** architecture is specified but no implementation was found in the reviewed Main files.
+- **Pending verification:** requires live Supabase, deployed app, or real multi-account testing.
+
+Do not count a migration file as proof that it has been applied to live Supabase. Do not count a UI control as proof of server-side authorization.
+
+## 2. Main-branch baseline discovered
+
+The following evidence was inspected on Main:
+
+- `profile/index.html` and `profile/profile.js`: the current main profile management page edits Interests & Lifestyle, Personal Background, Bio, and Preferred Language. It contains Posts, Photos, About and social-connection placeholder cards. It describes the current profile editor as private to the signed-in owner.
+- `profile/personal-details.html` and its script: a separate Personal Details screen exists for Display Name.
+- `account/profile.html` and `account/profile.js`: a second account-profile editor exists. It edits Display Name, Username, Phone Number and Bio. The editable Username input conflicts with the product rule that usernames are automatically assigned uniquely and are not edited from the Profile page.
+- `account/privacy.html` and `account/privacy.js`: current controls are Profile Discoverability and Product Personalization. They do not provide per-field profile audiences, Friends of Friends, selected-person exclusions, or a Friends-list audience selector.
+- `supabase/migrations/20261228153000_friends_social_graph.sql`: migration source defines friend requests, follows, blocks, RLS policies, and social-edge cleanup. The associated rollout documentation describes a 16-hour re-block cooldown.
+- `supabase/migrations/20261228190000_social_platform_completion.sql`: feed post audience is constrained to `public`, `friends`, and `only_me`; database functions/policies enforce feed visibility and block-aware access. It does not add Friends of Friends or selected-person hide rules for profile fields.
+- `supabase/tests/social_platform_rls_test.sql`: SQL test source covers friend/public/owner feed visibility, block behavior, direct-message block prevention, and the 16-hour re-block cooldown.
+- `docs/friends-social-graph-rollout.md`: records the social feature branch's implemented scope and explicitly says live rollout requires migration review/Owner approval; it reports the Friends/Follow/Block enhancements as not yet present in live Supabase at the time of that document.
+- `docs/social-backend-rollout.md`: records the base Home Feed/Messaging migration history and distinguishes live verification from branch-only work.
+
+### Baseline classification
+
+| Capability | Main-branch evidence | Classification |
+|---|---|---|
+| Main Profile editor | Bio, Interests & Lifestyle, Personal Background, Language | Partial |
+| Separate Display Name editor | Personal Details page | Existing, limited |
+| Duplicate account Profile editor | Display Name, Username, Phone, Bio | Existing; consolidation required |
+| Automatic unique Username | Not proven by reviewed signup/profile files; editable username field exists | Pending verification / conflicting UI |
+| Profile Photo / Cover Photo management | No complete dedicated flow found in reviewed files | Planned |
+| Education / Work / Location editors | Not found in reviewed profile files | Planned |
+| Skills & Interests | Interests & Lifestyle field exists | Partial |
+| Website & Social Links | Not found in reviewed profile files | Planned |
+| Profile field-level audience | Not found | Planned |
+| Account discoverability toggle | Present in account privacy page | Existing, narrow scope |
+| Product personalization toggle | Present in account privacy page | Existing, unrelated to profile audience |
+| Feed audience Public / Friends / Only Me | Migration and RLS test source present | Existing in repository; live state pending verification |
+| Friends / Follows / Blocks | Migration and rollout documentation present | Existing in repository; live state pending verification |
+| Friends of Friends | No implementation found in inspected migration/UI | Planned |
+| Hide selected people | No implementation found in inspected migration/UI | Planned |
+| Custom audience / allow-list | No implementation found | Planned |
+| Friends-list visibility | No field-level control found | Planned |
+| Stories / Reels | No complete profile publishing flow found in reviewed profile files | Story planned; Reels deferred |
+
+## 3. Product decisions — canonical profile experience
+
+### Main Profile page
+
+One canonical Main Profile page displays all saved information. Editing is done through dedicated editor pages. Avoid maintaining two competing profile editors.
+
+Display order:
+
+1. Cover Photo.
+2. Profile Picture overlapping the lower cover area.
+3. Full Name.
+4. Existing automatically generated unique Username / ID (display only on Profile).
+5. Bio.
+6. Add menu with exactly **Story**, **Post**, and **Text**.
+7. About information.
+8. My Content tabs.
+
+The Add menu must not contain Friends or Reels.
+
+### About sections and dedicated editors
+
+1. Personal Details: Date of Birth, Gender, Relationship Status.
+2. Location: Hometown, general Current City/Area, Country. Never expose an exact home address or live location.
+3. Education: School, College, Polytechnic, University, Skills training, Online Courses; allow multiple records and currently-studying status.
+4. Work & Profession: Student, Employee, Business Owner, Freelancer, Self-employed, Other; allow multiple roles.
+5. Skills & Interests: skills, hobbies, languages and interests.
+6. Website & Social Links: website, portfolio and approved social URLs.
+
+Also provide dedicated Profile Photo, Cover Photo and Bio editors. All saved data must appear on the single Main Profile page subject to each field's privacy rule.
+
+### Content tabs
+
+- **All Posts:** active; all supported published content types.
+- **Photos:** active; photos and albums only.
+- **Reels:** reserved for future; disabled. No create, upload, playback, or activation until separately approved.
+
+Creation pages: Create Story, Create Post, Write Text.
+
+## 4. Canonical privacy model
+
+Privacy must be enforced in trusted backend/database authorization, not only by hiding UI elements. Each profile field and each content item has its own audience policy.
+
+### Audience options
+
+- **Public:** any non-blocked viewer, subject to platform sign-in policy.
+- **Friends:** accepted friends only.
+- **Friends of Friends:** the owner's accepted friends and accounts that are accepted friends of at least one of those friends (two relationship edges from the owner). Do not recursively expand beyond two edges.
+- **Only Me:** owner only.
+- **Custom:** explicit include list, optionally combined with an exclude list.
+- **Hide from Selected People:** an exclusion rule layered over Public, Friends, Friends of Friends, or Custom. It is not a way to override Only Me or grant access.
+
+### Access evaluation order
+
+For a viewer other than the owner:
+
+1. If either account has blocked the other, deny access.
+2. If the field/content audience is Only Me, deny access.
+3. If the viewer is in the applicable hide/exclusion list, deny access.
+4. Evaluate the selected audience (Public, Friends, Friends of Friends, or Custom).
+5. Deny by default if relationship, identity, or policy evaluation is uncertain or errors.
+
+The owner can always view their own data. A block is bilateral for platform access and takes precedence over all audience grants. Hide lists must never reveal to the excluded person that they were added to a list.
+
+### Recommended default audience
+
+These are proposed defaults, not forced values. The user can change them:
+
+| Field | Initial default |
+|---|---|
+| Full Name, Username | Public (username is display-only on Profile) |
+| Bio | Public |
+| Date of Birth | Only Me |
+| Gender | Only Me |
+| Relationship Status | Only Me |
+| Hometown / Current Area | Only Me |
+| Education | Friends |
+| Work & Profession | Friends |
+| Skills & Interests | Friends |
+| Website & Social Links | Friends |
+| Friends List | Only Me |
+| New posts | Friends, with audience clearly visible before publish |
+| New Stories | Friends, with separate Story audience selector |
+
+Do not publish email, phone number, exact address, live location, private account metadata, or security details as public profile fields.
+
+### Hide-list behavior
+
+- A user can select one or more accounts from their eligible people/friends list.
+- Support a global profile exclusion list and optional per-post/per-story exclusions.
+- Owner can review and remove entries at any time.
+- The excluded person cannot read the hide list or infer it from a special error message.
+- Removing someone from a hide list restores only the access allowed by the current audience; it does not automatically make private content public.
+- Block and hide are separate controls. Blocking has stronger platform-wide effects; hiding is content visibility only.
+
+### Friends of Friends behavior
+
+- Use accepted, active friendship edges only; pending requests and follows do not count as friendship.
+- Compute a bounded two-hop relationship, exclude the owner, and apply block and hide exclusions after relationship calculation.
+- A user who has no mutual friend does not qualify.
+- Do not disclose private friend-list data merely to explain why a post is visible.
+- Apply the same rule to direct post reads, media URLs, profile fields, search results, previews, counts, notifications, shares, and realtime payloads.
+
+### Friends-list privacy
+
+The visibility of a user's friend list is a separate field-level setting: Public, Friends, Friends of Friends, Only Me, or Custom. Hiding the list must not remove actual friendship edges or change friend-request functionality. Mutual-friend indicators may be shown only when both the relevant relationship and display policy permit it.
+
+## 5. Other privacy and account controls
+
+Keep these controls under the existing global Settings / Privacy experience rather than creating duplicate settings systems:
+
+- Profile discoverability and search indexing.
+- Who can send friend requests.
+- Who can follow.
+- Who can message.
+- Friends-list visibility.
+- Story audience and story exclusions.
+- Post audience and post exclusions.
+- Tag review before a tagged item appears on the profile.
+- Profile review for items others add.
+- Online status and Last Active visibility.
+- Search by email/phone: off by default; do not expose contact details in results.
+- Preview as Public / Friends / Friends of Friends / selected test viewer.
+- Privacy change history.
+- Active sessions and account security controls.
+
+Do not claim that these controls exist until their UI, persistence, server-side authorization and tests are complete.
+
+## 6. Data and authorization architecture for Developer
+
+This is a logical model, not a ready-to-run SQL migration. Reconcile it with the existing schema before implementation.
+
+Required concepts:
+
+- Profile fields linked to the authenticated owner ID.
+- A field-privacy record keyed by owner ID and field key, containing audience mode and timestamps.
+- Reusable audience policy for each post/photo/story.
+- Private audience include/exclude membership records keyed by policy ID and target user ID.
+- Separate Friends-list audience policy.
+- Hide-list records with owner, excluded user, scope (profile-wide or content-specific), and creation timestamp.
+- Existing accepted friendship graph and block graph remain the relationship source of truth.
+- Indexes for owner/policy lookups and relationship evaluation; avoid exposing private tables directly to browser roles.
+
+Security requirements:
+
+- RLS enabled on every exposed table.
+- Revoke broad direct table access where writes/reads must go through narrowly scoped RPCs.
+- Verify owner identity from the authenticated session; never trust a client-supplied owner ID.
+- Use fixed search paths and minimal grants for privileged database functions.
+- Apply audience checks consistently to text, images, media, comments, reactions, counts, previews, shares, search, notifications, and realtime.
+- Storage objects must be private when they contain restricted media; issue short-lived signed URLs only after authorization.
+- Avoid caching private responses across users; do not put private content in public CDN caches.
+- Fail closed if relationship or privacy evaluation cannot be completed.
+- Log security-relevant privacy changes without logging private field values.
+- Do not expose excluded-user lists, private relationship details, email, phone, or exact location through RPC output.
+
+## 7. Required verification scenarios
+
+Use dedicated synthetic test accounts A, B, C, D and E in a disposable/development environment. Do not use personal production accounts.
+
+### Audience tests
+
+- Owner sees own Public, Friends, Friends of Friends, Custom and Only Me content.
+- Unrelated signed-in user sees Public only.
+- Accepted friend sees Friends content.
+- Two-hop friend sees Friends of Friends content, but a three-hop account does not.
+- Pending request and follower-only relationship do not qualify as Friends.
+- Custom allow-list permits only included accounts; excluded accounts remain denied.
+- Hide-from-selected overrides Public/Friends/Friends of Friends/Custom for the selected viewer.
+- Hide does not grant access to Only Me.
+- Friends-list visibility is enforced independently from profile visibility.
+
+### Cross-surface tests
+
+For every test viewer, verify the same decision through:
+- Profile page and direct profile URL.
+- Direct post/story/photo URL.
+- Search and autocomplete.
+- Feed cards, previews, counts and pagination.
+- Comments, reactions, shares and notifications.
+- Realtime subscriptions and media/signed URLs.
+- Direct API/RPC queries that bypass the UI.
+
+### Block and lifecycle tests
+
+- Either-direction block denies access regardless of audience.
+- Block removes or invalidates existing social edges as current product policy specifies.
+- Unblock does not automatically restore friendships/follows.
+- Existing 16-hour re-block cooldown remains enforced by the database.
+- Removing a friend immediately removes Friends access and may also remove Friends-of-Friends access if no other qualifying path remains.
+- Removing a hide-list entry restores only audience-permitted access.
+- Deleted accounts and deleted content no longer resolve through stale URLs or cached records.
+
+## 8. Developer acceptance checklist
+
+- [ ] Consolidate duplicate profile editors into one canonical Main Profile + dedicated editors.
+- [ ] Preserve existing working profile fields and data during migration.
+- [ ] Verify the existing automatic unique Username generation in backend; remove Profile-page username editing. Do not build a second username generator.
+- [ ] Implement Profile Photo, Cover Photo and Bio editor flows.
+- [ ] Implement Personal Details, Location, Education, Work, Skills & Interests, and Website & Social Links editors.
+- [ ] Implement per-field audience settings and persisted defaults.
+- [ ] Implement Public, Friends, Friends of Friends, Only Me and Custom.
+- [ ] Implement global and content-specific Hide from Selected People.
+- [ ] Implement Friends-list visibility separately.
+- [ ] Implement Story, Post and Text creation; keep Reels disabled.
+- [ ] Enforce every privacy decision in database/RLS/RPC and Storage.
+- [ ] Apply privacy to search, previews, counts, comments, reactions, shares, notifications and realtime.
+- [ ] Add automated SQL/RLS and multi-account browser tests for the scenarios above.
+- [ ] Verify on mobile, tablet and desktop.
+- [ ] Run migration review and test on a disposable database before requesting Owner approval for live migration.
+- [ ] Do not merge to Main or deploy without separate explicit Owner approval.
+
+## 9. Delivery status at blueprint creation
+
+- **Architecture:** specified in this document.
+- **Existing code:** partial Profile editors, narrow account privacy toggles, Friends/Follow/Block migration source, and feed Public/Friends/Only Me migration source are present in Main.
+- **Missing from inspected Main implementation:** field-level privacy, Friends of Friends, Hide from Selected People, Custom audience, Friends-list privacy, complete About editors, Profile media editors, and full Story publishing flow.
+- **Live Supabase:** not checked during this blueprint update. Migration files and repository tests do not establish live migration state.
+- **Developer implementation:** pending for the planned items.
+- **Testing:** existing SQL test source covers the current feed audience/block/cooldown scope only; the new profile privacy matrix remains untested.
+- **Merge/deployment:** not performed or authorized by this document.
+
+## 10. Change-control rule
+
+This blueprint is the working product specification for the Profile System. Update its implementation matrix only after inspecting the relevant Main-branch code and migration history. Mark a feature as verified only when code, backend authorization, persistence and relevant tests support that status. Architecture approval does not authorize implementation, live migration, merge, or deployment.
