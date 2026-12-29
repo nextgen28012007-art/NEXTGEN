@@ -1,3 +1,5 @@
+> **DATED SECURITY HISTORY — NOT LIVE CERTIFICATION.** Findings below are time-stamped snapshots and historical hardening notes. Re-check the live Supabase/Auth/Storage/Cloudflare configuration and current [Final Integration Matrix](FINAL_INTEGRATION_MATRIX.md) before relying on any status. This document does not authorize Admin/Owner UI work; those surfaces remain deferred.
+
 ## Latest verification addendum — 2026-12-25
 
 - Current Supabase audit: **28/28** exposed public tables have RLS enabled; no public table without a policy was found.
