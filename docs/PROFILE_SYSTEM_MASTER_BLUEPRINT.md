@@ -644,3 +644,126 @@ Logical architecture only; this is not an implementation-ready migration.
 - **Database enforcement and tests:** pending developer implementation/review.
 - **Live Supabase:** not checked or changed.
 - **Code, SQL, merge, deployment:** not changed or authorized by this architecture update.
+
+
+## 17. Post, Photo / Album, and Story — Publishing Architecture
+
+**Status:** Product architecture proposal recorded for developer handoff. The requirements explicitly stated by the Owner are distinguished from proposed feature details below. This section does not claim that these systems are implemented.
+
+### 17.1 Shared publishing entry and device Gallery integration
+
+Provide a consistent publishing experience for Post, Photo / Album, and Story while keeping their content models and destination surfaces distinct.
+
+- From the relevant Create flow, the user can open the device's native Photo Picker / system file picker and select the photos or videos they choose to share.
+- Support direct selection from the device Gallery for publishing as a Post, adding to a Photo Album, or creating a Story.
+- Prefer the platform's user-mediated Photo Picker / file picker and selected-item access. Do not request broad or persistent access to the entire device Gallery when selected-item access is sufficient.
+- After selection, show a preview before publication. Let the user remove selected items, add a caption or supported text, choose the destination, review audience/privacy, and explicitly publish.
+- Show upload progress and clear success/failure states. A failed or incomplete upload must not be represented as successfully published.
+- Keep Post, Photo / Album, and Story as distinct destinations. Selecting media from Gallery must not silently publish it or create duplicate content in another destination.
+- Reuse a consistent picker/preview/upload experience where practical, but enforce each destination's own validation, audience, lifecycle, and display rules.
+
+### 17.2 Post System
+
+A Post may contain supported text and/or media, with its own content audience independent of profile visibility and profile-detail privacy.
+
+Planned capabilities:
+- Text-only post.
+- Photo post and video post.
+- Mixed or multiple-media post, subject to the explicit per-post image cap below.
+- Caption/text, supported tagging, optional location only when deliberately selected by the user.
+- Preview, publish, edit, and delete.
+- Post-specific audience selection and clear audience indication before publishing.
+- Home Feed and the author's All Posts profile tab.
+- Reactions, comments, replies, and sharing, each subject to the original content's visibility and applicable account/block rules.
+
+**Owner-specified image limit — mandatory requirement:**
+- One Post may contain **no more than 7 images**.
+- A user may add up to 7 images to one Post; an eighth image must not be accepted into that same Post.
+- Enforce the limit in the client experience and independently in trusted backend/upload/publish validation. UI-only enforcement is insufficient.
+- Show a clear message when the limit is reached or an attempt is made to add an eighth image.
+- The limit is per Post, not a daily/account-wide upload limit.
+- This 7-image limit applies to Post only. Do not automatically apply it to Photo Albums or Stories; their limits require a separate product decision.
+- If video is supported in a Post, define and validate video-count, file-size, duration, and format limits separately before implementation; the 7-image rule must not be misinterpreted as a complete media quota.
+
+### 17.3 Photo and Album System
+
+Provide a dedicated Photos area for photo collections rather than treating every photo as only a feed post.
+
+Proposed capabilities:
+- Select one or multiple photos from the device Gallery using the system picker.
+- Create an Album with name, optional description, and cover photo.
+- Add photos to an existing album, subject to ownership and permission checks.
+- Per-photo caption and supported tags.
+- Photo viewer / full-screen preview.
+- Separate audience/privacy for each Album and, where required, each individual Photo. A change to an Album's default must not silently rewrite existing photo-level choices.
+- Edit metadata and delete an owned photo or album.
+- Show authorized photos/albums in the Profile Photos tab.
+- Re-check access for thumbnails, originals, direct URLs, and signed media links.
+
+The Post-specific 7-image maximum does not define the Photo Album selection limit. Album batch-size and total album limits remain to be decided separately.
+
+### 17.4 Story System
+
+Provide a time-limited publishing surface distinct from permanent Posts and Photo Albums.
+
+Proposed capabilities:
+- Photo Story, Video Story, and Text Story.
+- Select media from the device Gallery through the system picker.
+- Preview and supported basic editing before publishing.
+- Story-specific audience/privacy, independent from profile visibility and Post audience.
+- Story viewer list, reactions, and replies, subject to privacy and block rules.
+- Owner can delete a Story before expiry.
+- Proposed default lifecycle: Story expires from active viewing after 24 hours.
+- Story Archive and optional Highlights, with clear owner controls and audience enforcement.
+- Expiry/archive behavior must not accidentally make content public or preserve access through stale media URLs.
+
+Story media count, video duration, file-size, and format limits remain to be decided separately. Do not infer that the Post's 7-image limit applies to Stories.
+
+### 17.5 Cross-system publishing and display rules
+
+- The Create menu on the Main Profile remains exactly Story, Post, and Text as already specified in Section 3. Gallery selection is available inside the relevant creation flow; it does not add extra items to the Add menu.
+- All Posts tab contains authorized published posts; Photos tab contains authorized photos/albums. Reels remains deferred and disabled.
+- Active Story may be shown in the profile/story surface only when the viewer is authorized.
+- A media item selected from Gallery is published only to the destination explicitly chosen by the user.
+- Each Post, Album/Photo, and Story has its own audience policy. Public Profile does not override a content item's Friends/Only Me restriction; Locked Profile adds its outer restriction for non-friends as specified in Sections 14–16.
+- Block rules override all publishing visibility and interaction permissions.
+- Do not expose hidden content through counts, thumbnails, previews, search, comments, reactions, shares, notifications, realtime events, or media URLs.
+
+### 17.6 Security, storage, and developer acceptance criteria
+
+- Use authenticated ownership checks and server-side validation for upload initiation, media association, publish, edit, delete, and read.
+- Keep private media in protected storage; authorize access before issuing short-lived signed URLs. A guessed or previously copied URL must not bypass current privacy.
+- Enforce audience rules consistently in database/RLS/backend and storage access, not only in the UI.
+- Validate file type, size, media count, and any duration constraints server-side. Reject unsupported or malformed media safely.
+- Enforce the Post maximum of 7 images server-side, including concurrent upload/publish attempts and direct API/RPC calls.
+- Ensure the same media is not accidentally attached to multiple destinations without an explicit user action.
+- Apply deletion, expiry, privacy changes, and block changes to feed/profile/search/realtime/cache/media access. Invalidate stale cached responses and signed access as appropriate.
+- Provide clear upload progress, retry/error states, and duplicate-submit protection.
+- Test with separate synthetic accounts and unauthorized direct API/media requests; verify mobile, tablet, and desktop behavior.
+
+### 17.7 Decisions and open items
+
+| Item | Recorded direction |
+|---|---|
+| Publish from device Gallery | Required direction: user can select media for Post, Photo/Album, or Story |
+| Gallery permission | Prefer system Photo Picker / selected-item access; avoid unnecessary broad access |
+| Maximum images in one Post | **7 images maximum**, explicitly specified by Owner |
+| Eighth image in same Post | Reject; explain the limit |
+| 7-image cap for Albums | Not specified; do not assume |
+| 7-image cap for Stories | Not specified; do not assume |
+| Story expiry | 24 hours proposed |
+| Story Archive / Highlights | Proposed |
+| Album batch/total limits | Pending product decision |
+| Video size, duration, format limits | Pending product decision |
+| Final page layouts and detailed interaction states | Pending UX specification |
+| Main implementation, database enforcement, and tests | Not verified; developer work pending |
+
+### 17.8 Delivery status
+
+- **Architecture:** shared Gallery publishing direction, distinct Post/Photo/Story responsibilities, and the Post-specific 7-image maximum are now documented as developer handoff requirements/proposals.
+- **Main implementation:** not audited for these complete workflows; do not claim implemented.
+- **Backend/RLS/storage enforcement:** pending developer review and implementation.
+- **Automated and multi-account tests:** pending.
+- **Live Supabase:** not checked or changed.
+- **Code, SQL, tests, Main branch, merge, deployment:** not changed or authorized by this architecture update.
+- **Approval boundary:** this documentation preserves the requirements for future developers. It is not authorization to implement, migrate, merge, or deploy. Items marked proposed/open still require Owner review where a product decision is needed.
