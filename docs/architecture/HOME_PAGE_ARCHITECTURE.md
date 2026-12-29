@@ -813,3 +813,56 @@ The implementing developer must produce the code, data/API design, security revi
 - [ ] Privacy, block, report and deletion behavior is tested across feed, profile, search, notifications and realtime delivery.
 
 **Status boundary:** Section 23 is an architecture proposal for developer handoff. It does not mean these post types are coded, tested, merged into Main or deployed.
+
+
+## 24. Final product direction — Creative & Interactive Publishing System
+
+**Approved product direction:** NEXTGEN Post System is to be designed as a **Creative & Interactive Publishing System**, not merely a Facebook-style status-posting feature.
+
+The system should let people publish ideas, stories, media, questions, polls, events and creator work; participate meaningfully; and discover the real people and accounts behind content. Creative formats must remain easy to understand, accessible, privacy-aware and user-controlled. The product must earn repeat use through genuine usefulness rather than manipulative engagement mechanics.
+
+This direction is the product-level north star for Sections 23 and all future Post System UX decisions. It does not itself certify implementation, testing, Main-branch merge or production release.
+
+## 24.1 Post author identity and profile navigation — required behavior
+
+Every feed post and post-detail view must clearly identify the account that published it.
+
+**Author row:**
+- Show the publishing account's current permitted profile photo/avatar and display name at the top of the post.
+- The display name and avatar are both interactive profile links.
+- Selecting either opens that exact account's profile page, not a search result, a similarly named account, or the post author's own profile by mistake.
+- The destination must use the stable account/user identity from the trusted post record; never resolve the destination using display-name text alone.
+- Show the post timestamp and permitted audience indicator alongside the author identity.
+- If the author is a Page/Organization/Community identity rather than an individual account, route to that identity's correct profile/page destination and label it accurately. Do not imply an individual authored it when a publishing Page did.
+
+**Identity and attribution rules:**
+- The displayed author must be the account that actually published the post, based on the authenticated server-side author identity.
+- Never trust a client-supplied author name, avatar URL, user ID or role as proof of authorship.
+- If co-authoring is enabled, show the primary publisher and accepted co-authors distinctly; each displayed identity links to its own profile. Pending invitations must not appear as co-authors.
+- If a post is edited, preserve its original author attribution unless an explicitly approved ownership-transfer feature exists. Editing must not silently change the author.
+- If the account changes its display name or profile photo, use the current permitted profile identity in the author row while preserving the stable account identity and original post attribution.
+- Deleted, suspended, blocked or unavailable accounts must resolve to a safe unavailable/restricted profile state according to platform policy; do not leak private profile fields.
+- Clicking the author identity must not bypass profile privacy, block rules, account restrictions or post visibility checks.
+
+**Navigation behavior:**
+1. User sees a post in Home, a profile feed, a saved-post view or a permitted shared-post destination.
+2. User taps/clicks the author's avatar or display name.
+3. NEXTGEN opens that exact author's profile route.
+4. The profile page independently checks whether the viewer may see profile details and posts.
+5. Browser Back returns the viewer to the originating surface and, where practical, restores the previous scroll position.
+
+The post itself remains independently clickable only through its intended content/detail affordance; tapping the author identity must not accidentally trigger the post's media viewer or another card action. Provide keyboard focus, accessible link names and touch-friendly hit areas.
+
+## 24.2 Author identity acceptance criteria for developer verification
+
+- [ ] Every post type displays the correct publishing identity.
+- [ ] Both avatar and display name navigate to the same exact account profile.
+- [ ] Navigation is based on a stable trusted account identifier, never a display-name lookup.
+- [ ] Page/Organization/Community publishers route to the correct identity type.
+- [ ] Accepted co-authors are shown and linked accurately; pending invitees are not shown.
+- [ ] Editing a post does not change its author attribution.
+- [ ] Profile privacy, block, suspension and account restrictions remain enforced after navigation.
+- [ ] Author links work by keyboard, touch and assistive technology.
+- [ ] Returning from the profile preserves the originating feed/post context where practical.
+
+**Developer boundary:** The developer owns implementation and tests for these behaviors. This section is architecture only; it does not mean the behavior is currently implemented or verified.
