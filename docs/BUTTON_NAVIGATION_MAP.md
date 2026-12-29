@@ -12,9 +12,9 @@
 | Profile | /profile/ | Own profile and My Content. |
 | Friends | /friends/ | Friend graph and lists. |
 | Friend Requests | /friends/#requests | Opens incoming/outgoing request section. |
-| Features | /features/ | Only approved active workspaces. |
+| Features | /features/ | AI, Business, Education and Design; Community only if its separate rollout decision permits. Never Tools or Developer. |
 | Messaging | /messaging/ | Direct text conversations; no AI messaging. |
-| More | /more/ | Secondary account/support/security destinations only. |
+| More | /more/ | Secondary account/support/security/notification destinations only; no Dashboard or Subscription Management. |
 | Notifications | /account/notifications.html | Same account-scoped inbox as User Panel. |
 | My Account | account menu or /more/#switch-account | Must not expose Admin/Owner navigation. |
 | Account menu → My Profile | /profile/ | Own profile. |
@@ -203,9 +203,9 @@ Temporary saved project/assets must be purged within 48 hours after last activit
 
 ## 12. Legacy and excluded routes
 
-- /tools/ and /developer/ are legacy/out of approved active scope; do not link from Features.
-- No /admin/ route, Admin Panel entry, Owner Panel entry or admin control belongs in the current User Panel.
-- Dashboard and Subscription Management must not be linked from More.
+- /tools/ and /developer/ are legacy/out of approved active scope; do not link from Features, global search or More.
+- No /admin/ route, Admin Panel entry, Owner Panel entry or admin control belongs in the current User Panel. Admin architecture remains deferred until the Owner explicitly resumes it.
+- Dashboard and Subscription Management must not be linked from More, including mobile variants, search shortcuts and secondary cards.
 - Existing Admin-specific files are removed on the deferred-Admin branch; shared Supabase configuration is retained only for ordinary page bootstrapping until its imports are safely migrated.
 
 ## 13. Test rule
