@@ -113,6 +113,13 @@ export default {
     }
     if (request.method === "GET") {
       if (user.id !== meta.recipientId) return json({ error: "Recipient only" }, 403, origin);
+      // Re-check current conversation membership at download time. A recipient
+      // removed from a group (or blocked in a direct conversation) must not be
+      // able to use an old R2 transfer URL/token to fetch the ciphertext later.
+      if (!UUID.test(meta.conversationId || "") || !UUID.test(meta.senderId || "") ||
+          !await authorizedConversation(user, meta.conversationId, meta.senderId, env)) {
+        return json({ error: "Conversation access denied" }, 403, origin);
+      }
       return new Response(object.body, { status: 200, headers: {
         "content-type": "application/octet-stream",
         "content-length": String(object.size),
