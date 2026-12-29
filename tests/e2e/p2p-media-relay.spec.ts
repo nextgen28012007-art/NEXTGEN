@@ -37,6 +37,7 @@ test("relay client, Worker and database authorization enforce the intended bound
 
   expect(worker).toContain("env.MEDIA_BUCKET.put");
   expect(worker).toContain('user.id !== meta.recipientId');
+  expect(worker).toContain("authorizedConversation(user, meta.conversationId, meta.senderId, env)");
   expect(worker).toContain("env.MEDIA_BUCKET.delete");
   expect(worker).toContain("async scheduled");
   expect(worker).toContain("new TransformStream");
