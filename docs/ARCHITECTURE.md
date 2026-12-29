@@ -5,6 +5,8 @@
 **Primary stack:** Static HTML/CSS/JavaScript + Supabase Auth/PostgreSQL/RPC/Edge Functions. Cloudflare Pages is the current web hosting target.  
 **Languages:** Bengali and English.
 
+> **DEVELOPER — READ FIRST:** [00 — Developer Start Here](00_DEVELOPER_START_HERE.md). This is the first document to read before any Blueprint or code. It indexes every specification, explains what each one contains, gives the required implementation sequence and records mandatory developer instructions. Follow its reading order; then open the relevant detailed Blueprint.
+
 ## 1. Product boundaries and approved scope
 
 The current product architecture covers:
