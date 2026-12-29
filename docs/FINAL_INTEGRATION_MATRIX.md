@@ -54,7 +54,9 @@
 
 ## 5. Release blockers — ordered
 
-1. Review and approve PR #44 so Admin UI removal can reach main; confirm no Admin link or route remains in the resulting User Panel.
+**Current CI finding (2026-12-29):** the latest Browser E2E run reported 36 passed, 4 failed and 1 skipped. The four failures were stale tests that still expected the deferred Admin community-moderation, Owner dashboard and Role Management pages to exist (three authenticated checks plus one public-route check). The User Panel branch removes those pages by design. The E2E tests have now been corrected on this branch to verify the deferred routes remain unavailable; the corrected suite must run and pass before this item is considered verified.
+
+1. Keep PR #44 open pending the Owner's explicit merge approval; do not merge or deploy it. Verify its Admin UI removals and keep Admin/Owner/Super Admin/Moderator routes out of the User Panel.
 2. Correct the More and Features navigation against the approved scope without disturbing unrelated working pages.
 3. Resolve the profile-media Storage reference and verify private object policies.
 4. Verify Education official catalogue and all required education workflows; review PR #42 and its migration before any live application.
