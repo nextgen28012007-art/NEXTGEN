@@ -1,0 +1,15 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#eaf5ff"><title>NEXTGEN · Subscription Management</title><link rel="stylesheet" href="../styles.css"><link rel="stylesheet" href="../account/account.css"><script src="../config.js"></script><script type="module" src="../account/account-page.js"></script></head>
+<body data-account-page="subscription">
+<header class="topbar"><a class="brand" href="../index.html">NEXTGEN</a><form class="search" id="global-search" role="search"><input name="q" aria-label="Search NEXTGEN" placeholder="Search people, posts and more"><button type="submit" aria-label="Search">⌕</button></form><div class="header-actions"><a href="../messaging/">Messages</a><a href="../notifications/">Notifications</a><button id="account-toggle" class="account-toggle" type="button">Account ▾</button></div><div id="account-menu" class="account-menu" hidden><a href="../profile/">My profile</a><a href="./index.html">Account</a><button id="sign-out" type="button">Sign out</button></div></header>
+<nav class="primary-nav" aria-label="Main navigation"><a href="../index.html">Home</a><a href="../profile/">Profile</a><a href="../friends/">Friends</a><a href="../features/">Features</a><a class="active" href="../more/">More</a></nav>
+<main class="account-layout"><header class="page-heading"><p class="eyebrow">ACCOUNT</p><h1>Subscription Management</h1><p class="muted">Review plans, subscription status and payment history.</p></header>
+<div class="account-tabs"><a href="../settings/">Settings</a><a href="../security/">Security</a><a href="../privacy/">Privacy</a><a href="../activity/">Activity</a><a href="../subscription/">Subscription</a><a href="../help/">Help</a></div>
+
+
+
+
+<section class="account-panel"><h2>Available plans</h2><p class="account-muted">Choose a verified plan and billing period. Paid access is not activated by a submitted transaction ID.</p><div id="plan-list" class="plan-grid">Loading plans…</div></section><section class="account-panel"><h2>Subscription history</h2><div id="subscription-history" class="account-list">Loading…</div></section>
+
+
+<p id="account-status" class="account-status" role="status" aria-live="polite"></p></main></body></html>
