@@ -34,6 +34,7 @@ The following files are useful only for their stated limited purpose; they are n
 - [Project Structure](PROJECT_STRUCTURE.md): repository path and legacy-folder map; it does not approve excluded modules.
 - [Security Hardening](SECURITY_HARDENING.md): dated security findings/history; verify current live settings separately.
 - [Browser E2E Guide](BROWSER_E2E.md): test setup and coverage limits; historical test runs are not current certification.
+- [Security Hardening](SECURITY_HARDENING.md): dated security findings/history; verify current live settings independently.
 - [Supabase Setup](SUPABASE_SETUP.md): provider setup/reference instructions; never treat a historical configuration snapshot as live proof.
 - [Implementation Status](IMPLEMENTATION_STATUS.md): dated implementation history and status evidence; later ADRs and the current integration matrix override older entries.
 - [NEXTGEN AI Spec](NEXTGEN_AI_SPEC.md): legacy draft; not authoritative for active module scope or Education AI.
