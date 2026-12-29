@@ -192,3 +192,10 @@ These documents define the intended behavior and handoff contract; they do not c
 - [Final Integration Matrix](FINAL_INTEGRATION_MATRIX.md)
 
 Together these form the current User Panel developer-facing design baseline. They specify intended behavior; they do not assert that runtime implementation, provider configuration, CI, security tests or production deployment are complete. Any unresolved provider/legal/product decision is an explicit implementation blocker and must not be guessed by the developer.
+
+
+## 13. Final architecture reconciliation
+
+The consolidated [Architecture Finalization & Traceability](ARCHITECTURE_FINALIZATION_AND_TRACEABILITY.md) document is the final cross-module index for canonical routes, logical data ownership, API command/query contracts, ordinary-user authorization, localization, lifecycle rules, explicit Owner decisions and acceptance traceability.
+
+Use it together with the detailed module specifications. It reconciles the later Owner correction that Calling belongs inside NEXTGEN Messages (not a standalone module), keeps group calling deferred, confirms AI & Smart Messaging is disabled, and identifies S09.5 Language and S09.6 Region, Date & Time as separate canonical settings destinations. This is a design baseline only; it does not certify implementation or release.
