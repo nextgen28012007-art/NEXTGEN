@@ -53,7 +53,7 @@ For every control specify: visible label, location, allowed actor, preconditions
 | Cancel | Withdraw outbound pending request | Idempotent |
 | Follow / Unfollow | Change follow relation | Respect block/privacy policy |
 | Unfriend | Remove accepted relation | Confirm if destructive |
-| Block / Unblock | Apply/remove block | Enforce effects on profile, requests, messaging, discovery and notifications |
+| Block / Unblock | Apply/remove block | Enforce effects on profile, requests, messaging, discovery and notifications. After A unblocks B, A cannot block B again for 16 hours; enforce the directional cooldown in DB/backend. |
 | Search / Refresh / Load more | Query current accessible users | Debounce, bounded pagination, safe empty/error states |
 
 ## Messaging
