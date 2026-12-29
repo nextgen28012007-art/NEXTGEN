@@ -275,6 +275,74 @@ For every test viewer, verify the same decision through:
 - **Testing:** existing SQL test source covers the current feed audience/block/cooldown scope only; the new profile privacy matrix remains untested.
 - **Merge/deployment:** not performed or authorized by this document.
 
+
+## 11. Other-user Profile Viewing (Profile Visit from Feed, Comments, Stories and Search)
+
+### Entry points and navigation
+
+Tapping another user's name, username, or profile picture in a feed post, comment, reply, story viewer, messaging header, notification, search result, or community member list opens that account's canonical Main Profile page. All entry points must resolve to the same profile identity and privacy evaluation; do not create separate weaker profile views.
+
+Preserve the originating screen and scroll position so Back returns the viewer to the previous feed/comment/story context. Prevent accidental self-profile duplication: tapping one's own identity opens their own Main Profile in owner mode.
+
+### Viewer-mode profile layout
+
+The profile page is a viewer-specific rendering of the same canonical profile, not a second profile product. Recommended order:
+
+1. Cover image, only if its audience allows this viewer.
+2. Profile picture, only if its audience allows this viewer; use a neutral default avatar if not available.
+3. Display name and username/ID, subject to identity visibility rules.
+4. Bio, only if allowed.
+5. Relationship context: mutual-friend indicators only when both relationship and Friends-list privacy permit it.
+6. Contextual actions: Add Friend / requested / friends, Follow / following, Message, and overflow menu, each shown only when permitted by account settings, block state, and relationship state.
+7. About summary, containing only individually authorized fields.
+8. Content tabs: All Posts and Photos only when there is viewable content. Reels remains absent/disabled until separately approved.
+9. Friends list only when its separate audience policy permits it.
+
+Do not render locked-field placeholders that disclose the existence or value of private information. Do not expose exact home address, live location, private contact details, private account metadata, or security details.
+
+### Viewer-state matrix
+
+| Viewer relationship/state | Expected profile behavior |
+|---|---|
+| Owner viewing own profile | Full owner view and edit controls; privacy previews available |
+| Public/non-friend, not blocked | Public fields and Public content only |
+| Accepted friend, not blocked | Public + Friends + qualifying Friends-of-Friends content, each evaluated independently |
+| Friends of Friends, not direct friend | Public + qualifying Friends-of-Friends content; Friends-only and Only Me remain hidden |
+| Custom allow-listed viewer | Only the specific fields/content whose Custom policy includes this viewer |
+| Excluded by Hide list | Deny the applicable profile field/content even if its base audience otherwise allows it |
+| Blocked in either direction | Deny profile/content access and suppress follow, friend, and message actions according to platform block policy |
+| Deactivated/deleted/unavailable account | Show a neutral unavailable state; do not leak prior private profile data |
+
+### Relationship action rules
+
+- Add Friend appears only if friend requests are allowed and neither side is blocked; show Pending or Friends state where applicable.
+- Follow appears only if following is permitted and neither side is blocked; reflect current follow state.
+- Message appears only if messaging privacy and block rules allow it. Do not reveal message capability through a failed send that leaks private settings.
+- Mutual Friends are computed from accepted friendship edges only and displayed only when the relevant Friends-list and mutual-visibility rules allow them.
+- The profile owner must not receive a notification simply because someone viewed their profile unless a separately approved profile-view feature is introduced.
+- Never expose a Hide-list entry, the reason a viewer cannot see a field, or a private relationship edge.
+
+### Content visibility and consistency
+
+Apply the same authorization decision to the profile page and every way of reaching the underlying data: direct post/story/photo URL, feed card, comments, reactions, counts, shares, search/autocomplete, notifications, realtime payloads, media object and signed URL. A hidden item must not leak through counts, thumbnails, cached responses, metadata, or direct API requests.
+
+If a profile has no content visible to the viewer, show a neutral empty state such as “No posts to show” without confirming that hidden posts exist. If all profile fields other than permitted identity are hidden, show only the permitted identity and available actions; do not reveal which privacy setting caused the limited view.
+
+### Required viewer-mode tests
+
+- Tap profile name/avatar from feed, comment, reply, story, notification, search, community and messaging header; each opens the same canonical profile and returns correctly on Back.
+- Test owner, stranger, friend, friend-of-friend, custom-included viewer, hide-excluded viewer, and blocked viewer.
+- Confirm each field is independently filtered and each post/photo/story is independently authorized.
+- Confirm no private content leaks through direct URLs, counts, previews, search, notifications, realtime, media URLs, or browser cache.
+- Confirm actions (Add Friend, Follow, Message) reflect actual permissions and current relationship state.
+- Confirm private fields are omitted rather than shown as blank/locked clues.
+- Confirm a profile-view visit alone does not notify the owner.
+- Confirm deleted/deactivated/blocked profiles produce safe, non-leaking states.
+
+## 12. Change-control rule
+
+This blueprint is the working product specification for the Profile System. Update its implementation matrix only after inspecting the relevant Main-branch code and migration history. Mark a feature as verified only when code, backend authorization, persistence and relevant tests support that status. Architecture approval does not authorize implementation, live migration, merge, or deployment.
+
 ## 10. Change-control rule
 
 This blueprint is the working product specification for the Profile System. Update its implementation matrix only after inspecting the relevant Main-branch code and migration history. Mark a feature as verified only when code, backend authorization, persistence and relevant tests support that status. Architecture approval does not authorize implementation, live migration, merge, or deployment.
