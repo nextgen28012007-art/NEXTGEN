@@ -43,6 +43,12 @@ A literal “100% complete with no open items” result is not possible while th
 - `docs/BROWSER_E2E.md`
 - `docs/friends-social-graph-rollout.md`
 - `docs/social-backend-rollout.md`
+- `docs/BUSINESS_BACKEND_STATUS.md`
+- `docs/BUSINESS_TEST_REPORT.md`
+- `docs/FULL_PROJECT_AUDIT_2026-12-19.md`
+- `docs/HOSTING_DISCOVERY_GUIDE.md`
+- `docs/THIRD_FIREWALL.md`
+- `database/README.md`
 
 The review compared scope, route ownership, menu placement, module boundaries, button actions, workflows, authorization, data ownership/lifecycle, backend/API claims, status language and legacy-document precedence.
 
@@ -60,6 +66,8 @@ The review compared scope, route ownership, menu placement, module boundaries, b
 | AUD-08 | The Page Blueprint described both `/workspace/` and `/account/workspace.html` as separate personal workspace destinations. | Declared `/account/workspace.html` canonical; `/workspace/` is only a legacy redirect alias if retained. |
 | AUD-09 | Some historical implementation/setup/security documents contained earlier Admin/role, Laravel, dashboard and module status instructions without a strong warning against treating them as current. | Added dated/historical scope warnings to Implementation Status, Supabase Setup and Security Hardening; older Platform Architecture and AI Spec were already marked superseded. |
 | AUD-10 | The visual contract described snow only generically and did not preserve the approved small, slow, irregular flake treatment. | Refined UI System requirements: small, slow, softly irregular white flakes, low density, no long trails, respect reduced motion and never obscure controls/text/focus. |
+| AUD-11 | Older repository notes still proposed Laravel/MySQL hosting/schema import, and old project audits described excluded modules/Admin UI as active. | Marked the Hosting Discovery Guide, MySQL database README and 2026-12-19 Full Project Audit as superseded historical references; updated the developer index to warn against using them as active instructions. |
+| AUD-12 | Dated Business, Social rollout and Third Firewall notes could be mistaken for current live verification or approval. | Added dated/branch-specific status warnings and clarified that migration/live state must be independently verified before action. |
 
 ## 4. Canonical rules confirmed as aligned
 
