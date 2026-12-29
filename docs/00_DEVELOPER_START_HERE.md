@@ -35,6 +35,11 @@ The following files are useful only for their stated limited purpose; they are n
 - [Security Hardening](SECURITY_HARDENING.md): dated security findings/history; verify current live settings separately.
 - [Browser E2E Guide](BROWSER_E2E.md): test setup and coverage limits; historical test runs are not current certification.
 - [Security Hardening](SECURITY_HARDENING.md): dated security findings/history; verify current live settings independently.
+- [Business Backend Status](BUSINESS_BACKEND_STATUS.md) and [Business Test Report](BUSINESS_TEST_REPORT.md): dated Business evidence snapshots, not current certification.
+- [Social Backend Rollout](social-backend-rollout.md) and [Friends/Social Graph Rollout](friends-social-graph-rollout.md): branch-specific migration/rollout notes; verify live migration history before action.
+- [Third Firewall](THIRD_FIREWALL.md): dated database privilege migration note; verify whether it was applied.
+- [Full Project Audit](FULL_PROJECT_AUDIT_2026-12-19.md): superseded historical audit, not a current build plan.
+- [Hosting Discovery Guide](HOSTING_DISCOVERY_GUIDE.md) and [database README](../database/README.md): superseded Laravel/MySQL guidance; do not use for the active Supabase backend.
 - [Supabase Setup](SUPABASE_SETUP.md): provider setup/reference instructions; never treat a historical configuration snapshot as live proof.
 - [Implementation Status](IMPLEMENTATION_STATUS.md): dated implementation history and status evidence; later ADRs and the current integration matrix override older entries.
 - [NEXTGEN AI Spec](NEXTGEN_AI_SPEC.md): legacy draft; not authoritative for active module scope or Education AI.
