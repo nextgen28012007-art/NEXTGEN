@@ -21,6 +21,12 @@ test("Home Feed exposes the public feed and one-photo composer", async ({ page }
   await expect(primaryLinks.nth(3)).toHaveAttribute("href", "features/");
   await expect(primaryLinks.nth(4)).toHaveAttribute("href", "more/");
   await expect(page.getByRole("link", { name: "My Profile" })).toBeAttached();
+  await expect(page.getByRole("link", { name: "Privacy Settings" })).toHaveAttribute("href", "account/privacy.html");
+
+  const profileResponse = await page.goto("/account/profile.html");
+  expect(profileResponse).not.toBeNull();
+  expect(profileResponse!.status()).toBeLessThan(400);
+  await expect(page.getByRole("link", { name: "Privacy Settings" })).toHaveAttribute("href", "privacy.html");
   await expect(page.locator(".ng-message-action")).toHaveCount(0);
   await expect(page.getByRole("heading", { name: "Trending Topics" })).toHaveCount(0);
 });
