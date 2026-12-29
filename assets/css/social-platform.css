@@ -268,3 +268,27 @@ a:focus-visible,button:focus-visible,input:focus-visible,textarea:focus-visible{
 .ng-story-viewer-head span{font-size:11px;color:#496987}
 #storyStatus[data-state="error"],#storyViewerStatus[data-state="error"]{color:#a52b36;font-weight:750}
 @media(max-width:520px){.ng-story-page{margin:14px auto}.ng-story-viewer{padding:12px}.ng-story-viewer>img{max-height:64vh}}
+
+
+/* Full-screen story viewer */
+body.ng-story-viewer-page{min-width:320px;min-height:100vh;background:#071a2d;color:#fff}
+.ng-story-stage{position:relative;display:flex;flex-direction:column;width:100%;min-height:100vh;max-width:900px;margin:0 auto;padding:18px clamp(12px,3vw,28px);background:radial-gradient(ellipse at center,#173a5a,#071a2d 72%)}
+.ng-story-stage-head{display:flex;align-items:center;justify-content:space-between;gap:12px;z-index:2}
+.ng-story-stage-author{display:grid;gap:3px}
+.ng-story-stage-author small{font-size:11px;color:#c4d9eb}
+.ng-story-stage-controls{display:flex;gap:8px}
+.ng-story-stage-controls button,.ng-story-delete{min-height:40px;padding:8px 13px;border:1px solid #ffffff55;border-radius:999px;background:#ffffff18;color:#fff;font:inherit;font-weight:800;cursor:pointer}
+#storyClose{width:42px;padding:0;font-size:26px}
+.ng-story-progress{display:flex;gap:4px;margin-bottom:16px}
+.ng-story-progress-track{height:3px;flex:1;overflow:hidden;border-radius:99px;background:#ffffff45}
+.ng-story-progress-fill{display:block;width:0;height:100%;background:#fff;transition:width .1s linear}
+.ng-story-stage-media{position:relative;display:flex;flex:1;align-items:center;justify-content:center;min-height:0;margin:12px 0}
+.ng-story-stage-media>img{max-width:100%;max-height:calc(100vh - 190px);object-fit:contain;border-radius:12px}
+.ng-story-nav{position:absolute;top:50%;z-index:2;width:42px;height:56px;transform:translateY(-50%);border:1px solid #ffffff55;border-radius:12px;background:#071a2d88;color:#fff;font-size:34px;cursor:pointer}
+.ng-story-nav:disabled{opacity:.25;cursor:not-allowed}
+.ng-story-prev{left:8px}.ng-story-next{right:8px}
+.ng-story-stage-foot{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:48px}
+.ng-story-stage-foot p{white-space:pre-wrap;overflow-wrap:anywhere}
+.ng-story-viewer-status{max-width:600px;margin:40px auto;padding:16px;color:#fff;text-align:center}
+.ng-story-viewer-status[data-state="error"]{color:#ffd1d1}
+@media(max-width:520px){.ng-story-stage{padding:10px}.ng-story-stage-media>img{max-height:calc(100vh - 170px)}.ng-story-nav{width:34px;height:48px}.ng-story-stage-foot{align-items:flex-start;flex-direction:column}}
