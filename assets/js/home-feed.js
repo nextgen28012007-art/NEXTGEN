@@ -14,6 +14,7 @@ let feedChannel = null;
 let feedRefreshTimer = null;
 let feedLoadSequence = 0;
 let feedOffset = 0;
+let feedMode = "for_you";
 
 function status(message, error = false) {
   const el = $("composerNotice");
@@ -165,6 +166,35 @@ function makePost(post, likes, comments) {
     card.append(image);
   }
 
+  if (currentUser) {
+    const menu = make("details", "ng-post-menu");
+    const menuTrigger = make("summary", "", "⋯");
+    menuTrigger.setAttribute("aria-label", "Post options");
+    menu.append(menuTrigger);
+    const menuPanel = make("div", "ng-post-menu-panel");
+    const addMenuAction = (label, handler, danger = false) => {
+      const button = make("button", danger ? "ng-post-menu-item is-danger" : "ng-post-menu-item", label);
+      button.type = "button";
+      button.addEventListener("click", async () => {
+        menu.open = false;
+        await handler();
+      });
+      menuPanel.append(button);
+    };
+    if (currentUser.id === post.user_id) {
+      addMenuAction("Edit post", () => editPost(post));
+      addMenuAction("Change audience", () => changePostAudience(post));
+      addMenuAction("Delete post", () => deletePost(post), true);
+    } else {
+      addMenuAction("Interested", () => savePostFeedback(post, "interested"));
+      addMenuAction("Not interested", () => savePostFeedback(post, "not_interested"));
+      addMenuAction("Hide this post", () => savePostFeedback(post, "hidden"));
+      addMenuAction("Report post", () => reportPost(post), true);
+    }
+    menu.append(menuPanel);
+    head.append(menu);
+  }
+
   const actions = make("div", "ng-post-actions");
   const myReaction = likes.find((like) => like.user_id === currentUser?.id) || null;
   const liked = Boolean(myReaction);
@@ -191,16 +221,6 @@ function makePost(post, likes, comments) {
   shareButton.addEventListener("click", () => sharePost(post.id));
 
   actions.append(reactionSelect, likeButton, commentButton, shareButton);
-  if (currentUser?.id === post.user_id) {
-    const editButton = make("button", "ng-post-action", "Edit");
-    editButton.type = "button";
-    editButton.addEventListener("click", () => editPost(post));
-    actions.append(editButton);
-    const deleteButton = make("button", "ng-post-action ng-post-delete", "Delete");
-    deleteButton.type = "button";
-    deleteButton.addEventListener("click", () => deletePost(post));
-    actions.append(deleteButton);
-  }
   card.append(actions);
 
   const discussion = make("section", "ng-post-discussion");
@@ -248,7 +268,7 @@ async function loadFeed({ append = false } = {}) {
     .from("home_feed_posts")
     .select("id,user_id,author_label,body,image_path,audience,created_at")
     .order("created_at", { ascending: false })
-    .range(feedOffset, feedOffset + 29);
+    .range(feedOffset, feedOffset + 59);
   if (sequence !== feedLoadSequence) return;
   if (error) {
     if (!append) root.replaceChildren(make("p", "ng-feed-error", "Feed could not load. The approved database migration must be applied first."));
@@ -308,14 +328,67 @@ async function loadFeed({ append = false } = {}) {
     if (!commentsByPost.has(comment.post_id)) commentsByPost.set(comment.post_id, []);
     commentsByPost.get(comment.post_id).push(comment);
   });
-  const cards = list.map((post) =>
+  let visibleList = list;
+  if (currentUser) {
+    const feedbackResult = await supabase.from("home_feed_feedback")
+      .select("post_id,action,updated_at")
+      .eq("user_id", currentUser.id)
+      .order("updated_at", { ascending: false })
+      .limit(100);
+    if (!feedbackResult.error && feedbackResult.data?.length) {
+      const feedback = feedbackResult.data;
+      const hiddenIds = new Set(feedback.filter((item) => item.action === "hidden").map((item) => item.post_id));
+      visibleList = visibleList.filter((post) => !hiddenIds.has(post.id));
+      if (feedMode === "for_you") {
+        const signalIds = feedback.map((item) => item.post_id);
+        const signalResult = await supabase.from("home_feed_posts")
+          .select("id,user_id,body")
+          .in("id", signalIds);
+        if (!signalResult.error) {
+          const signalPosts = new Map((signalResult.data || []).map((post) => [post.id, post]));
+          const positiveTerms = new Set();
+          const negativeTerms = new Set();
+          const authorScores = new Map();
+          const actionByPost = new Map(feedback.map((item) => [item.post_id, item.action]));
+          const words = (value) => (value || "").toLocaleLowerCase().match(/[\\p{L}\\p{N}]{3,}/gu) || [];
+          feedback.forEach((item) => {
+            const signal = signalPosts.get(item.post_id);
+            if (!signal) return;
+            const isPositive = item.action === "interested";
+            if (isPositive) authorScores.set(signal.user_id, (authorScores.get(signal.user_id) || 0) + 4);
+            else if (item.action === "not_interested") authorScores.set(signal.user_id, (authorScores.get(signal.user_id) || 0) - 5);
+            words(signal.body).forEach((word) => (isPositive ? positiveTerms : negativeTerms).add(word));
+          });
+          const score = (post) => {
+            const direct = actionByPost.get(post.id);
+            if (direct === "not_interested") return -1000;
+            let value = authorScores.get(post.user_id) || 0;
+            words(post.body).forEach((word) => {
+              if (positiveTerms.has(word)) value += 2;
+              if (negativeTerms.has(word)) value -= 3;
+            });
+            return value;
+          };
+          visibleList = [...visibleList].sort((a, b) =>
+            score(b) - score(a) || new Date(b.created_at) - new Date(a.created_at)
+          );
+        }
+      }
+    }
+  }
+  if (feedMode === "latest") {
+    visibleList = [...visibleList].sort((a, b) =>
+      new Date(b.created_at) - new Date(a.created_at)
+    );
+  }
+  const cards = visibleList.map((post) =>
     makePost(post, likesByPost.get(post.id) || [], commentsByPost.get(post.id) || [])
   );
   if (append) root.append(...cards);
   else root.replaceChildren(...cards);
   feedOffset += pageCount;
   if (moreButton) {
-    moreButton.hidden = pageCount < 30;
+    moreButton.hidden = pageCount < 60;
     moreButton.disabled = false;
   }
   if (requestedId) {
@@ -415,17 +488,56 @@ async function editPost(post) {
   const nextBody = body.trim();
   if (!nextBody && !post.image_path) { status("A post must contain text or a photo.", true); return; }
   if (nextBody.length > 3000) { status("Posts can contain up to 3,000 characters.", true); return; }
-  const audience = window.prompt("Audience: public, friends, or only_me", post.audience || "public");
-  if (audience === null) return;
-  if (!["public", "friends", "only_me"].includes(audience.trim())) {
-    status("Choose public, friends, or only_me as the audience.", true);
-    return;
-  }
   const { error } = await supabase.from("home_feed_posts")
-    .update({ body: nextBody, audience: audience.trim() }).eq("id", post.id);
+    .update({ body: nextBody }).eq("id", post.id).eq("user_id", currentUser.id);
   if (error) { status("Post could not be updated.", true); return; }
   status("Post updated.");
   await loadFeed();
+}
+async function changePostAudience(post) {
+  if (!currentUser || currentUser.id !== post.user_id) return;
+  const choice = window.prompt("Choose audience: public, friends, or only_me", post.audience || "public");
+  if (choice === null) return;
+  const audience = choice.trim().toLowerCase();
+  if (!["public", "friends", "only_me"].includes(audience)) {
+    status("Choose public, friends, or only_me.", true);
+    return;
+  }
+  const { error } = await supabase.from("home_feed_posts")
+    .update({ audience }).eq("id", post.id).eq("user_id", currentUser.id);
+  if (error) { status("Post audience could not be changed.", true); return; }
+  status("Post audience updated.");
+  await loadFeed();
+}
+async function savePostFeedback(post, action) {
+  if (!currentUser || currentUser.id === post.user_id) return;
+  const { error } = await supabase.from("home_feed_feedback").upsert({
+    user_id: currentUser.id, post_id: post.id, action
+  }, { onConflict: "user_id,post_id" });
+  if (error) { status("Your feed preference could not be saved. Apply the pending Home Feed migration first.", true); return; }
+  status(action === "interested" ? "We'll show you more like this." :
+    action === "not_interested" ? "We'll reduce similar recommendations." : "Post hidden from your feed.");
+  await loadFeed();
+}
+async function reportPost(post) {
+  if (!currentUser || currentUser.id === post.user_id) return;
+  const reason = window.prompt("Report reason: spam, harassment, hate, misinformation, other", "spam");
+  if (reason === null) return;
+  const normalized = reason.trim().toLowerCase();
+  if (!["spam", "harassment", "hate", "misinformation", "other"].includes(normalized)) {
+    status("Choose spam, harassment, hate, misinformation, or other.", true);
+    return;
+  }
+  const details = window.prompt("Optional details (up to 1,000 characters)", "") || "";
+  if (details.length > 1000) { status("Report details are limited to 1,000 characters.", true); return; }
+  const { error } = await supabase.from("home_feed_reports").insert({
+    post_id: post.id, reporter_id: currentUser.id, reason: normalized, details: details.trim()
+  });
+  if (error) {
+    status(error.code === "23505" ? "You have already reported this post." : "Report could not be submitted.", true);
+    return;
+  }
+  status("Report submitted for review.");
 }
 
 async function deletePost(post) {
@@ -514,6 +626,19 @@ async function init() {
   $("postPhoto").addEventListener("change", renderPreview);
   $("postComposer").addEventListener("submit", publishPost);
   $("loadMorePosts").addEventListener("click", () => loadFeed({ append: true }));
+  document.querySelectorAll("[data-feed-mode]").forEach((tab) => {
+    tab.addEventListener("click", () => {
+      const nextMode = tab.dataset.feedMode;
+      if (!["for_you", "latest"].includes(nextMode) || nextMode === feedMode) return;
+      feedMode = nextMode;
+      document.querySelectorAll("[data-feed-mode]").forEach((item) => {
+        const active = item === tab;
+        item.classList.toggle("is-active", active);
+        item.setAttribute("aria-selected", String(active));
+      });
+      loadFeed();
+    });
+  });
   supabase.auth.onAuthStateChange((_event, session) => {
     currentUser = session?.user || null;
     setComposerEnabled(Boolean(currentUser));
