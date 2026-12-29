@@ -1590,3 +1590,362 @@ Do not move Stories below the composer: Owner explicitly approved Stories above.
 - **Older conflicting placement text:** remains historical context but must be interpreted through this latest section; update older wording only during a controlled document cleanup so no approved decisions are lost.
 - **Application code, database/RLS/storage, tests, Main branch, deployed behavior, and live Supabase:** not changed or verified.
 - **Developer implementation:** pending; this architecture decision is not implementation approval.
+
+## 23. Post System — Architecture Completion Pack (Page Placement, Navigation, Interaction and Handoff)
+
+**Purpose:** This section consolidates the remaining Post System UX architecture into one developer-facing contract. It is an architecture specification only. It does not authorize application code, SQL, migrations, tests, Main-branch changes, live Supabase changes, merge, or deployment. Sections 20–22 remain authoritative for their specific decisions; this section resolves their open UX details where possible and explicitly marks Owner decisions that must not be guessed.
+
+### 23.1 Canonical navigation and route map
+
+Use the existing NEXTGEN global application shell and navigation. Do not create new top-level navigation items for individual Post features.
+
+| Destination / route concept | Entry point | Back / return behavior |
+|---|---|---|
+| Home Feed | Global navigation > Home | Normal app navigation |
+| Create Post | Home Feed composer or Photo/Video/Text composer shortcut | Return to Home; warn before discarding non-empty composition |
+| Post Detail | Tap Post body, media, or authorized comment/share context | Return to exact source screen and scroll position |
+| Reaction List | Tap Reaction summary/count on a Post | Return to originating Post |
+| Comment View | Tap Comment action/count | Return to originating Post and position |
+| Share Sheet | Tap Share action | Dismiss to exact originating Post |
+| Recipient Picker | Share Sheet > Send to people | Return to Share Sheet with selection preserved |
+| Chat destination | Share Sheet > Chat / Group Chat | Open existing canonical conversation; return to Post through shared Post reference |
+| Story Share Composer | Share Sheet > Share to Story | Return to source Post if cancelled; publish into canonical Story system |
+| Tag People Picker | Create Post > Tag People | Return to Create Post with selected/pending tags shown |
+| Tag Review | Notification > Tag request, or Profile tag-review settings | Return to source Post/Profile |
+| Post Edit | Own Post > overflow > Edit Post | Return to same Post after successful save |
+| Post Audience Editor | Own Post > overflow > Audience | Return to same Post |
+| Saved Posts | Existing Saved Items destination; if absent, nested under the existing profile/account library area pending navigation audit | Return to previous screen |
+| Report Flow | Post/Comment overflow > Report | Return to source item after confirmation |
+| Moderation Queue | Existing Admin/Moderator workspace only | Return to queue and preserve filters |
+| Notifications | Global header Notification Bell | Return to originating destination |
+
+All routes must resolve to canonical records. Do not create separate copies of Posts for Feed, Profile, Chat, Story references, or Post Detail. Preserve source context and scroll position when opening overlays or child pages.
+
+### 23.2 Home Feed — final component order
+
+The Home Feed order in Section 21 remains canonical:
+
+1. Existing global NEXTGEN header/navigation.
+2. Home Feed heading/context.
+3. Stories row.
+4. Post Composer entry card.
+5. Newest First Feed list.
+6. Infinite-scroll loading, retry, and end-of-feed state.
+
+Composer entry card:
+- Show the signed-in user's avatar and a single primary prompt (e.g. “What's on your mind?”).
+- Show optional Photo, Video, and Text shortcuts only as entry shortcuts into the same canonical Create Post flow.
+- Do not add Drafts, scheduled posts, or an alternative quick-publish path.
+- The composer itself does not publish; the user must reach the canonical preview/Publish action.
+
+### 23.3 Create Post — final page component order
+
+Create Post is reachable from Home only. It must use this order:
+
+1. Page header: Back/Cancel and “Create Post” title.
+2. Author identity: avatar and display name.
+3. Post body composer.
+4. Media attachment action: Photo/Video picker.
+5. Selected media preview strip/grid, with remove and reorder controls.
+6. Caption/description field where the selected content type requires it; avoid duplicate fields that ambiguously compete with the Post body.
+7. Tag People control and selected/pending tag summary.
+8. Optional general Location control.
+9. Audience selector, visibly adjacent to the Publish area and available before publication.
+10. Preview action.
+11. Primary Publish button, with validation and upload/publish progress.
+
+Rules:
+- Save Draft is OFF; do not implement a Draft Save button, background draft service, or Drafts page.
+- Maximum 7 images per ordinary Post. Reject an eighth image with a clear message. Enforce in UI and trusted backend/database/storage validation, including concurrent/direct API attempts.
+- Do not silently upload or publish all Gallery media. Only explicitly selected items are eligible.
+- Post video count, file size, duration, format, and total media payload limits are unresolved product constraints. Developer must not invent numeric limits. Before implementation, propose limits with platform/storage rationale and obtain Owner approval.
+- Story media limits and Album limits are separate and must not inherit the Post image cap.
+- Cancel/back with non-empty content must show a discard confirmation; no draft persistence is implied.
+- Publish success is shown only after trusted backend confirmation; duplicate submission must be prevented.
+
+### 23.4 Post card — final component order and menu
+
+Each Home Feed and Profile Post card uses the same canonical Post record and follows this order:
+
+1. Author avatar, display name, and profile link.
+2. Publication time and safe audience indicator.
+3. Overflow menu.
+4. Post text/body.
+5. Media gallery/video player in owner-selected order.
+6. Approved tags and optional general location.
+7. Summary row: Reaction count/type preview, Comment count, Share count, only when disclosure is authorized.
+8. Action row: Reaction, Comment, Share.
+9. Optional comment preview/entry affordance, subject to comment permission and audience.
+
+Own Post overflow menu:
+- Edit Post.
+- Edit Audience/Privacy.
+- Save/Unsave Post (personal saved-item action).
+- Copy Link (only when a safe link can be produced).
+- Hide from Profile (remove from the owner's Profile presentation only; not a privacy bypass or deletion).
+- Delete Post.
+- Report must not be shown for one's own content unless the platform separately supports self-reporting for support purposes.
+
+Other user's Post overflow menu:
+- Save/Unsave Post.
+- Copy Link, only when link sharing is allowed.
+- Report Post.
+- Do not show Edit, Delete, or Hide from Profile.
+
+Delete and Hide are different:
+- Hide from Profile affects only the owner's profile presentation. It does not silently delete the Post or change its audience; it must not be used to conceal content from an authorized direct Feed destination.
+- Delete requires confirmation and removes the Post from ordinary surfaces. Related media access must be revoked/invalidated and dependent interactions must no longer be publicly readable. Retain only limited records required for security, moderation, or legal policy.
+
+### 23.5 Reaction — final interaction contract
+
+Placement:
+- Reaction action is first in the Post action row, before Comment and Share.
+- Summary count/type preview appears above the action row when authorized.
+
+Behavior:
+- Tap the current default Like action to add Like.
+- Press-and-hold (and an accessible equivalent control) opens the six-reaction picker: Like, Love, Haha, Wow, Sad, Angry.
+- Choosing a different reaction replaces the user's existing reaction atomically.
+- Tapping the active reaction removes it.
+- One active reaction per authenticated user per Post.
+- Tapping the reaction summary opens Reaction List with total and per-type filters/counts.
+- Reaction List uses bounded pagination; show only viewers authorized to see the Post and the reaction identity data.
+- Feed and Profile must read the same authoritative count/state.
+
+Failure/accessibility:
+- Use optimistic UI only if rollback is immediate and accurate on server rejection.
+- Prevent rapid duplicate requests and stale count overwrites.
+- Provide explicit accessible “Choose reaction” control; do not make long-press the only route.
+- Respect reduced-motion and screen-reader labels.
+
+### 23.6 Comment and Reply — final interaction contract
+
+Placement:
+- Comment action is second in the Post action row.
+- Comment count is displayed in the Post summary row.
+- Tap Comment or count opens Comment View as a mobile bottom sheet or full page where space/accessibility requires; desktop uses a dialog or side panel. The content order is consistent.
+
+Comment View order:
+1. Header: “Comments” and authorized comment count.
+2. Sort control: default “Most relevant” is not approved; use **Newest first** as the deterministic initial order unless Owner approves another ranking.
+3. Paginated comment thread.
+4. Reply thread nested one level under its parent comment.
+5. Composer fixed at bottom while keyboard-aware; send action.
+6. Loading, retry, empty, disabled-comment, and end-of-list states.
+
+Rules:
+- Any user authorized to view the Post may read visible comments; this does not mean every platform account can view comments on a private/locked Post.
+- Authenticated eligible users can create comments while commenting is enabled.
+- A Comment author can edit/delete their own comment.
+- Post Owner can hide/unhide or delete comments on their Post. Hide is reversible; Delete is not restorable through ordinary UI.
+- A Comment author cannot hide their comment from other viewers as a moderation action; they can delete their own comment.
+- Post Owner can disable new comments. This does not delete or hide existing comments. Re-enabling permits new comments again.
+- Hide All is not a default control. If later approved, it must be a reversible bulk visibility control distinct from Disable Comments and Delete.
+- Replies are one level deep under a parent comment. A reply to a reply should be represented as a reply to the root comment with a clear “replying to” reference, not unbounded nested indentation.
+- Deleting a parent comment must not silently erase independent reply records. Show a neutral “Comment unavailable” parent marker if policy permits replies to remain; otherwise hide the thread consistently. The exact retention/display choice must be confirmed in the moderation policy before implementation.
+- Report Comment is available in each comment's overflow menu.
+- Count semantics: show total visible comments (including visible replies) and, if shown, unique commenters as separate metrics. Do not label one as the other.
+- Use cursor pagination, stable ordering, duplicate-submit prevention, and server-authoritative counts.
+
+### 23.7 Share — final panel, destinations and Story flow
+
+Share button placement:
+- Third action in the Post action row.
+- Tap opens Share Sheet; it does not immediately dispatch a share.
+
+Share Sheet component order:
+1. Header: “Share Post” and Close.
+2. Compact source Post preview with author attribution and safe preview content.
+3. Destination actions in this order:
+   a. Send to people.
+   b. Share in Chat / Group Chat.
+   c. Share to Story.
+   d. Copy Link.
+4. Recipient search/selection area appears only after choosing a people/chat destination.
+5. Optional message/note field for direct chat sharing; it must not modify the source Post.
+6. Confirm/Send/Continue action.
+7. Success, failure, and retry feedback.
+
+Send to people:
+- Search by in-platform display name/username.
+- Allow one or multiple eligible recipients.
+- Show selected recipients before Send.
+- Sending one share action to multiple selected people is one share event for the Post-level Share Count; each recipient receives an independently authorized reference.
+- Do not expose contact discovery by phone/email unless separately enabled by the platform's approved privacy settings.
+
+Share in Chat:
+- Open the existing canonical one-to-one or group conversation picker.
+- Send a Post reference/preview, not a copied Post record or media upload.
+- Recipient must still pass Post authorization when opening the reference.
+- If access later changes, the conversation may retain a neutral “Post unavailable” reference; it must not preserve unauthorized media/text in a cached preview.
+- Chat delivery/notification follows the existing Messaging architecture; do not create a second chat system.
+
+Share to Story:
+- Allowed only when the source Post can be shared under its policy and the viewer is authorized to access it.
+- Open the canonical Story Composer with a Post reference card, source author attribution, and optional user-added Story text.
+- The user must choose Story audience and explicitly Publish Story.
+- Publishing to Story does not duplicate the source Post and does not change its original audience.
+- Every Story viewer must independently pass authorization to the original Post before seeing its content. If not authorized, show a safe unavailable card or do not show the Post attachment, according to the final Story preview policy; never reveal the restricted source content.
+- Story expiry, archive, highlights, viewer list, and Story reactions/replies follow the separate Story architecture.
+- Story share is a Story, not an ordinary Post; it does not appear in All Posts.
+
+Copy Link:
+- Copy only a canonical, non-guessable Post URL/identifier.
+- Copy Link is not proof that the recipient can view the Post.
+- Link open must re-check authentication, block, profile lock, and Post audience on every request.
+- Copy Link alone does not increment Share Count because no destination delivery is confirmed.
+
+Share Count semantics:
+- Increment only after a successful platform share dispatch (Send to people, Chat/Group Chat message dispatch, or Story publication).
+- One confirmed send action to multiple selected recipients increments by one, not by recipient count.
+- A separate successful repeat share action increments again.
+- Copy Link does not increment.
+- Failed/cancelled actions do not increment.
+- Do not expose recipient identities through the public Share Count.
+- Share Count updates must be atomic/server-authoritative and deduplicated by an idempotency key.
+
+### 23.8 Tagging and Tag Review — final placement and flow
+
+Create Post:
+- Tag People control appears after media/caption and before optional location/audience.
+- Search only eligible NEXTGEN accounts. Do not import phone contacts, infer identity from image recognition, or auto-tag.
+- Selected tags appear in a removable pending-tag list before Publish.
+- Tag request is created as Pending when the Post is published; it is not shown as an accepted tag until the tagged person accepts.
+- Tagged person receives a notification with Post context that does not disclose content they are not authorized to view.
+- Accept activates the tag; Reject leaves it inactive; tagged user can remove an accepted tag later.
+- Post owner can remove a tag they created.
+- A tag does not grant access to a Post, Profile, or media.
+- Block, audience, and Profile Lock remain stronger than tagging.
+
+Tag review destinations:
+- Notification opens Tag Review for the specific request.
+- Profile > Settings/Privacy > Tag Review contains pending requests and approved-tag visibility controls, if the platform supports review of content others tag the user in.
+- Do not add a new top-level navigation item for Tag Review.
+
+### 23.9 Notifications — event placement and actions
+
+Entry:
+- Global header Notification Bell with unread count.
+- Dedicated Notifications Page, grouped by date and filterable by category.
+
+Categories:
+- Reaction; Comment; Reply; Share; Tag Approval; Tag Request; moderation/report status where recipient is entitled to know.
+- A share notification is sent only to recipients of a direct share or other explicitly supported event; do not notify the source author of every Copy Link action.
+- Avoid sending a notification to a user about their own action.
+- Batch/aggregate high-volume reactions where appropriate, without hiding actionable Comment/Tag events.
+- Every notification destination must re-authorize the target Post/Comment/Story/Profile at open time.
+- Mark Read, Mark All Read, and category preferences belong in Notifications settings; no separate top-level page.
+- Notification previews must not reveal hidden text, private media, excluded-user lists, or unauthorized relationship information.
+
+### 23.10 Reporting and Moderation — final placement
+
+Report entry points:
+- Post overflow > Report Post.
+- Comment overflow > Report Comment.
+- Story viewer overflow > Report Story, under separate Story policy.
+- Do not place moderation controls in ordinary user-facing Post menus.
+
+Report flow:
+1. Select a reason category.
+2. Optional context field.
+3. Review and submit.
+4. Confirmation with a report reference/status where appropriate.
+5. Return to source item.
+
+Moderation:
+- Report Queue belongs only in the existing Admin Panel / Moderator Workspace, governed by assigned role permissions.
+- Moderator sees only the cases and actions granted by their permission set.
+- Owner retains full oversight.
+- Separate user actions from moderator actions; never grant ordinary users moderation privileges.
+- Moderation actions require reason, audit event, and appropriate notification/appeal path under the platform's moderation policy.
+- Do not claim a report causes automatic removal; automated enforcement is a separate approved policy.
+
+### 23.11 Saved Posts and Profile presentation
+
+- Save/Unsave is a personal library action available from Post overflow; it does not copy or republish the Post.
+- Saved Posts are visible only to the saving account unless a separate sharing feature is explicitly approved.
+- If Saved Items already exists, add Saved Posts as a content filter/section there. If not, nest it under the existing Profile/Account library area after repository navigation audit; do not add a new top-level navigation item without Owner approval.
+- Profile > My Content > All Posts shows the author's published Text, Photo, Video and other approved ordinary Posts.
+- Profile > My Content > Photos shows photo posts/albums only.
+- Stories, Story Archive and Story Highlights remain separate.
+- Reels remains absent/disabled.
+- A Share entry on another person's Profile is a separate attributed Share object only if that profile-sharing feature is separately approved; never change the original author or duplicate the original Post record.
+
+### 23.12 Limits and unresolved product constraints
+
+The following are not to be guessed by developers:
+- Post video count per Post, maximum file size, maximum duration, accepted formats, and aggregate upload size.
+- Story photo/video count, maximum file size/duration, accepted formats, and total Story payload.
+- Album photo count, batch upload limits, and storage limits.
+- Any global upload quotas or rate limits visible to users.
+
+Developer must submit a concise proposal for these limits, including technical/storage rationale, accessibility/network implications, server-side enforcement, and user-facing validation copy. Owner approval is required before implementation of numeric limits.
+
+The following UX defaults are specified by this architecture unless Owner changes them:
+- Comment thread initial order: Newest First.
+- Reply depth: one visible reply level; replies to replies reference the root comment.
+- Comment and Reaction lists: cursor-paginated.
+- Share to multiple recipients: allowed in one selection/send action.
+- Share Count: successful dispatch actions, not copied links or recipient totals.
+- Story Share: explicit Story Composer and explicit Story Publish; never silent publication.
+- No Draft Save, no Reels, no Profile-based Post creation.
+
+### 23.13 Universal privacy, security and failure contract
+
+Apply to every Post subsystem:
+- Backend/RLS authorization is authoritative; UI visibility is not security.
+- Check block first; then Profile Lock for nonfriends; then content/field audience and any hide/exclusion rules. Fail closed on errors or ambiguous relationship state.
+- Follow and pending friend requests do not qualify as accepted Friends.
+- Tagging, reactions, comments, shares, notifications, previews, counts, saved items, and media URLs do not grant access to the underlying Post.
+- Authorize before returning content, metadata, counts, search snippets, notification previews, realtime events, or media URLs.
+- Invalidate stale cached data and signed-media access after delete, block, friendship removal, audience changes, or profile-lock changes.
+- Use idempotency protection for Publish, Comment, Reaction changes, Share dispatch, Story publication, and moderation actions.
+- Use cursor pagination with stable sort keys for all potentially long lists.
+- Provide loading, empty, error, retry, success, disabled, and offline states where applicable.
+- Prevent duplicate submits and stale count updates under concurrent activity.
+- Log security-relevant actions without logging private Post bodies, private messages, or unnecessary personal data.
+
+### 23.14 Responsive and accessibility contract
+
+- Mobile: single-column content; Share/Comment overlays use keyboard-aware bottom sheets or full pages; action controls remain reachable and do not overlap system navigation.
+- Tablet: preserve semantic order; use constrained readable content width.
+- Desktop: centered Feed/Post column; dialog or side panel for secondary flows; no rearrangement that changes action order or permission semantics.
+- Preserve identical feature hierarchy and navigation outcomes across breakpoints.
+- All icon-only controls require accessible labels; all controls need keyboard focus and non-color state cues.
+- Reaction picker must have a non-gesture alternative.
+- Respect reduced motion, data saver, captions/subtitles, and user-initiated sound.
+- Do not rely on hover-only controls.
+
+### 23.15 Developer handoff template and release gates
+
+For every page/component, developer handoff must include:
+- Canonical route and entry point.
+- Exact vertical component order.
+- Every visible control, action, and disabled condition.
+- Back/cancel destination and scroll restoration.
+- Data read/write and canonical record identity.
+- Audience/permission checks.
+- RLS/RPC/Storage authorization requirements.
+- Loading/empty/error/retry/success states.
+- Responsive and accessibility behavior.
+- Existing feature/data preservation mapping.
+- Unit, integration, SQL/RLS, multi-account E2E, concurrency, and regression tests.
+
+Release gates:
+1. Audit the current Main implementation and existing schema before coding; report existing/partial/missing without assuming Blueprint means implemented.
+2. Review schema and migration impact in a disposable development environment.
+3. Implement only after separate Owner authorization.
+4. Run tests and provide logs/results; do not claim success from unexecuted tests.
+5. Obtain separate Owner approval before Main merge.
+6. Obtain separate Owner approval before live Supabase migration/settings changes.
+7. Obtain separate Owner approval before production deployment.
+
+### 23.16 Status
+
+- **Architecture page placement and core flows:** specified in this section for Create Post, Feed, Post card, Reaction, Comment/Reply, Share/Story Share, Tagging, Notifications, Reporting/Moderation, Saved Posts, and Profile content presentation.
+- **Developer handoff requirements:** specified as a common contract; implementation-specific route names and schema mapping require Main-branch audit.
+- **Owner approval still required:** numeric media/upload limits; any moderation appeal/retention policy details; any material policy change not already approved.
+- **Main implementation:** not audited by this section and must not be inferred from the Blueprint.
+- **Database/RLS/Storage/live Supabase:** not verified or changed.
+- **Tests:** not run by this architecture work.
+- **Main merge and deployment:** not performed or authorized.
