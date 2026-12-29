@@ -20,13 +20,16 @@ The root _headers file adds:
 
 A strict Content-Security-Policy is intentionally not enabled in this change: the current site uses inline scripts and external SDK/CDN resources, and a restrictive policy could break authentication, AI, voice, or other existing modules. Build a CSP only after a complete script/style/connect/image/font origin inventory and report-only validation.
 
-## Remaining owner actions
+## Remaining verification actions
 
-- Enable leaked-password protection in Supabase Dashboard → Authentication → Settings / Password Security.
-- Confirm the public education_classes SELECT policy only exposes intended published class information.
-- Test access using separate Owner, Super Admin, Admin, Moderator, and ordinary-user accounts; include cross-user payment/profile reads and direct /admin/ requests.
-- Verify the deployed response headers on the actual Production hostname. A committed _headers file does not prove the Pages deployment has picked it up.
-- Review branch protection/rulesets and dependency alerts; the connected GitHub permissions may not expose all repository security settings.
+- Resolve or explicitly accept the leaked-password protection limitation based on the current Supabase plan.
+- Verify the public education_classes SELECT policy exposes only approved published class metadata.
+- Test anonymous access, ordinary-user own-row access, second-user denial, Business workspace isolation, social block behavior, direct-message membership, payment state protection and Storage object ownership.
+- Verify deployed response headers and Cloudflare WAF/rate-limit configuration on the actual Production hostname.
+- Verify Supabase Auth redirect allow-list, SMTP delivery, email OTP expiry/resend limits and TOTP enrollment.
+- Review the 3 unindexed foreign keys and 33 unused-index findings against actual query plans before changing indexes.
+- Review GitHub branch protection, dependency alerts, backup/restore and complete an independent security review.
+- Admin/Owner/Super Admin/Moderator UI and route design is deferred; do not add those surfaces to the User Panel or current app as part of security hardening.
 
 ## Previous audit history
 
