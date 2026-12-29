@@ -137,3 +137,24 @@ test("Home Feed provides per-post actions and persistent personalization/report 
   expect(migration).toContain("home_feed_reports_owner_insert");
   expect(migration).toContain("unique (post_id, reporter_id)");
 });
+
+
+test("Home Stories use dedicated editor/viewer pages and private expiring media", async () => {
+  const home = readFileSync("index.html", "utf8");
+  const editor = readFileSync("stories/editor.html", "utf8");
+  const viewer = readFileSync("stories/viewer.html", "utf8");
+  const editorJs = readFileSync("stories/editor.js", "utf8");
+  const viewerJs = readFileSync("stories/viewer.js", "utf8");
+  const migration = readFileSync("supabase/migrations/20261229133000_home_feed_stories.sql", "utf8");
+  expect(home).toContain('id="homeStoriesRail"');
+  expect(home).toContain('href="stories/editor.html"');
+  expect(editor).toContain('id="storyAudience"');
+  expect(editor).toContain('maxlength="500"');
+  expect(viewer).toContain('id="storyViewerImage"');
+  expect(editorJs).toContain('from("home-stories").upload');
+  expect(viewerJs).toContain('from("home_feed_story_views").upsert');
+  expect(migration).toContain("private.can_view_home_feed_story");
+  expect(migration).toContain("expires_at > now()");
+  expect(migration).toContain("set public = false");
+  expect(migration).toContain("home_stories_visible_read");
+});
