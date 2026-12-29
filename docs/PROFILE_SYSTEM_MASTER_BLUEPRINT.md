@@ -4733,3 +4733,250 @@ Use these consistent flows throughout the Settings system:
 - Do not copy another platform's protected UI, screen composition, assets, wording, icons, code, or trade dress.
 - Do not add unapproved modules or reintroduce excluded systems.
 - Any change to canonical route ownership, duplicated settings policy, security-sensitive action flow, or the two 16-hour Block System rules requires explicit Owner review.
+
+
+---
+
+## SETTINGS SYSTEM — DEVELOPER HANDOFF: PAGE-BY-PAGE OPTIONS, INCLUSIONS & EXCLUSIONS
+
+**Purpose:** Turn the Settings route map into an actionable page-by-page product specification. Developers must implement only the included options, follow the canonical routes, and must not invent missing controls or duplicate existing systems. This is architecture and handoff documentation only.
+
+### A. Global page rules
+
+- Every Settings page has: page title, short purpose statement, relevant controls only, current value/status, clear action labels, loading/error/empty/success states, and a predictable Back destination.
+- Show only controls supported by the account's role, platform capability, and current product scope. Hide unavailable features rather than showing dead buttons or fake toggles.
+- Do not add settings just because another social platform has them. Include a setting only when it solves an approved NEXTGEN user need, has a defined owner/source of truth, and has a complete action/result flow.
+- Do not place two controls for the same underlying preference on separate pages. Other pages may link to the canonical control.
+- Do not use UI toggles to imply security enforcement. Authorization, privacy, block rules, session revocation, retention, and deletion must be enforced by trusted backend/database services.
+- Use plain, original NEXTGEN wording. Do not copy another platform's distinctive text, help copy, warning text, labels, layout, graphics, icons, or page composition.
+- For all setting changes: validate → persist to the authoritative backend → receive server confirmation → show success. On failure, preserve the prior saved value and show a recoverable error.
+- For destructive/sensitive actions: explain impact → re-authenticate/MFA when required → explicit confirmation → execute server-side → show verified result.
+- A page may have a read-only summary and links to canonical child pages; it must not create a second source of truth.
+- Do not display private recovery secrets, full authentication tokens, or sensitive session credentials in any UI or logs.
+
+### B. Page-by-page option specification
+
+#### S00 — Settings Home
+**Include:** settings search; Account Center; Security & Login; Privacy Center; Security Checkup; Privacy Checkup; Device & Session Manager; Account Recovery Center; Notification Settings; General Preferences; Data & Permissions; Safety Center; Connected Apps; Help & Support; recent settings changes; a small Quick Actions area.
+**Quick Actions:** Change Password (S02.1); Enable/Manage Two-Step Verification (S02.2); Review Devices (S06.1); Sign Out Other Sessions (S06.3); Review Privacy (S05); Blocked Accounts (S03.9).
+**Exclude:** duplicated settings controls, admin/owner management, Dashboard, Subscription Management, billing/payment controls, unavailable module shortcuts, and promotional cards that obscure settings.
+**Flow:** tap category/quick action/search result → canonical route; Back → previous route or S00; preserve search query when returning from results.
+
+#### S00.1 — Settings Search
+**Include:** search input, grouped results, category label, short explanation, recent searches only if locally/privately appropriate, clear-search action.
+**Exclude:** exposing hidden/admin-only controls, searching other users' private settings, fabricated results.
+**Flow:** select result → its canonical page; Back → results with query preserved.
+
+#### S00.2 — Recent Settings Changes
+**Include:** only confirmed setting-change events available to the account, timestamp, setting name, status, open canonical page.
+**Exclude:** passwords, OTPs, recovery codes, secrets, full device tokens, private data from other users, unconfirmed client-side attempts.
+**Flow:** select event → S00.2.1 detail or canonical setting page; no event state → clear empty state.
+
+#### S01 — Account Center
+**Include:** Personal Information, Contact Information, Login Methods, Account Ownership/Verification status where supported, Account Status & Control, account preferences, data shortcuts.
+**Exclude:** password/MFA controls duplicated from S02; device/session lists duplicated from S06; connected app list duplicated from S12; a second copy of data export/deletion workflows from S10.
+**Flow:** select category → dedicated child page; identity/contact edits → validation and verification where required → save confirmation; deactivation/deletion → impact explanation, fresh authentication, explicit confirmation, request/status page.
+
+##### S01.1 — Personal Information
+**Include:** editable supported identity fields; field-level validation; visibility explanation if applicable; save/cancel.
+**Exclude:** public profile biography, avatar, cover photo, profile layout, or public content tools if those belong to Profile editing; do not collect unnecessary personal details.
+**Flow:** Edit → validate → Save → confirmed result; Cancel/Back → previous page, with unsaved-change warning.
+
+##### S01.2 — Contact Information
+**Include:** verified/unverified email and phone entries where supported; add/change/remove; verification status; resend verification where supported.
+**Exclude:** displaying OTP values after entry, bypassing verification, SMS login MFA if unsupported, unverified contact as trusted recovery destination.
+**Flow:** Add/change → verification challenge → verified status; removal → security check and confirmation if it affects recovery.
+
+##### S01.3 — Login Methods
+**Include:** only login methods actually supported and enabled for NEXTGEN; current method status; add/remove with re-authentication.
+**Exclude:** advertising unsupported social login providers or passwordless methods.
+**Flow:** choose method → secure setup/verification → confirmed status.
+
+##### S01.4 — Account Ownership & Verification
+**Include:** eligibility, available verification request, required information, status and next action.
+**Exclude:** guaranteed verification, paid verification claims unless separately approved, public exposure of submitted evidence.
+**Flow:** review → submit → request status; show unavailable state if no supported verification process exists.
+
+##### S01.5 — Account Status & Control
+**Include:** temporary deactivation and permanent deletion only when their backend lifecycle, policy, recovery window (if any), and user notices are defined.
+**Exclude:** one-tap deletion, misleading immediate-deletion claims, hidden retention, or unrelated subscription controls.
+**Flow:** read impact → re-authenticate → explicit final confirmation → server request → status/result and applicable next steps.
+
+#### S02 — Security & Login
+**Include:** Password & Login, Two-Step Verification, Recovery Codes, Login Alerts, Login History, Suspicious Login Protection, Security Notifications, Security Checkup shortcut.
+**Exclude:** device/session manager duplicate lists; unsupported SMS MFA; unimplemented security toggles; exposing secrets.
+**Flow:** select security control → dedicated page; sensitive change → re-authentication/MFA → server-confirmed result.
+
+##### S02.1 — Password & Login
+**Include:** change password, password policy guidance, current-session re-authentication, validation and success/failure feedback.
+**Exclude:** showing stored password, password hints that reveal secrets, insecure password storage, or claiming a password changed before server confirmation.
+**Flow:** enter required credentials → validate → submit → success or recoverable error.
+
+##### S02.2 — Two-Step Verification
+**Include:** current status; authenticator-app enrollment if supported; setup instructions; QR/manual setup secret displayed only during secure enrollment; verification challenge; disable flow with clear warning and re-authentication.
+**Exclude:** unsupported SMS MFA, multiple factors beyond the configured product limit, exposing setup secrets after enrollment, or fake enabled status.
+**Flow:** Enable → secure setup → enter current authenticator code → backend verifies → enabled. Disable → re-authenticate → confirm → backend disables → status updates. Preserve the existing 8-digit email OTP requirement separately; do not conflate email OTP with authenticator TOTP.
+
+##### S02.3 — Recovery Codes
+**Include:** generate/regenerate, one-time secure reveal/download, acknowledgement, remaining/unused count only if safely supported.
+**Exclude:** recover/show old code values, sending codes to analytics/logs, or generating codes without secure backend persistence.
+**Flow:** re-authenticate → generate → show once → user acknowledges safe storage → close; regeneration invalidates previous set as designed.
+
+##### S02.4 — Login Alerts
+**Include:** supported new-login/security alert preferences and destination status.
+**Exclude:** disabling mandatory critical security notices where policy requires them.
+**Flow:** change preference → save → confirmed status.
+
+##### S02.5 — Login History
+**Include:** available login events, timestamp, device/browser category, approximate location only if legitimately available, event status, report-unrecognized action if supported.
+**Exclude:** exact location claims without reliable source, credentials, tokens, or another user's activity.
+**Flow:** select event → event detail → optional protected response action.
+
+##### S02.6 — Suspicious Login Protection
+**Include:** only real backend-enforced protections and their current status; plain-language explanation.
+**Exclude:** decorative switches with no enforcement; promise of complete account protection.
+**Flow:** view/change supported control → backend validation → status confirmation.
+
+##### S02.7 — Security Notifications
+**Include:** available security alert channels and delivery status.
+**Exclude:** controls that silently suppress legally/operationally required critical notices.
+**Flow:** preference change → save → confirmation.
+
+#### S03 — Privacy Center
+**Include:** Privacy Dashboard and canonical controls for Profile, Content, Friends/Connections, Messages contact privacy, Online Status, Tags/Mentions, Search/Discovery, Blocked Accounts, Restricted Accounts, Data Sharing.
+**Exclude:** a second blocklist, a second message preference store, duplicated notification controls, or claims that privacy settings can override content permissions the backend cannot enforce.
+**Flow:** select control → dedicated page; dashboard cards link to canonical page and display confirmed current state only.
+
+##### S03.1 — Privacy Dashboard
+**Include:** concise overview of available privacy controls, current audience/status summaries, last confirmed changes if available, shortcuts to controls.
+**Exclude:** unsupported privacy score or claims of complete privacy.
+**Flow:** select summary item → canonical privacy page.
+
+##### S03.2 — Profile Privacy
+**Include:** profile discoverability/visibility controls that NEXTGEN actually supports; audience choices with clear definitions; preview/explanation where feasible.
+**Exclude:** controls for post audience or message contact that belong elsewhere.
+**Flow:** select audience → explain effect → save → confirmed state.
+
+##### S03.3 — Content Privacy
+**Include:** default audience for supported posts/content types; clear distinction between default and per-post audience; explanatory visibility summary.
+**Exclude:** changing existing content audiences silently or overriding per-item audience without explicit action.
+**Flow:** choose default → save; existing content changes only through its own edit flow.
+
+##### S03.4 — Friends & Connections Privacy
+**Include:** friend-list visibility and supported connection/follower visibility controls.
+**Exclude:** friend-request preferences that belong to the relevant connection workflow if separately defined.
+**Flow:** choose visibility → save → confirmation.
+
+##### S03.5 — Messages Privacy
+**Include:** who can contact the user, message request eligibility, and supported conversation privacy controls only where canonical ownership is defined.
+**Exclude:** message AI/smart messaging, AI summaries, smart inbox, AI message processing (disabled), and duplicated message notification settings.
+**Flow:** contact privacy → canonical message privacy control; notification preferences → S08.2.
+
+##### S03.6 — Online Status & Activity Privacy
+**Include:** supported active/online status visibility and activity visibility controls.
+**Exclude:** fabricated "invisible" promises or controls for data not collected/displayed.
+**Flow:** choose visibility → save → confirmed state.
+
+##### S03.7 — Tagging & Mention Privacy
+**Include:** who can tag/mention, review controls if implemented, and clear explanation of effect.
+**Exclude:** automatic publishing or removal of content without user confirmation unless an approved safety policy explicitly requires it.
+**Flow:** change permission/review preference → save → confirmation.
+
+##### S03.8 — Search & Discoverability
+**Include:** supported ways others can find the account and profile discoverability controls.
+**Exclude:** claims that search engines or external copies can be controlled when NEXTGEN has no such control.
+**Flow:** change discoverability → save → confirmation.
+
+##### S03.9 — Blocked Accounts
+**Include:** canonical blocked list, account row, block timestamp/status, server-calculated remaining lock time, eligible Unblock action, confirmation and result.
+**Exclude:** duplicate blocklists, early-unblock bypass, client-clock authority, hidden cross-user list access, and silent deletion of historical messages.
+**Flow:** list → account detail → if lock remains, explain unavailable action; after backend eligibility, Unblock → confirmation → server result. Preserve both mandatory directed-pair 16-hour cooldown rules.
+
+##### S03.10 — Restricted Accounts
+**Include:** canonical restricted list, status, supported restriction controls, remove-restriction confirmation.
+**Exclude:** representing Restrict as Block or promising the same effects as Block.
+**Flow:** list → account detail → change restriction → confirmation/result.
+
+##### S03.11 — Data Sharing & Privacy Controls
+**Include:** only approved, real data-sharing controls with scope and consequences explained.
+**Exclude:** unapproved ad-personalization, tracking, or third-party sharing toggles that have no corresponding data governance implementation.
+**Flow:** review scope → change preference → save confirmation.
+
+#### S04 — Security Checkup
+**Include:** guided checks for password, MFA, active sessions, recovery readiness, security alerts; progress; completed/needs-attention/unavailable states; links to canonical controls.
+**Exclude:** separate duplicate controls, guaranteed safety score, marking an item complete without checking authoritative state.
+**Flow:** Start/Resume → check → open canonical fix if needed → re-check → summary.
+
+#### S05 — Privacy Checkup
+**Include:** guided review of profile audience, content audience, connections, message contact, discovery, block/restricted controls; progress and summary.
+**Exclude:** duplicate privacy settings or auto-changing privacy without explicit user consent.
+**Flow:** Start/Resume → review one area → open canonical control → return/re-check → summary.
+
+#### S06 — Device & Session Manager
+**Include:** active session list, device/session detail, sign out selected, sign out other sessions, sign out all sessions, trusted devices if supported, emergency session lock if safely implemented.
+**Exclude:** displaying session tokens, pretending a device is trusted without backend registration, UI-only logout.
+**Flow:** select session → detail → sign out → impact confirmation → backend revocation → updated list. Protect recovery and current-session behavior.
+
+#### S07 — Account Recovery Center
+**Include:** recovery readiness, verified recovery contact status, supported recovery methods, recovery code link, can't-access-account guided request, request status.
+**Exclude:** exposing secret answers/codes, unverified recovery changes, or promising recovery without verification.
+**Flow:** choose recovery path → verification → request/status → next permitted action.
+
+#### S08 — Notification Settings
+**Include:** supported categories: Messages, Friend/Connection requests, Comments/Replies, Reactions/Mentions, content notifications where available, Education, Designer, Security Alerts, Push, Email, Quiet Hours; category-level controls and channel controls.
+**Exclude:** notifications for nonexistent modules/features, duplicate message privacy controls, disabled AI messaging notifications, silent disabling of critical security alerts.
+**Flow:** category → preferences → save/auto-save confirmation. Show channel unavailable if device/app permission is off, with OS-level guidance where applicable.
+
+#### S09 — General Preferences
+**Include:** Appearance & Theme, Display, Text Size, Accessibility, Language, Region/Date/Time, Media/Playback, Content/Feed preferences where supported, Reduced Motion.
+**Exclude:** module-specific editor controls, duplicate central security/privacy controls, unavailable theme packs or unapproved third-party themes.
+**Flow:** choose option → preview where meaningful → Apply/Save → confirmed state; language changes include fallback and confirmation.
+
+#### S10 — Data & Permissions
+**Include:** data overview, service permission links, device permission explanation, data access history where available, Download My Data request, Data Deletion Requests, retention information.
+**Exclude:** duplicate Connected Apps registry, duplicate session records, hidden export copies, or claims that a request is complete before backend confirmation.
+**Flow:** select data task → scope/review → re-authenticate where needed → submit → request status → verified completion/download.
+
+#### S11 — Safety Center
+**Include:** safety overview, links to Blocked Accounts and Restricted Accounts, reporting flows and status where supported, comment/interaction controls, message request safety, tag/mention controls, safety guidance.
+**Exclude:** duplicate block/restriction records, fabricated report status, unapproved moderation controls exposed to ordinary users.
+**Flow:** choose safety tool → canonical page or report wizard → review → submit → confirmation/status.
+
+#### S12 — Connected Apps
+**Include:** only actually connected/authorized services, granted permissions/scopes, connection state, last authorized access if available, revoke action, connection history if available.
+**Exclude:** fictional integrations, credentials/secrets, duplicate connected-app registry under Data & Permissions.
+**Flow:** select app → detail → inspect scopes → revoke → explicit confirmation → backend revocation → updated state.
+
+#### S13 — Help & Support
+**Include:** Help Center, FAQ, Report a Problem, Report an Account, Support Requests, Guidelines, About NEXTGEN; clear status and safe evidence upload if supported.
+**Exclude:** promises of instant human support, unsupported contact channels, public disclosure of private support tickets.
+**Flow:** topic → details → submit/review → confirmation → request detail/status where available.
+
+### C. Cross-page options and exclusions
+
+**Always include where relevant:** clear page title, short explanation, status, accessible control labels, Back, Cancel, Save/Apply, server-confirmed success/failure, unsaved-change warning, safe retry, and a help link to the relevant NEXTGEN explanation.
+
+**Never add globally:** fake toggles; dead buttons; duplicate settings stores; hidden tracking; secret collection without purpose; misleading security badges; unsupported login methods; unapproved modules; copied platform-specific UI or text; admin/owner controls in ordinary user settings.
+
+**Out of this Settings scope:** Admin Panel and Owner Panel; Dashboard and Subscription Management; Developer and Tools (excluded from current module scope); AI & Smart Messaging (disabled); Groups, Reels, Marketplace, Pages, Events, and Challenges (not part of the approved product inventory). Education and Designer remain approved modules. Other unrelated approved NEXTGEN modules are not removed by this Settings specification.
+
+### D. Required developer deliverables
+
+Before coding, developers must produce a route registry matching the page IDs, a page-component inventory, a settings ownership/source-of-truth map, permission matrix, action/confirmation matrix, and state/error matrix. During development, report each page as Implemented / Partial / Missing / Blocked with evidence. Do not mark architecture items as implemented merely because they are documented.
+
+### E. Acceptance checklist
+
+- Every included option has a purpose, canonical owner, destination route, save/action behavior, and success/failure state.
+- Every excluded item is absent from ordinary Settings navigation unless the Owner later approves a scope change.
+- No dead links, duplicate canonical settings, or dead-end child pages.
+- Search, Quick Actions, contextual links, and direct URLs resolve to the same canonical route.
+- Back navigation and unsaved-state behavior are consistent.
+- Backend authorization and privacy enforcement are tested; client-side hiding alone is not security.
+- The 16-hour block/unblock cooldowns are enforced server-side and cannot be bypassed through alternate routes.
+- Sensitive flows require the appropriate re-authentication, verification, confirmation, and audit handling.
+- Accessibility and responsive behavior are tested.
+- All user-visible copy, iconography, and layouts are original NEXTGEN work and reviewed for third-party IP/license risks.
+
+### F. Approval boundary
+
+This document is an architecture/developer handoff. It does not authorize implementation, code changes, SQL migrations, test execution, Main merge, production deployment, or live Supabase changes. Those remain developer work subject to the Owner's established approval rules.
