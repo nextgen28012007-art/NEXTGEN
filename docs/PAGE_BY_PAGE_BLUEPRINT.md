@@ -1,6 +1,6 @@
 # NEXTGEN Page-by-Page Blueprint
 
-**Baseline:** repository main route inventory reviewed 2026-12-29.  
+**Baseline:** repository main route inventory reviewed 2026-12-29; approved target scope reconciled with Owner decisions on 2026-12-29.  
 **Purpose:** distinguish current route shells from approved target behavior. A route existing in Git is not proof its workflow is complete.
 
 ## A. Global shell and navigation
@@ -11,9 +11,9 @@
 | Profile — /profile/ | Own profile and My Content | Global Profile; Personal Details; Friends | Profile metadata form and social links exist. Published posts/photos must render under My Content; the current main markup still contains placeholder copy for posts/photos. |
 | Personal Details — /profile/personal-details.html | Edit display identity details | Profile → Personal Details | Separate from interests/background/bio fields. Validate username uniqueness and safe display-name updates. |
 | Friends — /friends/ | Requests, friends, followers, following, blocked users and discovery | Global Friends; Friend Requests; Profile social links | Tabs/search/refresh/load-more controls exist. Verify all dynamic accept/reject/cancel/unfriend/follow/unfollow/block/unblock actions with multiple accounts. |
-| Features — /features/ | Approved primary workspace catalogue | Global Features | Current main still advertises Tools and Developer. These are excluded from approved active scope and must not be treated as current features. |
+| Features — /features/ | Approved primary workspace catalogue | Global Features | Target: show only approved active workspaces (AI, Business, Education and Design; Community only when its separately approved rollout permits). Tools and Developer are excluded. Main still advertises legacy entries; navigation correction is a release blocker. |
 | Messaging — /messaging/ | Direct text conversations | Global Messaging; user search; conversation list | Current main is one-to-one text messaging. AI & Smart Messaging is disabled. Group messaging and media transfer remain separately staged work, not presumed live. |
-| More — /more/ | Secondary account, support, security and notification destinations | Global More | Current main still includes Account Dashboard and Subscription Management links. Approved menu rule excludes both, and excludes all Admin/Owner destinations. |
+| More — /more/ | Secondary account, support, security and notification destinations | Global More | Target: secondary account/support/security/notification destinations only. Exclude Dashboard, Subscription Management, Admin and Owner destinations. Main still contains the first two; navigation correction is a release blocker. |
 | Search — /search/ | Search available NEXTGEN pages/features | Search entry point | Verify search index only includes approved active routes; no hidden Admin, Tools or Developer entries. |
 
 ## B. Product workspaces
@@ -22,7 +22,7 @@
 |---|---|---|---|
 | NEXTGEN AI — /ai/chat.html | New chat, recent conversations, prompt suggestions, composer, send, delete current conversation, account link | Supabase Auth, ai_conversations, ai_messages, nextgen-ai-chat Edge Function, per-user request limits | Chat persistence and Edge Function exist. Verify live provider secret, real response, quota behavior, timeout/error/retry and full E2E before calling complete. AI Writing/Learning/Developer/Business/Image sidebar items are preview links in current main, not separate working systems. |
 | Business — /business/ | Workspace selector; overview; store/service profile; products/stock; customers; orders; team; invoices; reports | Private business workspaces/memberships; public business tables; guarded RPCs | Cloud-backed core exists. Complete browser workflows, second-account tenant isolation, membership revocation, concurrent stock/order tests and all dynamic action states. |
-| Education — /education/ | Catalogue and learning for School, College, Polytechnic, University, Skills and Online Courses; My Learning; official video classes; dedicated Education AI | education_classes, education_enrollments, education_lesson_progress, education_quiz_attempts; official-channel catalogue and planned AI video lookup | Current main has a single-page course preview with sample catalogue and cloud progress. Dedicated 14-page Education routes are staged in PR #42, not main. Full assignments/exams/grading/results/certificates/teacher/institution/planner/library workflows are not complete. |
+| Education — /education/ | Catalogue and learning for School, College, Polytechnic, University, Skills and Online Courses; My Learning; official video classes; dedicated Education AI | education_classes, education_enrollments, education_lesson_progress, education_quiz_attempts; official-channel catalogue and planned AI video lookup | Current main has a single-page course preview with sample catalogue and cloud progress. NEXTGEN Education AI is a dedicated Education capability, not a general AI sidebar or tutor; its approved scope is question generation and practice-test/exam administration. Dedicated 14-page Education routes are staged in PR #42, not main. Full assignments/exams/grading/results/certificates/teacher/institution/planner/library workflows are not complete. |
 | Design — /design/ | Canvas presets; add/edit/move/delete elements; project save/open; export PNG/JPG/PDF | design_projects and Supabase Auth; temporary project/asset retention rules | Editor shell and project save/export controls exist. Verify cloud save/update/delete and mobile/export fidelity. Apply 48-hour inactivity purge to temporary projects/assets; exports download directly to device and are not stored in Supabase. |
 | Community — /community/ | Feed filters, post composer, search, comments, reactions and reports | community_posts, community_comments, community_reactions, community_reports | Current main has a Supabase-backed page. Availability/navigation is subject to the separate Community disable decision and rollout PR; do not assume PR changes are live. |
 | Tools — /tools/ | Legacy utility catalogue | Browser-local utilities | Out of approved active scope. Do not add new tools or advertise it as a current module. |
@@ -32,7 +32,7 @@
 
 | Page / route | Page blueprint | Primary controls / data | Status boundary |
 |---|---|---|---|
-| Account Dashboard — /account/ | Signed-in overview, plan summary, recent activity and account links | Auth session; profile; user_subscriptions; account_activity | Existing ordinary User Panel page. It must contain no Admin Panel, Owner Panel, Super Admin, Admin or Moderator UI or links. |
+| Account Dashboard — /account/ | Signed-in overview, plan summary, recent activity and account links | Auth session; profile; user_subscriptions; account_activity | Existing ordinary User Panel page. Dashboard is not a More-menu destination; this route remains an ordinary account landing page only if retained in the User Panel design. It must contain no Admin Panel, Owner Panel, Super Admin, Admin or Moderator UI or links. |
 | Auth — /account/auth.html | Register, sign in, forgot password, email OTP verification, recovery OTP, new password and MFA challenge | Supabase Auth; account activity | UI and Auth integration exist. Verify actual email delivery, fresh-account signup, recovery, OTP expiry/replay, and MFA challenge in real accounts. Email OTP policy remains 8 digits. |
 | Profile — /account/profile.html | Edit display name, username, email display, phone and bio | user_profiles | Verify field-level grants, unique username behavior, validation and save feedback. |
 | Security — /account/security.html | Change password, enroll/verify/remove TOTP, global sign-out | Supabase Auth MFA/session APIs | Controls exist. TOTP enrollment/removal and session invalidation need real account tests. Do not confuse TOTP digit length with email OTP length. |
@@ -85,7 +85,18 @@ PR #42 describes dedicated route shells. Treat these as target pages only until 
 
 Each page needs its own data contract, forms, authorization/RLS, loading/empty/error states, accessibility and end-to-end tests. A route shell alone is not workflow completion.
 
-## G. Global acceptance criteria for every page
+## G. Approved navigation and scope invariants
+
+- Global navigation: Home, Profile, Friends, Friend Requests, Features, Messaging, More and Notifications.
+- Features: AI, Business, Education and Design; Community only according to its separately approved availability decision. Do not expose Tools or Developer.
+- More: account/support/security/notification destinations only. Do not include Dashboard, Subscription Management, Admin or Owner destinations.
+- Dashboard and Subscription Management may not be reintroduced into More through a route alias, card, search result or mobile menu.
+- Feed posts (text/photo/video) are created only from Home and appear on the author's Profile under My Content; Photos is a filtered view. Stories are created from Home but remain separate from My Content.
+- Admin/Owner/Super Admin/Admin/Moderator interfaces and routes are deferred; no such surface belongs in the ordinary User Panel.
+- Messaging AI & Smart Messaging remains disabled for this release.
+- Design temporary project data and associated assets are purged within 48 hours after last activity if not exported; exported deliverables download directly to the user's device and are not stored in Supabase.
+
+## H. Global acceptance criteria for every page
 
 - Works at narrow mobile, tablet and desktop widths.
 - Has a single clear page purpose and predictable back/navigation path.
