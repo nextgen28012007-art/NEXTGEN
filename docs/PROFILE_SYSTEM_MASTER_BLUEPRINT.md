@@ -1384,3 +1384,149 @@ The latest explicit Owner response is authoritative where successive responses c
 - **Open product decisions:** video constraints and detailed tag notification/management flow.
 - **Application implementation, database/RLS/storage, tests, and live Supabase:** not verified or changed by this section.
 - **Main branch, merge, and deployment:** not changed or authorized.
+
+
+## 21. Post System — Home Feed Architecture (Owner decisions recorded)
+
+**Scope:** Product/UX architecture and acceptance criteria only. This section does not authorize application code, SQL, migrations, tests, Main-branch changes, live Supabase changes, merge, or deployment.
+
+### 21.1 Owner-approved Home Feed decisions
+
+- **Sorting:** Newest First. Newest eligible Posts appear first.
+- **Stories placement:** Stories row appears directly below the Home Feed header and above the Post composer.
+- **Loading:** Infinite Scroll with paginated loading.
+- **Video playback:** Muted Auto-play when a video enters the active visible Feed area, subject to the safety and usability rules in 21.6.
+- These are the latest explicit Owner decisions and supersede any earlier illustrative layout ordering.
+
+### 21.2 Canonical page structure and exact order
+
+The Home Feed page must render the following vertical structure:
+
+1. Global NEXTGEN header/navigation, reusing the existing platform shell.
+2. Home Feed page heading/context.
+3. Stories row.
+4. Post composer entry card.
+5. Feed Post list, ordered Newest First.
+6. Infinite-scroll loading indicator / end-of-feed state.
+
+Do not move Stories below the composer: Owner explicitly approved Stories above. Do not add Reels or a separate Gallery destination to the Home Feed as part of this design.
+
+### 21.3 Header and composer placement
+
+- Reuse the existing global header; do not create a competing second header or duplicate navigation controls.
+- Home Feed heading appears below the global header.
+- Stories row is the first content module below the heading.
+- The Post composer is directly below Stories and above the first Feed Post.
+- Composer shows the signed-in user's own profile image and a concise "What's on your mind?" action.
+- Composer shortcuts may expose Photo, Video, and Text only if each routes to the already-defined canonical Create Post or Write Text flow. Do not create a second publishing workflow.
+- Tapping the composer opens the canonical Create Post flow; Text opens the canonical Write Text flow. Media shortcuts open the same Create Post flow with the relevant media picker action selected.
+- Composer does not publish directly and does not bypass the Post audience selector or Publish confirmation flow.
+
+### 21.4 Stories row
+
+- Show only active Stories the current viewer is authorized to see.
+- Owner's own Story entry appears first as the create/view-own-story affordance, followed by eligible Stories according to the approved Story ordering policy; exact ranking among other users' Stories remains a separate decision if needed.
+- Each Story item opens the canonical Story Viewer, preserving the originating Feed context and scroll position on return.
+- Do not show hidden, expired, blocked, or unauthorized Stories, viewer lists, or private metadata.
+- Do not expose hidden Story counts or placeholders that reveal a private Story exists.
+- The Story row must remain horizontally navigable on narrow screens without causing page-level horizontal overflow.
+- Story creation continues to use Profile Add > Story or another explicitly approved entry point; this Feed row must not silently create a separate Story publishing system.
+
+### 21.5 Feed ordering and Post card structure
+
+- Sort eligible Posts by publication/creation timestamp descending (Newest First).
+- Use a stable deterministic tie-breaker for equal timestamps so pagination does not reorder or duplicate Posts.
+- Apply viewer authorization before returning Post content to the client. Filtering unauthorized records only after client retrieval is prohibited.
+- Each Post card follows this order:
+  1. Author avatar, display name, and authorized identity link.
+  2. Timestamp and audience indicator only where safe and appropriate to show.
+  3. Post overflow menu with viewer-authorized actions.
+  4. Post body text/caption.
+  5. Authorized photo/video media area in the owner's selected media order.
+  6. Permitted tag and general location context, if present.
+  7. Reaction and comment/share summary counts only when those counts are authorized.
+  8. Action row: Reaction, Comment, Share.
+  9. Comment preview/entry affordance only if permitted by the Comment system rules.
+- Tapping the author's name/avatar opens the canonical visitor-mode Profile and Back returns to the same Feed position.
+- Tapping the Post body/media opens the canonical Post detail/viewer only if that destination is part of the approved route map; do not create a weaker direct-media route.
+- Owner-only actions (Edit/Delete/Archive if later approved) must not appear for visitors. Visitor actions such as Report must follow the platform's approved safety/reporting flow.
+- Reaction, Comment, Share, and Tag interactions must use their own approved subsystem rules; this section defines placement, not their complete behavior.
+
+### 21.6 Muted video auto-play behavior
+
+- Muted Auto-play is the approved default behavior for eligible Feed videos.
+- Auto-play may start only when a video is sufficiently visible in the active Feed viewport and the user has not disabled auto-play or enabled a relevant reduced-data/accessibility preference.
+- At most one Feed video may auto-play at a time. When another eligible video becomes active, pause the previous one.
+- Pause when the video leaves the active viewport, the Feed is backgrounded, the user navigates away, or the device/browser indicates playback should stop.
+- Start muted. Never auto-enable sound. Sound requires an explicit user action.
+- Show persistent, accessible playback controls, including Play/Pause and an explicit sound control. Respect system reduced-motion and data-saving preferences where available.
+- If auto-play is unavailable, blocked by the platform, or fails, show a stable poster/thumbnail and a user-initiated Play control; do not repeatedly retry in a disruptive loop.
+- Do not auto-play Stories as a consequence of this Feed video decision; Story playback follows the separate Story Viewer design.
+- Avoid preloading/downloading every Feed video. Use bounded, near-viewport media loading and release resources for off-screen items.
+- Do not allow muted auto-play to bypass Post audience, Block, Profile Lock, signed-media authorization, or storage access checks.
+
+### 21.7 Infinite Scroll and pagination
+
+- Load the first authorized page of Posts when Home Feed opens.
+- Load the next page when the viewer approaches the end of the currently rendered list, using a bounded prefetch threshold.
+- Use cursor/keyset pagination based on the stable ordering fields; do not rely on offset pagination where new Posts can cause skipped or duplicated records.
+- Keep a stable ordering snapshot or cursor boundary during a Feed session so newly published Posts do not reshuffle already-rendered items unexpectedly.
+- Provide a non-disruptive indication while the next page loads.
+- Prevent duplicate concurrent page requests and deduplicate Posts by canonical Post identity.
+- If a page request fails, preserve already-loaded Posts and show a Retry action for the next page.
+- When no more eligible Posts remain, show a clear end-of-feed state; do not keep requesting empty pages.
+- If new Posts arrive while the viewer is reading, do not forcibly jump the Feed to the top. A new-content affordance may be shown; its exact design can be specified in the Feed interaction details.
+- Ensure accessibility: keyboard/screen-reader users need a predictable way to reach newly loaded content and loading/end announcements.
+
+### 21.8 Privacy, security, and data handling
+
+- Feed results must be authorized server-side before Post text, media metadata, media URLs, counts, tags, or previews are returned.
+- Respect Public, Friends, Friends of Friends, Only Me, and Custom only where the corresponding audience workflow is implemented and approved.
+- Accepted friendship is required for Friends; Follow or pending Friend Request does not qualify.
+- Apply Hide-from-selected exclusions where configured; they cannot grant access to Only Me.
+- Block is the strongest rule and overrides every audience grant.
+- Profile Lock adds an outer nonfriend restriction without rewriting the Post's stored audience.
+- Direct Post URLs, media URLs, search results, notifications, realtime events, pagination, counts, and Feed cards must apply the same authorization decision.
+- Private media must use private storage and authorized short-lived access. Never rely on client-side hiding or a public, reusable URL for restricted content.
+- Do not expose private audience membership, hide lists, hidden Post counts, private author details, or unauthorized media metadata.
+- On privacy/friendship/block changes, invalidate relevant cached Feed data and media access promptly.
+- If authorization cannot be evaluated, fail closed and omit the content.
+
+### 21.9 Responsive and accessibility behavior
+
+- **Mobile:** one-column Feed; horizontally scrollable Stories row; full-width Post cards; controls sized for touch; no horizontal page overflow.
+- **Tablet:** preserve the same vertical order; use readable content width and media sizing.
+- **Desktop:** centered readable Feed column; any side rail must not displace Stories, composer, or Post order and must not expose private data.
+- Preserve the same content order and interactions at every breakpoint.
+- Provide accessible names for icons and controls, visible keyboard focus, adequate contrast, captions/subtitles support where available, and reduced-motion/data-saving behavior.
+- Do not rely on color alone to communicate audience, playback, or loading state.
+
+### 21.10 Explicitly out of scope / not to invent
+
+- No change to the approved Newest First ordering without Owner approval.
+- No Stories below the composer; Stories remain above it.
+- No automatic sound playback.
+- No simultaneous auto-play of multiple Feed videos.
+- No unlimited eager media preloading.
+- No Reels feed or Reels publishing.
+- No unapproved ranking/recommendation algorithm replacing Newest First.
+- No client-side-only privacy filtering.
+- No new duplicate Post creation flow.
+- No new top-level navigation destination without Owner approval.
+- No claims that Feed functionality is implemented or live based on this architecture document.
+
+### 21.11 Open decisions for later architecture phases
+
+- Whether a viewer can switch between Feed tabs/filters in addition to Newest First.
+- Exact Story ordering among other users' active Stories.
+- New-content banner/refresh behavior.
+- Post overflow menu actions and report workflow details.
+- Reaction, Comment/Reply, Share, and Tag management behavior.
+- Exact video file/count/duration/format constraints (must be approved separately).
+
+### 21.12 Status
+
+- **Home Feed layout and primary behavior:** specified and aligned with the latest Owner decisions.
+- **Owner decisions recorded:** Newest First; Stories above composer; Infinite Scroll; Muted Auto-play.
+- **Implementation, database/RLS/storage, tests, deployed behavior, and live Supabase:** not verified or changed by this architecture work.
+- **Main branch, merge, and deployment:** not changed or authorized.
