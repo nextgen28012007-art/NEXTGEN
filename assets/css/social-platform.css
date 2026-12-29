@@ -218,3 +218,12 @@ a:focus-visible,button:focus-visible,input:focus-visible,textarea:focus-visible{
  .ng-icon-action{width:39px;height:39px;border-radius:12px;font-size:23px}
  .ng-account{margin-left:0}
 }
+
+
+/* Header notification action and contextual friend-request count. */
+.ng-icon-action{position:relative}
+.ng-icon-action .ng-action-count{position:absolute;top:-6px;right:-6px;display:grid;place-items:center;min-width:18px;height:18px;padding:0 5px;border:2px solid #0754bd;border-radius:999px;background:#fff;color:#0754bd;font-size:10px;font-weight:900;line-height:1}
+.ng-icon-action .ng-action-count[hidden]{display:none}
+.social-tabs button[data-friend-requests-link]{display:inline-flex;align-items:center;gap:7px}
+.social-tabs [data-friend-request-count]{display:inline-flex;align-items:center;justify-content:center;min-width:18px;height:18px;padding:0 5px;border-radius:999px;background:#fff;color:#0754bd;font-size:10px;font-weight:900;line-height:1}
+.social-tabs [data-friend-request-count][hidden]{display:none}
