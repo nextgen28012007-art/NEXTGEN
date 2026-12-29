@@ -68,7 +68,7 @@
 | Dynamic Cancel | Cancel the signed-in user's pending outgoing request. |
 | Dynamic Unfriend | Remove accepted friendship after confirmation. |
 | Dynamic Follow / Unfollow | Add/remove follow edge. |
-| Dynamic Block / Unblock | Apply/remove block; server also enforces cleanup/cooldown rules. |
+| Dynamic Block / Unblock | Apply/remove block; after unblocking, the same blocker cannot re-block the same target until 16 hours have elapsed. Enforce the directional cooldown in the database/backend, not only in UI. |
 | Sign-in link | /account/auth.html when signed out. |
 
 All dynamic person-card actions must be tested with two or more accounts. The browser must never decide authorization by hiding a button alone.
