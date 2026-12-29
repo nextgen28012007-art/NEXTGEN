@@ -10,7 +10,8 @@
 <link rel="stylesheet" href="assets/css/social-platform.css?v=6">
 <script src="admin/config.js"></script>
 <script src="assets/js/social-platform.js?v=3" defer></script>
-<script type="module" src="assets/js/home-feed.js?v=1"></script>
+<script type="module" src="assets/js/home-feed.js?v=2"></script>
+<script type="module" src="assets/js/home-stories.js?v=1"></script>
 <script type="module" src="assets/js/topbar-notifications.js?v=1"></script>
 </head>
 <body>
@@ -68,6 +69,12 @@
   </aside>
 
   <section class="ng-feed" aria-label="Home content">
+    <section class="ng-card ng-stories" aria-labelledby="storiesHeading">
+      <div class="ng-stories-heading"><h2 id="storiesHeading">Stories</h2><a href="stories/editor.html">Create story</a></div>
+      <div id="homeStoriesRail" class="ng-stories-rail" aria-label="Active stories">
+        <p class="ng-story-hint">Loading stories…</p>
+      </div>
+    </section>
     <section class="ng-card ng-composer">
       <div class="ng-section-title">
         <span class="ng-house" aria-hidden="true">⌂</span>
