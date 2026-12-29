@@ -34,6 +34,8 @@
 | Payments | Plan catalogue, payment requests, guarded submit/review RPCs and manual subscription lifecycle exist. | Real TrxID workflow, receiver instructions, duplicate/rate tests, Owner review workflow and lifecycle tests. No automatic gateway settlement is connected. |
 | More / Features navigation | Current main has More and Features pages. | Existing main still contains Dashboard/Subscription Management in More and Tools/Developer in Features; these conflict with approved scope and require a separately reviewed UI correction. No Admin/Owner destination may be added. |
 
+**Additional Auth architecture mismatch:** Email OTP is required to remain 8 digits. The Owner-requested TOTP target is also 8 digits, but the current E2E assertion expects a 6-digit TOTP. Verify Supabase Auth support and reconcile implementation/tests; do not claim this requirement is met until confirmed.
+
 ## 3. Live database and security gates
 
 - 39/39 public tables and 8/8 private tables have RLS enabled.
