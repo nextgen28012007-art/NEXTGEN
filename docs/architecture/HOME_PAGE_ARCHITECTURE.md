@@ -866,3 +866,68 @@ The post itself remains independently clickable only through its intended conten
 - [ ] Returning from the profile preserves the originating feed/post context where practical.
 
 **Developer boundary:** The developer owns implementation and tests for these behaviors. This section is architecture only; it does not mean the behavior is currently implemented or verified.
+
+
+## 25. Progressive Home Feed Loading — incremental, user-controlled delivery
+
+**Approved direction:** Home must not load the entire feed and all media at once. Feed entries are delivered in small sequential batches as the user approaches the end of the currently rendered content. This is progressive pagination, not an uncontrolled infinite feed. The user's reading position and control take priority over automatic content insertion.
+
+### 25.1 Initial load and subsequent batches
+- On first entry, request a modest initial batch of eligible posts; the exact batch size is an implementation/performance decision to be validated on real devices and network conditions.
+- As the user scrolls near the end of the currently rendered batch, request the next batch using a server-issued cursor.
+- Append newly fetched posts after the existing list. Never replace the current list merely because another page arrived.
+- Preserve already rendered posts and the user's current reading position while appending.
+- Do not issue overlapping duplicate page requests for the same feed cursor. Disable or guard repeated Load More activation while a request is in progress.
+- Offer a visible **Load More** control as a manual alternative. It requests the next cursor page and follows the same append/deduplication rules.
+- When the server confirms there are no more eligible posts, show a calm end-of-feed state; do not keep requesting empty pages.
+
+### 25.2 Stable pagination and duplicate prevention
+- Use server-side cursor/keyset pagination, not offset pagination for an actively changing feed.
+- The cursor must represent a deterministic ordering and include a stable unique tie-breaker (for example, publication timestamp plus post ID); the exact query/index design belongs to the developer.
+- Apply the active feed scope, audience eligibility, block rules and ranking/order consistently to every page request.
+- Deduplicate by stable post ID across the current session, including overlap caused by newly published posts or realtime updates.
+- When the user changes feed scope or a filter, reset the cursor and load the new feed from its beginning; do not reuse a cursor from a different query.
+- Expired, deleted, hidden or newly inaccessible posts must be revalidated according to the platform's privacy policy and must not remain visible merely because they were previously loaded.
+
+### 25.3 New posts while the user is reading
+- A newly published post must not be inserted above or inside the user's current reading position without their action.
+- If realtime updates identify new posts while the user is away from the top, show a restrained **New posts available** notice or indicator.
+- Selecting that notice may refresh/reconcile the top of the feed while preserving a clear route back to the previous reading position. Do not silently jump the page to the top.
+- If the user is already at the top and has not begun reading, the product may offer a refresh affordance; still avoid disruptive layout shifts.
+- Keep existing posts in place when new batches are appended. Do not reorder already rendered cards mid-session unless the user explicitly refreshes or changes the feed scope.
+
+### 25.4 Media loading and performance
+- Load post text and essential author/permission metadata first; defer off-screen image/video media until it approaches the viewport.
+- Use responsive image variants and reserve the media's aspect-ratio/space before it loads to reduce layout shift.
+- Do not download every video in the feed. Show a thumbnail/poster first and require an explicit play action; no audio autoplay.
+- Respect data-saving and reduced-motion preferences. Any optional near-viewport prefetch must be bounded, cancellable and must not fetch the whole feed.
+- Use accessible loading placeholders/skeletons that match the eventual card dimensions. Avoid flashing or shifting the reading position when media resolves.
+
+### 25.5 Loading, slow network and failure states
+- Show a small, non-blocking loading indicator while the next batch is being requested; keep existing posts readable and interactive.
+- If a request fails or times out, retain all previously loaded posts and show a clear **Retry** action for that page.
+- Retry the same logical cursor safely; the server/client request must be idempotent with respect to feed display so a retry cannot duplicate cards.
+- Distinguish loading, retryable error, empty feed, and end-of-feed states. Do not show an endless spinner.
+- If the user goes offline, preserve the rendered content and explain that more posts require a connection; resume only through a controlled retry when connectivity returns.
+
+### 25.6 Accessibility and interaction
+- Infinite/progressive loading must not steal keyboard or screen-reader focus when new posts append.
+- Announce that more posts have loaded in a restrained accessible status message without reading every post aloud.
+- Keep Load More reachable by keyboard and screen reader; provide a visible focus state.
+- Maintain stable post identity and interaction state when appending; a reaction/comment in one card must not jump to another card after new data arrives.
+
+### 25.7 Developer acceptance criteria
+- [ ] Initial Home request returns only a bounded first batch, not the entire feed.
+- [ ] Approaching the end loads the next cursor page and appends it without removing earlier posts.
+- [ ] Manual Load More requests the same next page and cannot create duplicate requests/cards.
+- [ ] Cursor ordering is deterministic and remains correct when new posts are published concurrently.
+- [ ] Duplicate post IDs are not rendered twice across page boundaries or realtime updates.
+- [ ] Changing feed scope/filter resets pagination correctly.
+- [ ] New posts do not force-insert into the user's current reading position; a clear refresh/new-post affordance is provided.
+- [ ] Off-screen media is deferred; video is not downloaded/played indiscriminately.
+- [ ] Slow network and failed requests preserve existing content and expose a working Retry path.
+- [ ] End-of-feed, empty, loading, offline and error states are distinguishable.
+- [ ] Keyboard, screen-reader, reduced-motion and data-saving behavior is verified.
+- [ ] Feed permissions, RLS/backend visibility, block rules and deletion/expiry checks apply to every page and media request.
+
+**Status boundary:** This section records the requested Home Feed architecture only. It is not an implementation or test report. The developer owns code, query/index design, performance measurements, security verification and tests. Main-branch merge and production release remain separate approval steps.
