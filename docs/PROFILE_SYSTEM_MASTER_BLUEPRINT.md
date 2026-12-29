@@ -3105,3 +3105,263 @@ Use synthetic accounts A, B, C, D, and E in a disposable development environment
 - **Application code, SQL migrations, tests, and Android builds:** not changed or run.
 - **Main merge and production deployment:** not performed or authorized.
 - Developers must audit and reconcile the current implementation before coding. This section does not authorize implementation or production changes.
+
+
+## 26.19 Developer-Ready UX Specification
+
+This section turns the product architecture into screen-level implementation requirements. It is a functional specification, not a pixel-perfect visual redesign. The existing approved NEXTGEN Design System is authoritative; developers must not invent a new theme, copy another platform's exact layout, or move approved navigation without Owner approval.
+
+### 26.19.1 Navigation and information architecture
+
+- Friends is a first-class social destination reachable from the existing approved NEXTGEN navigation. Reuse the existing navigation shell; do not create a duplicate global navigation system.
+- Friends Hub contains: Overview, Received Requests, Sent Requests, All Friends, Find Friends/Search, Suggestions, and Settings shortcuts.
+- Profile connection actions remain on the Profile and reflect the canonical relationship state.
+- Friend Lists, if enabled, are subordinate organization tools inside Friends, not new relationship types.
+- Blocked Accounts remains in the centralized Safety/Privacy area; Friends may link to it but must not maintain a second block list.
+- Notifications open the relevant Friends destination and preserve back navigation.
+
+### 26.19.2 Screen inventory and required states
+
+**F01 — Friends Hub**
+- Header/title and server-derived summary; summary counts must respect visibility policy and must not expose hidden relationship totals.
+- Entry points to Received, Sent, All Friends, Search, Suggestions, and privacy controls.
+- States: initial loading, populated, empty, offline/stale, retryable error, restricted account.
+- Do not show a count unless the viewer is authorized to see that count.
+
+**F02 — Received Requests**
+- Each row shows only policy-approved sender identity/avatar, request time or safe relative time, and Accept / Delete-or-Decline / View Profile actions.
+- Accept and decline are server-confirmed actions; disable duplicate taps while pending and reconcile after response.
+- States: loading, empty, populated, request expired/withdrawn, blocked/restricted, offline, error.
+
+**F03 — Sent Requests**
+- Each row shows recipient identity only where discoverable and permitted, request state, and Cancel action.
+- Do not reveal recipient-private activity or whether a request was hidden by Block.
+- States: loading, empty, populated, canceled/expired/accepted, offline, error.
+
+**F04 — All Friends**
+- Show only active accepted friendships that the viewer is allowed to see.
+- Support stable pagination and local filtering of already-authorized loaded entries; server search must enforce visibility.
+- Row actions: open Profile, message shortcut subject to Messages privacy, and safety menu.
+- States: loading, empty, populated, no search result, partial page, offline/stale, error.
+
+**F05 — Friend Search**
+- Search display name/username only; no email/phone lookup.
+- Apply discoverability, Block, account status, privacy, and rate limits server-side.
+- Result actions reflect the authoritative relationship state; never infer it from stale local cache.
+- States: idle, searching, results, no result, rate-limited, offline, error.
+
+**F06 — Friend Suggestions**
+- Each suggestion has Add Friend, Dismiss, View Profile, and safety actions as permitted.
+- No automatic request/follow. Do not disclose sensitive or private reasons for recommendation.
+- Only privacy-approved social signals may be used; no private messages, media, sensitive traits, or hidden graph data.
+- States: loading, populated, empty, dismissed, unavailable, offline, error.
+
+**F07 — Profile Connection Actions**
+- Friend Requests mode: Add Friend → Requested → Friends.
+- Follow mode: Follow → Following; accepted existing friendships remain intact and are not silently converted.
+- Block and account restrictions override normal actions.
+- Message remains a separate action governed by Messages privacy.
+- All visible states are server-confirmed; optimistic UI may be used only with rollback and no premature access grant.
+
+**F08 — Friend List Management (optional, gated)**
+- Create, rename, add/remove members, and delete owner-private lists.
+- A list is organizational only and does not grant content access or change friendship.
+- Deleting a list never unfriends its members.
+- Do not expose membership to other users unless a separate Owner-approved product rule explicitly permits it.
+
+**F09 — Friends Privacy Settings**
+- Reuse existing Settings → Privacy/Connections controls.
+- Display current server-backed values and explain effects in plain language.
+- Save with explicit success/failure feedback; do not claim a setting changed until server confirmation.
+- Avoid duplicate settings that conflict with Profile privacy, Follow, Messages, or Block.
+
+**F10 — Blocked Accounts (existing centralized surface)**
+- Friends system may deep-link to this screen.
+- Only the account owner and authorized safety roles can see the owner's block list.
+- Unblock behavior must preserve existing platform rules and must not bypass the 16-hour re-block cooldown.
+
+### 26.19.3 Interaction and visual behavior
+
+- Every actionable control needs a clear label, accessible name, focus state, disabled/loading state, and server-result feedback.
+- Destructive actions require confirmation where specified; repeated taps must be idempotent.
+- Use the current approved NEXTGEN typography, color tokens, spacing, icon set, and component library.
+- No horizontal scrolling for core screens. Lists use stable row heights where practical and preserve scroll position when returning from Profile.
+- Android Back returns to the previous logical screen and preserves the originating list/search state.
+- Support keyboard navigation, screen readers, sufficient contrast, reduced motion, and large touch targets.
+- Do not place private request details in lock-screen previews by default.
+
+## 26.20 Backend API/RPC Contract
+
+These are logical operation contracts, not literal existing function names or migration instructions. Developers must inspect the current Main Branch and choose the smallest compatible implementation. Do not create duplicate RPCs/tables if equivalent secure operations already exist.
+
+| Operation | Actor | Required input (logical) | Success result | Security invariant |
+|---|---|---|---|---|
+| Send request | Authenticated sender | recipient account ID, idempotency key | canonical request ID and state | Server derives sender; checks self, Block, privacy, account status, duplicates and limits |
+| Accept request | Recipient | request ID, idempotency key | active friendship state | Only intended recipient can accept; atomic request-to-friend transition |
+| Decline request | Recipient | request ID, idempotency key | terminal request state | No friendship created; no hidden Block disclosure |
+| Cancel request | Original sender | request ID, idempotency key | terminal request state | Only sender can cancel pending request |
+| List received | Recipient | cursor, page size | authorized request rows + next cursor | Only recipient's own incoming requests |
+| List sent | Sender | cursor, page size | authorized outgoing rows + next cursor | Only sender's own outgoing requests |
+| List friends | Viewer | cursor, page size, optional query | privacy-filtered friend rows + next cursor | Only active edges visible to viewer |
+| Search accounts | Viewer | normalized name/username query, cursor | discoverable authorized results | No email/phone; enforce privacy, Block, and rate limit |
+| List suggestions | Viewer | cursor | eligible suggestions | No hidden graph or sensitive signals; no auto-action |
+| Dismiss suggestion | Viewer | suggestion/account reference, idempotency key | dismissed state | Only affects viewer's own suggestions |
+| Unfriend | Either friend | target account ID, idempotency key | inactive relationship state | Atomic deactivation; immediate authorization reevaluation |
+| Read relationship state | Authenticated viewer | target account ID | minimal viewer-authorized state | Never disclose private Block state or unauthorized relationship metadata |
+| Update request/privacy preferences | Account owner | allowed preference fields | saved preference version | Owner-only; server validates enumerated values |
+| Manage private list | List owner | list ID/name/member IDs/action | updated private list state | Owner-only; list never grants audience access |
+
+### 26.20.1 Contract rules
+
+- All mutating operations require authenticated identity, authorization, validation, idempotency, and server-side rate limiting.
+- The server derives the actor from the authenticated session; clients cannot nominate another actor.
+- Use stable machine-readable error categories, but map sensitive cases to generic user-facing responses.
+- Mutations return authoritative state/version so clients can reconcile.
+- Pagination uses a stable cursor/order and does not expose hidden rows through counts or gaps.
+- A timeout after a mutation is resolved by retrying with the same idempotency key or reading authoritative state, not by creating a second action.
+- Realtime events are hints; clients refetch authoritative state after reconnect or event gaps.
+- Never return private email, phone, hidden list membership, private Block status, or internal moderation metadata to ordinary clients.
+
+## 26.21 Authorization and RLS Permission Matrix
+
+The following is the minimum policy intent. Exact SQL policies and grants must be derived from the existing schema and independently reviewed before deployment.
+
+| Data/action | Account owner | Other authenticated user | Moderator | Admin / Super Admin |
+|---|---|---|---|---|
+| Own received/sent requests | Read and act within lifecycle | No access unless they are the other request party and the operation exposes only their permitted view | No default access | No blanket access; only approved operational need |
+| Active friendship edge | Read own relationship state | Only privacy-authorized public/limited representation | No default private graph access | No blanket access |
+| Private friend list and memberships | Full owner control | No access by default | No default access | No blanket access |
+| Publicly discoverable profile result | Read | Read only allowed fields | Per moderation policy | Per assigned permission |
+| Hidden Block state/list | Own list and controls | Never exposed | No default access | Restricted, audited safety access only if explicitly authorized |
+| Suggestions/dismissals | Own only | No access | No default access | No blanket access |
+| Relationship audit metadata | No raw internal audit feed by default | No access | Only assigned moderation scope | Least-privilege, audited access |
+| Privacy preferences | Read/change own | No access | No access by default | No blanket access |
+
+Additional rules:
+- RLS is mandatory for exposed tables; privileged RPCs must perform their own authorization and must not rely on the UI.
+- Use least privilege for service roles and function execution grants.
+- Prevent IDOR by checking both actor and target relationship inside trusted operations.
+- Moderation does not grant unrestricted access to private friend lists, private content, or messages.
+- Administrative access must be permission-scoped, logged, and reviewable.
+- Test direct REST/RPC calls as unauthorized users, not only through the UI.
+
+## 26.22 Canonical State and Error Handling Matrix
+
+| Condition | Required UI behavior | Required backend behavior |
+|---|---|---|
+| No relationship | Show mode-appropriate Add Friend or Follow | Return minimal authorized state |
+| Request pending from viewer | Show Requested and Cancel where allowed | Return sender-owned pending state |
+| Incoming request exists | Show request controls in Received; profile action may offer Accept | Prevent duplicate outgoing request; resolve reciprocal request safely |
+| Active friendship | Show Friends and permitted actions | Verify active canonical edge |
+| Request declined/canceled/expired | Return to eligible neutral state | Preserve valid lifecycle/audit metadata; no friendship |
+| Block or restricted account | Show generic unavailable/restricted result | Deny prohibited actions without revealing private Block state |
+| Account undiscoverable | Do not show in search/suggestions | Exclude server-side |
+| Rate limited | Show calm retry-later message | Enforce server-side cooldown/limits |
+| Offline | Show cached data as stale where safe; queue only explicitly safe retryable actions | Do not claim mutation success; idempotent retry on reconnect |
+| Permission denied | Explain that the action is unavailable | Enforce authorization regardless of client |
+| Duplicate tap/retry | Keep one action in progress; reconcile state | Idempotency and unique constraints prevent duplicates |
+| Server conflict | Refresh canonical state and explain current result | Atomic transition; return conflict category |
+| Notification delayed | Keep relationship state correct; notification may arrive later | Durable outbox/retry; no duplicate notification |
+
+## 26.23 Notification Event Contract
+
+- Emit a Friend Request Received event only after the trusted request transaction commits.
+- Emit a Friend Request Accepted event only after the canonical friendship transition commits.
+- Do not send a notification for the recipient's own accept/decline action to that same recipient.
+- Notification delivery is asynchronous and idempotent; use a unique event key tied to the source transition.
+- Payload contains only the minimum display text, event reference, and safe navigation target. Resolve sensitive profile details after authenticated navigation.
+- Respect per-category notification settings, account restrictions, Block rules, and quiet/privacy preferences.
+- Lock-screen preview defaults to privacy-safe wording; do not expose hidden friend lists, request details, or private relationship context.
+- On tap, reauthorize and load the current state; stale notifications must not resurrect canceled requests.
+- Failed delivery retries must not repeat user-visible notifications after successful delivery.
+
+## 26.24 Data, Search, Realtime, and Performance Requirements
+
+- Supabase Postgres is the authoritative source for requests, friendship, preferences, and private lists.
+- Use indexed lookups for normalized account pairs, pending requests by recipient/sender, and stable pagination.
+- Normalize and validate usernames/display-name search according to existing account rules; do not search private email/phone.
+- Paginate all unbounded lists. Set a conservative server-enforced page-size ceiling based on measured performance; developers must document the chosen value.
+- Avoid N+1 profile fetches; fetch only privacy-approved display fields in bounded batches.
+- Cache only non-sensitive display data with explicit freshness and invalidation. Never treat cache as authorization.
+- Revoke or invalidate affected relationship-derived access after unfriend/block/privacy changes.
+- Realtime subscriptions must be scoped to the authenticated user's permitted events, cleaned up on sign-out/account switch, and reconciled after reconnect.
+- Measure query latency, pagination consistency, event lag, and rate-limit behavior under realistic synthetic load before release.
+- Do not expose raw database errors, internal IDs beyond required references, or private relationship counts.
+
+## 26.25 QA and Security Test Matrix
+
+Developers must attach test evidence for each category; a green UI-only test suite is insufficient.
+
+**Lifecycle and concurrency**
+- Send, accept, decline, cancel, unfriend, reciprocal request, repeated taps, retries after timeout, and concurrent terminal actions.
+- Verify exactly one canonical friendship edge per normalized account pair.
+- Verify pending requests never grant Friends-only access.
+
+**Authorization and privacy**
+- Test as owner, unrelated authenticated account, blocked account, undiscoverable account, moderator, and restricted admin role.
+- Direct REST/RPC attempts must not bypass RLS or trusted operation checks.
+- Verify hidden lists, hidden counts, private Block state, private email/phone, and suggestion reasons cannot be enumerated.
+- Verify profile/content Friends-only authorization changes immediately after unfriend/block/privacy updates.
+
+**Notifications and realtime**
+- Duplicate event delivery, delayed delivery, reconnect, missed events, account switching, sign-out cleanup, stale notification taps, and preference changes.
+- Ensure durable state is correct even when Realtime or push notification delivery is unavailable.
+
+**Abuse and resilience**
+- Request bursts, repeated decline/resend, search enumeration, suggestion scraping, malformed inputs, oversized inputs, expired sessions, and permission changes during a request.
+- Verify server-side rate limits, generic errors, audit coverage, and safe recovery.
+
+**UX and accessibility**
+- Mobile Android viewport, tablet, desktop responsive states; keyboard-only navigation; screen reader labels; focus order; reduced motion; contrast; large touch targets.
+- Loading, empty, no results, offline, stale cache, retry, conflict, and rate-limit states.
+- Back navigation and list/search scroll restoration.
+
+**Data integrity**
+- Verify uniqueness constraints, foreign keys, account deletion/deactivation behavior, retention policy, audit minimization, and no orphaned pending requests or memberships.
+- Verify Friend List deletion does not unfriend and does not change audience permissions.
+
+## 26.26 Developer Deliverables and Release Gates
+
+Before implementation:
+1. Provide a Main Branch inventory of existing social tables, constraints, RLS policies, RPCs, Profile Connection Mode, Profile Lock, Follow, Block, and notifications.
+2. Map each logical operation in Section 26.20 to an existing or proposed secure operation.
+3. Provide a schema-difference report and smallest migration plan; do not apply migrations.
+4. Provide screen-by-screen design references using the approved NEXTGEN Design System.
+5. Provide a risk list covering privacy, authorization, concurrency, abuse, and compatibility.
+
+During implementation:
+1. Work only in the authorized development branch/environment.
+2. Preserve approved layouts and all working systems; do not refactor unrelated modules.
+3. Keep AI & Smart Messaging disabled.
+4. Do not introduce a new theme system or duplicate privacy/block/follow systems.
+5. Keep SQL migrations, application code, tests, and generated artifacts reviewable and separated.
+6. Report evidence, changed files, test results, and unresolved risks after each phase.
+
+Before Owner review:
+- Submit screen recordings/screenshots for each required state.
+- Submit API/RPC contract and schema/RLS diff.
+- Submit automated test results and direct authorization test evidence.
+- Submit performance measurements and known limitations.
+- Demonstrate cross-system behavior with Profile, Feed audience, Search, Notifications, Follow, Block, and NEXTGEN Messages.
+- Provide rollback plan and migration safety evidence.
+
+Release gates:
+- No critical/high privacy or authorization defect.
+- All mandatory lifecycle, RLS, concurrency, abuse, and responsive tests pass.
+- No duplicate relationship or notification behavior under retry/reconnect.
+- Owner explicitly approves merge to Main, live Supabase changes, and production deployment as separate actions. This blueprint grants none of those permissions.
+
+## 26.27 Blueprint Completion Status — Developer-Ready Specification
+
+- Product architecture and relationship policy: defined in Sections 26.1–26.18.
+- Screen-level UX inventory and interaction states: specified in Section 26.19.
+- Logical backend/API operation contracts: specified in Section 26.20.
+- Authorization/RLS intent matrix: specified in Section 26.21.
+- State/error handling: specified in Section 26.22.
+- Notification event contract: specified in Section 26.23.
+- Data/search/realtime/performance requirements: specified in Section 26.24.
+- QA/security test matrix: specified in Section 26.25.
+- Developer deliverables and release gates: specified in Section 26.26.
+- Exact visual measurements/assets and implementation-specific API names remain subject to the existing approved NEXTGEN Design System and Main Branch inventory; do not invent them.
+- This is a developer-ready product/technical specification, not proof of implemented or tested software.
+- No application code, SQL migration, test suite, Main Branch, live Supabase configuration/data, merge, or production deployment was changed or authorized by this blueprint update.
