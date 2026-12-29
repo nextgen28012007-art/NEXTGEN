@@ -8,6 +8,7 @@
 
 | Deliverable | Status | Evidence |
 |---|---|---|
+| Numbered developer entry guide and blueprint reading order | COMPLETE as developer handoff index | [00 — Developer Start Here](00_DEVELOPER_START_HERE.md) |
 | System architecture, layers and trust boundaries | COMPLETE as design specification | [ARCHITECTURE.md](ARCHITECTURE.md) |
 | Owner decisions and product boundaries | COMPLETE as recorded decisions | [ARCHITECTURE_DECISIONS.md](ARCHITECTURE_DECISIONS.md) |
 | Page/route responsibility inventory | COMPLETE as current-vs-target specification | [PAGE_BY_PAGE_BLUEPRINT.md](PAGE_BY_PAGE_BLUEPRINT.md) |
