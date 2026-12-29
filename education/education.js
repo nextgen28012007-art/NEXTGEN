@@ -39,6 +39,8 @@ async function load(){
  if(classesResult.error){classes=[];empty($("classGrid"),"Video classes could not be loaded right now.")}
  else classes=classesResult.data||[];
  if(user){
+  const ownerCheck=await sb.rpc("edu_is_active_owner");
+  if(!ownerCheck.error&&ownerCheck.data===true)memberships.push({role:"owner"});
   const result=await sb.from("edu_institution_members").select("institution_id,role,status").eq("user_id",user.id).eq("status","active");
   if(!result.error)memberships=result.data||[];
   const enroll=await sb.from("edu_enrollments").select("id",{count:"exact",head:true}).eq("student_id",user.id);
