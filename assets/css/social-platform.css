@@ -304,3 +304,17 @@ body.ng-story-viewer-page{min-width:320px;min-height:100vh;background:#071a2d;co
 .ng-feed-scope .ng-feed-tabs{display:flex;gap:8px}
 .ng-composer-heading{margin:0 0 12px;font-size:17px}
 @media(max-width:520px){.ng-feed-scope .ng-feed-tabs{width:100%}}
+
+/* Story media support: image + video, tap-zone navigation and compact controls. */
+.ng-story-stage-head{position:relative}
+#storyClose{flex:0 0 42px;width:42px;height:42px;padding:0;border:1px solid #ffffff66;border-radius:50%;background:#ffffff20;color:#fff;font-size:28px;line-height:1;cursor:pointer}
+.ng-story-stage-media{width:100%;min-height:0;cursor:pointer;touch-action:pan-y}
+.ng-story-stage-media>img,.ng-story-video{display:block;max-width:100%;max-height:calc(100vh - 190px);width:auto;height:auto;object-fit:contain;border-radius:12px;user-select:none}
+.ng-story-video{max-width:100%;max-height:calc(100vh - 190px)}
+.ng-story-stage-media:focus-visible{outline:2px solid #8ccfff;outline-offset:4px}
+.ng-story-tile{position:relative;overflow:hidden}
+.ng-story-tile-video{width:100%;height:100%;object-fit:cover}
+.ng-story-video-mark{position:absolute;left:10px;top:10px;display:grid;place-items:center;width:28px;height:28px;border-radius:50%;background:#071a2dcc;color:#fff;font-size:12px}
+.ng-story-tile-author{position:absolute;left:8px;right:8px;bottom:8px;color:#fff;text-shadow:0 1px 5px #000;font-size:12px;font-weight:800}
+.ng-story-preview video{display:block;max-width:100%;max-height:420px;margin:12px auto;border-radius:14px}
+@media(max-width:520px){.ng-story-stage-media>img,.ng-story-video{max-height:calc(100vh - 170px)}}
