@@ -489,6 +489,7 @@ async function publishPost(event) {
     return;
   }
   $("postText").value = "";
+  $("postAudience").value = "public";
   $("postPhoto").value = "";
   $("photoPreview").replaceChildren();
   $("photoPreview").hidden = true;
