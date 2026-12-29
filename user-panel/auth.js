@@ -1,0 +1,21 @@
+import { createClient } from "https://esm.sh/@supabase/supabase-js@2.57.0";
+const cfg=window.NEXTGEN_USER_PANEL_CONFIG||{};
+const status=document.querySelector("#auth-status");
+const forms={login:document.querySelector("#login-form"),register:document.querySelector("#register-form"),verify:document.querySelector("#verify-form"),recovery:document.querySelector("#recovery-form")};
+const title=document.querySelector("#auth-title"),copy=document.querySelector("#auth-copy");
+let pendingEmail="";
+let supabase;
+function message(text,ok=false){status.textContent=text;status.classList.toggle("success",ok)}
+function show(which){Object.entries(forms).forEach(([key,form])=>form.hidden=key!==which);document.querySelector("#show-login").classList.toggle("selected",which==="login");document.querySelector("#show-register").classList.toggle("selected",which==="register");title.textContent=which==="register"?"Create your account":which==="recovery"?"Recover your account":"Welcome back";copy.textContent=which==="register"?"Join NEXTGEN and start connecting.":"Sign in to continue to NEXTGEN."}
+if(!cfg.supabaseUrl||!cfg.supabasePublishableKey){message("NEXTGEN authentication configuration is unavailable.");throw new Error("Missing public Supabase configuration");}
+supabase=createClient(cfg.supabaseUrl,cfg.supabasePublishableKey,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true,flowType:"pkce"}});
+const run=async(form,fn)=>{form.addEventListener("submit",async e=>{e.preventDefault();if(!form.reportValidity())return;const button=form.querySelector('[type="submit"]');button.disabled=true;message("Please wait…");try{await fn(new FormData(form));}catch(err){message(err?.message||"The request failed. Please try again.");}finally{button.disabled=false;}})};
+run(forms.login,async d=>{const {data,error}=await supabase.auth.signInWithPassword({email:String(d.get("email")).trim().toLowerCase(),password:String(d.get("password"))});if(error)throw error;if(!data.session)throw new Error("Sign-in did not return a valid session.");location.replace("./index.html");});
+run(forms.register,async d=>{pendingEmail=String(d.get("email")).trim().toLowerCase();const {data,error}=await supabase.auth.signUp({email:pendingEmail,password:String(d.get("password")),options:{data:{display_name:String(d.get("displayName")).trim()},emailRedirectTo:new URL("./index.html",location.href).href}});if(error)throw error;if(data.session){location.replace("./index.html");return;}if(Array.isArray(data.user?.identities)&&data.user.identities.length===0)throw new Error("An account may already exist. Try signing in or recovering access.");document.querySelector("#verify-email").textContent=pendingEmail;show("verify");message("Verification requested. Check your inbox and spam folder.",true);});
+run(forms.verify,async d=>{const code=String(d.get("code")).trim();if(!/^\d{8}$/.test(code))throw new Error("Enter the 8-digit code.");const {data,error}=await supabase.auth.verifyOtp({email:pendingEmail,token:code,type:"signup"});if(error)throw error;if(!data.session)throw new Error("Email verified but no active session was returned. Sign in to continue.");location.replace("./index.html");});
+run(forms.recovery,async d=>{const email=String(d.get("email")).trim().toLowerCase();const {error}=await supabase.auth.resetPasswordForEmail(email,{redirectTo:new URL("./auth.html",location.href).href});if(error)throw error;message("If the account exists, recovery instructions have been sent.",true);});
+document.querySelector("#show-login").addEventListener("click",()=>{show("login");message("");});
+document.querySelector("#show-register").addEventListener("click",()=>{show("register");message("");});
+document.querySelector("#show-recovery").addEventListener("click",()=>{show("recovery");message("");});
+document.querySelector("#resend-code").addEventListener("click",async()=>{if(!pendingEmail)return;const {error}=await supabase.auth.resend({type:"signup",email:pendingEmail});message(error?.message||"A new verification code has been requested.",!error);});
+supabase.auth.getSession().then(({data,error})=>{if(error){message(error.message);return;}if(data.session)location.replace("./index.html");});
