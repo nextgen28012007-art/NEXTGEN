@@ -1,3 +1,5 @@
+> **HISTORICAL STATUS LOG — NOT A CURRENT PRODUCT BLUEPRINT.** This file contains dated implementation snapshots and older proposals. Earlier entries may mention Admin/Owner/Super Admin/Moderator screens, Tools/Developer modules, Laravel/MySQL, Dashboard navigation, or prior role/MFA states. Those entries are historical only and are superseded for current User Panel scope by [00 — Developer Start Here](00_DEVELOPER_START_HERE.md), [Architecture Decisions](ARCHITECTURE_DECISIONS.md), [Architecture Document Consistency Audit](ARCHITECTURE_DOCUMENT_CONSISTENCY_AUDIT.md) and [Final Integration Matrix](FINAL_INTEGRATION_MATRIX.md). Do not implement a feature or infer current live status from an old dated entry; use current evidence and Owner-approved scope.
+
 ## Architecture documentation and live integration audit — 2026-12-29
 
 - Replaced the obsolete Laravel/MySQL architecture proposal with the current Supabase-native architecture in docs/ARCHITECTURE.md.
