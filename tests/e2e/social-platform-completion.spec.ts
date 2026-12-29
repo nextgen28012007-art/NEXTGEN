@@ -52,9 +52,12 @@ test("Profile keeps Personal Details separate and places Bio below personal sect
 });
 
 test("Notifications provide unread navigation count and mark-all-read control", async ({ page }) => {
-  await page.goto("/");
-  await expect(page.locator("[data-notification-link]")).toBeAttached();
-  await expect(page.locator("[data-notification-count]")).toBeAttached();
+  for (const route of ["/", "/profile/", "/friends/", "/messaging/", "/features/", "/more/"]) {
+    await page.goto(route);
+    await expect(page.locator("[data-notification-link]")).toHaveCount(1);
+    await expect(page.locator("[data-notification-count]")).toBeAttached();
+    await expect(page.locator("[data-notification-link]")).toHaveAttribute("href", /account\/notifications\.html$/);
+  }
   const notificationsHtml = readFileSync("account/notifications.html", "utf8");
   expect(notificationsHtml).toContain('id="mark-all-read"');
   const notificationPageScript = readFileSync("account/notifications.js", "utf8");
