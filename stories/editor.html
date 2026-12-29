@@ -18,11 +18,11 @@
 <main class="ng-story-page">
   <section class="ng-card ng-story-editor">
     <h1>Create a Story</h1>
-    <p>Share one photo with your selected audience. Stories expire automatically after 24 hours.</p>
+    <p>Share one photo or video with your selected audience. Stories expire automatically after 24 hours.</p>
     <form id="storyForm">
-      <label class="ng-story-field">Story photo
-        <input id="storyImage" type="file" accept="image/jpeg,image/png,image/webp" required>
-        <small>JPG, PNG or WebP · up to 1 MB</small>
+      <label class="ng-story-field">Story photo or video
+        <input id="storyImage" type="file" accept="image/jpeg,image/png,image/webp,video/mp4,video/webm" required>
+        <small>JPG, PNG or WebP · up to 1 MB. MP4 or WebM · up to 60 seconds and 25 MB.</small>
       </label>
       <div id="storyPreview" class="ng-story-preview"></div>
       <label class="ng-story-field">Caption
