@@ -174,3 +174,18 @@ test("Story editor and viewer routes load as separate responsive pages", async (
   expect(viewerResponse!.status()).toBeLessThan(400);
   await expect(page.locator("#storyViewerStatus")).toBeVisible();
 });
+
+
+test("Saved Posts has a dedicated page and private bookmark actions", async ({ page }) => {
+  const response = await page.goto("/saved/");
+  expect(response).not.toBeNull();
+  expect(response!.status()).toBeLessThan(400);
+  await expect(page.getByRole("heading", { name: "Saved Posts" })).toBeVisible();
+  const js = readFileSync("assets/js/home-feed.js", "utf8");
+  const savedJs = readFileSync("saved/saved.js", "utf8");
+  const migration = readFileSync("supabase/migrations/20261229140000_home_feed_saved_posts.sql", "utf8");
+  expect(js).toContain('addMenuAction(savedIds.has(post.id) ? "Remove saved post" : "Save post"');
+  expect(savedJs).toContain('from("home_feed_saved_posts")');
+  expect(migration).toContain("home_feed_saved_posts_owner_read");
+  expect(migration).toContain("home_feed_saved_posts_owner_insert");
+});
