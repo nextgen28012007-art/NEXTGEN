@@ -8,7 +8,7 @@
 
 ## Purpose
 
-This package consolidates the platform-wide architecture decisions and the Developer Handoff requirements into 12 documents. It is documentation-only. It does not authorize source-code changes, SQL migrations, production configuration changes, Supabase changes, Main merges, or deployments.
+This package consolidates the platform-wide architecture decisions and Developer Handoff requirements. It is documentation-only. It does not authorize source-code changes, SQL migrations, production configuration changes, Supabase changes, Main merges, or deployments.
 
 ## Canonical documents
 
@@ -24,27 +24,31 @@ This package consolidates the platform-wide architecture decisions and the Devel
 10. [Localization & Language Architecture](10-localization-language-architecture.md)
 11. [Integration, Performance & Recovery Plan](11-integration-performance-recovery.md)
 12. [Developer Tasks, Testing & Release Acceptance](12-developer-tasks-testing-release-acceptance.md)
+13. [Canonical Architecture Gap Closure & Detailed Handoff](13-canonical-architecture-gap-closure.md)
 
-## Source reconciliation and precedence
+## Authority and conflict resolution
 
-The existing Profile Master Blueprint remains a valuable module-level source. This package adds a platform-wide canonical layer and resolves the conflicts below:
+The latest explicit Owner instruction takes precedence, followed by this canonical architecture package. Document 13 is the detailed page/data/API/UI addendum and the conflict-resolution layer for older drafts. Historical documents remain source records; do not treat superseded content in them as current scope.
 
-- **Calling:** Owner decisions DEC-08 and DEC-09 supersede older wording in Sections 24.18 and 25.18 that deferred one-to-one calling or required a later separate group-calling decision. Calling is a feature inside Messages, not a standalone module. First Release includes one-to-one and group voice/video calling.
-- **AI & Smart Messaging:** DEC-10 is authoritative: disabled for the current release; no AI message processing, summaries, smart inbox, AI message search assistance, or AI notification grouping.
-- **Settings routes:** preserve S09 General Preferences, S09.5 Language, and S09.6 Region & Date/Time.
-- **Stories:** existing 24-hour active visibility proposal is retained as a proposed default, not represented as a separately confirmed Owner decision. Archive remains user-controlled and privacy-protected.
-- **Designer:** D00–D10 is incorporated here as an approved module architecture; the existing temporary-storage/export rules remain authoritative.
-- **More Menu:** Dashboard and Subscription Management are excluded. Developer and Tools are excluded. Education and Designer remain approved. Do not invent additional unapproved modules or menu entries.
-- **Profile/Post/Story:** existing decisions remain in force: Create Post and Story from Home; Post/Photo/Video content appears in My Content; Stories remain separate; Profile Add menu remains exactly Story, Post, Text; Reels remain deferred/disabled.
+The following are authoritative:
+- **Calling:** DEC-08/DEC-09 include one-to-one and group voice/video calling inside Messages, not a separate module.
+- **AI & Smart Messaging:** DEC-10 disables all AI processing of Messages for the current release.
+- **Settings:** preserve S09 General Preferences, S09.5 Language, S09.6 Region & Date/Time; reconcile other IDs with the full Settings blueprint.
+- **Stories:** 24-hour active visibility is a proposed default unless explicitly confirmed as a hard Owner policy.
+- **Designer:** D00–D10 and the special export/48-hour temporary-data policy apply.
+- **More Menu:** Dashboard, Subscription Management, Developer and Tools are excluded. Education and Designer remain approved.
+- **Profile/Post/Story:** Create Post and Story from Home; published posts appear in My Content; Stories remain separate; Profile Add menu is exactly Story, Post, Text; Reels remain disabled/deferred.
+- **Other deferred modules:** do not add Marketplace, Pages, Events, Challenges, or other unapproved scope.
 
 ## Status vocabulary
 
 - **Specified:** architecture requirement is documented.
 - **Owner-approved:** explicit Owner decision recorded.
-- **Proposed default:** safe starting policy; does not silently become an Owner decision if it materially changes product policy.
+- **Proposed default:** a safe starting policy, not a confirmed Owner decision.
 - **Pending verification:** requires repository-wide route/schema inspection, live service evidence, or tests.
-- **Implemented:** only when verified in code and tests. This package does not mark features implemented.
+- **Implemented:** only when verified in code and tests.
+- **Tested / Live verified:** only with named test evidence or actual deployed-environment evidence.
 
 ## Implementation boundary
 
-Developers must first map each requirement to the existing repository, identify conflicts, propose a task plan, and obtain the required approval. No requirement in this package alone authorizes a Main merge, deployment, or live data/settings change.
+Developers must map each requirement to the existing repository, identify conflicts, propose a task plan, and obtain required approval. No requirement in this package authorizes a Main merge, deployment, live data/settings change, or production migration.
