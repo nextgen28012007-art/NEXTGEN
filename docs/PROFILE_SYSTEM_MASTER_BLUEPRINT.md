@@ -4381,3 +4381,101 @@ A system/page is complete only when all applicable checks pass:
 - No AI & Smart Messaging.
 
 **Architecture inventory count:** 1 Education Home + 8 other Education system homes/pages (E01–E08) + E09 Education AI = 9 top-level system entries including Education Home? Clarification: E00 is the single landing page; E01–E09 are nine dedicated systems. Subpages E01.1–E09.7 are separate page IDs as listed. Final implemented route count is determined by the canonical route registry after developers map any shared details to canonical entities; do not use the earlier rough 44-page estimate as an implementation count.
+
+
+---
+
+## BLOCK MANAGEMENT — BLOCKLIST, 16-HOUR UNBLOCK LOCK & ENFORCEMENT
+
+**Status:** Approved architecture specification for developer handoff. This section defines intended behavior; it does not claim that application code, database policies, migrations, tests, or production behavior are implemented.
+
+### 1. Canonical location and navigation
+
+- Add **Blocked Accounts** as a dedicated page under **Settings & Privacy → Privacy Center**.
+- Also provide contextual entry points from **Profile → More/Actions → Block** and relevant user safety/report surfaces.
+- Friends & Connections and Messages may deep-link to the same canonical Blocked Accounts page; do not create duplicate blocklists or separate block implementations.
+- The page contains a searchable list of accounts blocked by the signed-in user, each account's block timestamp, remaining lock time, and current block status.
+- The list is private to its owner. Never expose one user's blocklist to another user or to public profile visitors.
+- Empty, loading, error, offline, and access-denied states must be designed. An empty state explains how to block an account.
+
+### 2. Mandatory 16-hour rules
+
+Use two independent server-enforced cooldowns for each directed user pair:
+
+**A. Block-to-unblock lock**
+- When user A blocks user B, record an immutable server-side `blocked_at` timestamp for that active block.
+- A must not be able to unblock B until at least 16 hours have elapsed from `blocked_at`.
+- Before the deadline, the UI displays a countdown and disables the Unblock action, but UI state is only informational. The backend must reject every early unblock attempt, including requests from another device, a modified client, or a direct API call.
+- At or after `blocked_at + 16 hours`, A may choose to unblock B. Unblocking is not automatic.
+
+**B. Unblock-to-reblock lock**
+- When A successfully unblocks B, record server-side `unblocked_at`.
+- A must not be able to block B again until at least 16 hours have elapsed from `unblocked_at`.
+- Before that deadline, reject attempts through every client/API path and show the remaining wait time in the relevant UI.
+- This second cooldown is directional and pair-specific: it applies to A blocking B again. It does not silently create a restriction on A blocking unrelated accounts.
+
+**Time and boundary handling**
+- Use authoritative UTC server timestamps and a single documented duration of 16 hours (57,600 seconds).
+- The action becomes eligible exactly when server time is greater than or equal to the applicable deadline.
+- Never trust a client clock, client-supplied timestamp, or client-calculated deadline.
+- Store enough state to distinguish an active block from the previous unblock cooldown. Repeated requests must be idempotent and must not reset timestamps or bypass a lock.
+- Do not provide an ordinary-user, client, or support-panel override that bypasses either 16-hour rule. Any future policy change requires explicit Owner approval and a separately reviewed migration.
+
+### 3. Block effect and access policy
+
+While A has blocked B, enforce the block consistently across the platform:
+- Prevent B from opening or interacting with A's profile and restricted profile content; prevent A from opening or interacting with B's profile through the blocked relationship as well.
+- Suppress each other's posts and stories in feeds, discovery, recommendations, and profile content surfaces where the block policy applies.
+- Prevent new direct messages, message requests, calls if supported, friend/connection requests, follows, mentions, tags, and other direct interactions between the pair.
+- Prevent blocked-user access to private media or content URLs through direct requests; authorization must be checked at the backend/storage access boundary, not only by hiding UI elements.
+- Search and people suggestions must not reveal the blocked relationship or offer interaction paths that bypass the block.
+- Apply the same authorization result consistently across web, Android, mobile, and any future clients.
+- Do not assume that blocking deletes historical messages, reports, or content records. Preserve existing conversation history according to the Messages retention/deletion policy, but deny new interaction and access to content that the block policy protects. Do not silently delete either user's data.
+- If both users independently block each other, maintain each user's directed block record and enforce the combined restriction without leaking private blocklist details.
+
+### 4. Backend, database and authorization requirements
+
+- The database is the source of truth. Represent block relationships as authenticated, user-owned records with unique pair constraints and explicit active/cooldown state or equivalent auditable timestamps.
+- Enforce ownership and pair authorization using database constraints/RLS plus trusted server-side transactional operations. A user may only create, inspect, or remove their own directed block record; never allow a client to write trusted timestamps or cooldown state.
+- Perform block/unblock transitions atomically. Validate current state, the relevant 16-hour deadline, and authorization inside the same transaction to prevent race conditions and simultaneous-device bypasses.
+- All message creation, friend/follow operations, mentions/tags, profile/content reads, feed/discovery results, and media access must consult the canonical block policy at the appropriate authorization boundary.
+- Fail closed when block status cannot be safely established for a protected action. Do not let cache or stale client state grant access.
+- Revoke or invalidate relevant cached profile/media permissions and real-time subscriptions when a block takes effect. Do not rely on client-side filtering alone.
+- Add rate limits and abuse monitoring for repeated block/unblock attempts. Return clear, non-sensitive error codes for `UNBLOCK_LOCK_ACTIVE` and `REBLOCK_LOCK_ACTIVE`, with server-computed retry/eligible time where safe.
+- Keep audit events minimal and access-controlled; never expose one user's private blocklist or internal security signals to the other party.
+
+### 5. Blocked Accounts page behavior
+
+For each blocked account, show:
+- Account identity fields permitted by the platform's privacy rules.
+- Blocked date/time in the viewer's locale, with server time remaining as the authoritative source.
+- A clear status: **Unblock locked** or **Unblock available**.
+- A live or refreshable countdown while locked.
+- An Unblock action only when eligible; even then, require a confirmation step explaining that the account may become able to interact again subject to all other privacy controls.
+- After successful unblock, show confirmation and the re-block cooldown for that same account if the user attempts to block again.
+
+The page must remain usable with assistive technology and on small screens. Countdown text must not be the only indication of the lock state.
+
+### 6. Acceptance criteria and required developer tests
+
+1. A blocks B; A cannot unblock B at 15 hours, 59 minutes, 59 seconds.
+2. A can unblock B at exactly 16 hours or later, subject to successful backend authorization.
+3. A unblocks B; A cannot block B again at 15 hours, 59 minutes, 59 seconds.
+4. A can block B again at exactly 16 hours or later.
+5. A can block an unrelated account C while A↔B is in a re-block cooldown.
+6. Changing device time, timezone, browser storage, API payload timestamps, or UI state cannot bypass either cooldown.
+7. Concurrent requests from multiple devices cannot race past a lock or create duplicate active records.
+8. A blocked pair cannot bypass restrictions through profile URLs, feed endpoints, search, direct messages, requests, mentions, tags, notifications, or media URLs.
+9. A's blocklist is visible only to A; B cannot infer A's private blocklist from list endpoints or error responses.
+10. Mutual blocks, account suspension/deletion, retries, network timeouts, and repeated idempotent requests produce consistent state without resetting cooldowns.
+11. Historical message retention follows the separate Messages policy; block does not silently erase message history.
+12. UI countdown and status refresh correctly, but all pass/fail outcomes are verified against server time and backend responses.
+13. Tests cover database constraints/RLS, backend authorization, cross-user isolation, atomic transitions, race conditions, all supported clients, and protected media access.
+14. Developer reports this feature as Implemented / Partial / Missing / Blocked with test evidence. Architecture text alone must never be reported as implementation completion.
+
+### 7. Explicit non-goals and change control
+
+- This specification does not authorize code changes, SQL migrations, test execution, branch merge, production deployment, or live Supabase changes.
+- Do not add Groups, Reels, Marketplace, Pages, Events, Challenges, or any other unapproved module as part of Block System work.
+- Do not create duplicate blocklists inside Friends, Messages, and Settings; they must use the single canonical block service and Blocked Accounts page.
+- Do not weaken either 16-hour rule for convenience. Any change requires explicit Owner approval.
