@@ -2486,3 +2486,296 @@ Before Mobile release, verify at minimum:
 - **Main merge and production deployment:** not performed or authorized.
 - **This commit updates only the Master Blueprint on the Development Branch.**
 
+
+
+## 25. NEXTGEN Messages — Messenger-style UX and Direct/Temporary Media Delivery Blueprint
+
+**Decision status:** Product/UX and logical technical architecture approved by the Owner in conversation on 2026-12-29.  
+**Scope:** A familiar, complete, mobile-first messenger experience using NEXTGEN's own identity and approved design system. The defining media rule is Direct Device Transfer when feasible and encrypted temporary storage only when the recipient is offline/unreachable or direct delivery cannot complete.  
+**Document boundary:** This is a developer-facing blueprint only. It does not authorize application-code changes, SQL migrations, live Supabase changes, Main merge, or production deployment. This section supplements Section 24 and takes precedence over generic media-storage wording there where the two conflict.
+
+### 25.1 Product direction and UX principles
+
+- Make NEXTGEN Messages familiar to users of mainstream messaging apps: Inbox, one-to-one chats, group conversations, channels, message composer, attachment picker, voice messages, reactions, replies, forwarding, message actions, search, pinned chats, archive, saved items, notifications, privacy, blocking, and reporting.
+- Use NEXTGEN's own name, visual identity, components, and original assets. Do not copy another product's logos, proprietary artwork, or exact branded interface.
+- Follow the existing approved NEXTGEN Design System. Do not create a new Theme Store, Theme Gallery, or theme customization system in this scope.
+- Mobile-first is the first release target. Tablet adapts the same hierarchy. Desktop three-panel layout remains a later responsive extension.
+- Chat screen order: conversation header; message timeline with date/unread separators; message bubbles and attachment cards; delivery/read states; reply context; composer and attachment actions. Keep the composer uncluttered.
+- Initial navigation prioritizes Chats, Groups, Channels, and Settings. Calls are a planned extension and must not appear as a functional feature before separately approved and implemented.
+- AI & Smart Messaging remains disabled and out of scope: no AI summaries, Smart Inbox, AI search assistance, AI notification grouping, AI message processing, AI-generated replies, or AI analysis of private messages.
+
+### 25.2 Messenger feature scope
+
+Support the following product capabilities, subject to release phases and verification:
+- Personal text chat, emoji, reactions, reply, forward, edit own message, Delete for Me, Unsend under a defined policy, copy where permitted, and report.
+- Photo, video, voice-message, and approved file sharing.
+- Personal conversations with exactly two participants and one canonical conversation per participant pair.
+- Group conversations with Owner/Admin/Member roles, invitations, membership controls, permissions, and shared media delivery.
+- Channels as a separate governance type with explicit publisher and subscriber permissions.
+- Message requests, accept/reject, block, and report.
+- Online/presence and typing indicators subject to privacy settings.
+- Read receipts subject to user preferences.
+- Pin, mute, archive, saved messages, conversation search, and authorized shared-media records.
+- Push notifications with privacy-aware previews.
+- Multi-device session/device management and synchronization.
+- Voice/video calling as a separately delivered extension after Core Messaging is stable and its implementation/security plan is approved.
+- Safety controls, abuse rate limits, report review, moderation audit, and appeal.
+
+Inclusion in this scope is not proof that a feature is implemented.
+
+### 25.3 Canonical media delivery decision
+
+**Owner's core requirement:** Photo and video content must not become a permanent Supabase media archive. When both devices can communicate, media should travel directly to the recipient device. When the recipient is offline/unreachable or direct transfer cannot complete, encrypted media may be held temporarily in private Supabase Storage, delivered when the recipient becomes reachable, saved to the recipient's device, and deleted from temporary storage after verified receipt.
+
+Use one logical Media Delivery service with three transport paths:
+
+1. **Direct path — preferred:** WebRTC DataChannel between sender and receiver devices, with authenticated signaling. Supabase Realtime or a trusted signaling endpoint carries only the minimum signaling/control metadata, never the media payload.
+2. **Non-persistent relay path — fallback for reachable devices:** TURN may forward encrypted packets when NAT/firewall conditions prevent a direct peer connection. TURN is a transport relay, not a media archive. Configure it not to persist media payloads and validate provider behavior/logging before release.
+3. **Temporary offline path — durable fallback:** If the receiver is offline/unreachable, or direct transfer fails within the configured connection window, upload a client-encrypted object to a private temporary Supabase Storage bucket and create a durable delivery job. A trusted worker coordinates later delivery. Delete the object only after the required recipient receipt is verified, or when the retention deadline expires.
+
+Transport selection must be automatic and idempotent. Do not create multiple user-visible message records when transfer changes from Direct to Temporary fallback. One canonical message/media delivery ID follows the transfer across paths.
+
+### 25.4 Personal photo/video delivery flows
+
+**A. Sender A and Receiver B are online and reachable**
+1. A selects media using Android Photo Picker or the platform's selected-item picker.
+2. The app creates one canonical message and unique media-delivery ID, encrypts media on A's device, and begins authenticated WebRTC negotiation.
+3. If the direct DataChannel is established, encrypted chunks travel directly to B. Supabase stores only message metadata, delivery state, and minimal signaling metadata; no media binary, thumbnail, or permanent media URL is uploaded.
+4. B verifies chunk completeness, checksum/integrity, and file type, then saves through Android MediaStore to the configured Gallery destination.
+5. B sends an authenticated receipt only after the app confirms the requested durable local save operation succeeded.
+6. A receives delivery status. There is no Supabase media object to delete on this path.
+7. If direct transfer cannot be established or fails, switch to the Temporary Offline path without duplicating the message.
+
+**B. A is online and B is offline/unreachable**
+1. A encrypts media locally.
+2. A uploads the encrypted payload to a private temporary Storage bucket. PostgreSQL stores only a delivery-job record and temporary object locator/expiry metadata; media bytes are never stored in a database row.
+3. A durable job records authorized receiver(s), conversation, object locator, encryption/key reference (never plaintext key), size, checksum, creation time, expiry, retry state, and cleanup state.
+4. B's availability is detected through authenticated reconnect/presence and a privacy-preserving push/wakeup signal. Push is best-effort; the durable job remains authoritative if push is delayed or lost.
+5. When B is reachable, a trusted worker issues a short-lived, single-purpose download capability after rechecking conversation membership, block state, device/session validity, and message permission.
+6. B downloads/resumes encrypted chunks, verifies integrity, decrypts locally, and saves to Gallery.
+7. Only after local save confirmation does B send an authenticated, idempotent receipt.
+8. The worker verifies the receipt and deletes the temporary object. It then records a minimal cleanup result. No permanent media URL, thumbnail, or media binary remains in normal message history.
+
+**C. Sender A becomes offline**
+- If A has not uploaded/transferred the media, the sender device's durable local outbox retains pending data in app-private storage and retries when A reconnects. The receiver cannot receive content that has never left A's device.
+- If A already completed temporary upload, delivery proceeds independently of A's later online status.
+- If A force-stops/uninstalls the app, clears app data, loses the device, or removes the source file before upload completes, delivery cannot be guaranteed. Show a clear pending/failed state.
+- The outbox must survive normal app process death and device restart, subject to Android storage and user data-removal behavior.
+
+### 25.5 Group media delivery
+
+- Create one encrypted temporary media object per logical group send where the selected encryption design permits safe shared ciphertext/key distribution. Otherwise use per-recipient key envelopes or ciphertext as required by the E2EE design.
+- At send time, snapshot members authorized at that moment. New members do not automatically gain access to old pending media.
+- Track a separate delivery/save state for each intended recipient.
+- One recipient's receipt must never delete an object still required by other eligible recipients.
+- Revoke a pending recipient's access when removed from the group, blocked under applicable policy, or otherwise unauthorized. Do not expose the object to newly added members.
+- Delete the shared temporary object when every still-authorized intended recipient has either completed verified delivery or been explicitly marked expired/cancelled, subject to the maximum retention deadline.
+- If any recipient remains offline, keep the object only until the retention deadline. At expiry, cancel remaining deliveries, delete the object, and notify the sender that some recipients did not receive the media.
+- Group status must distinguish delivered-to-some, delivered-to-all-current-eligible-recipients, pending, expired, and failed. One checkmark must not imply that every member received the media.
+
+### 25.6 Media persistence and storage contract
+
+**Permanent data allowed in Supabase/Postgres:**
+- Canonical message ID, conversation ID, sender ID, message type (Photo/Video/Voice/File), timestamps, and permitted delivery/read states.
+- Minimal recipient/job status and operational metadata required for correctness, security, retries, and audit.
+- A non-retrievable message placeholder such as “Photo sent” or “Video sent” after the media object is deleted.
+
+**Temporary only:**
+- Encrypted media binary in a dedicated private temporary Storage bucket, only for offline/unreachable delivery or approved fallback.
+- Temporary object locator, expiry, checksum, size, and job state while delivery is pending.
+- Short-lived download capability; never a permanent public URL.
+
+**Never retain as permanent message content:**
+- Photo/video/voice/file binary.
+- Media thumbnail, preview image, or permanent downloadable URL.
+- Permanent media backup/archive or object version that defeats deletion.
+- Plaintext encryption keys or private media content in logs/analytics.
+
+The Shared Media Center may list message metadata and indicate whether the original media remains available locally on the current device. It must not promise server-side replay after temporary deletion. If a user deletes the local Gallery copy after server cleanup, NEXTGEN cannot restore that media from Supabase.
+
+The no-permanent-media rule applies to NEXTGEN-controlled Supabase/database/storage and configured relays/backups. It cannot delete copies recipients independently export, screenshot, screen-record, or back up outside NEXTGEN. Explain this limitation in user-facing privacy information.
+
+### 25.7 Temporary Storage expiry and deletion
+
+- Proposed initial maximum retention: 72 hours from successful temporary upload. This is a configurable proposal pending capacity, abuse, and reliability tests; do not hard-code it across clients.
+- Delete immediately after all required authorized recipients have verified durable local save, without waiting for expiry.
+- If receipt is missing, invalid, duplicated, or ambiguous, do not delete based on a client-side “download started” event.
+- Use an authenticated, idempotent receipt bound to delivery ID, recipient/device, and completed integrity/save result. Do not trust arbitrary client-supplied success flags.
+- Run cleanup after successful receipt and through a scheduled expiry sweeper. Handle orphaned objects, missing job rows, abandoned uploads, expired jobs, and partial uploads.
+- Retry deletion on transient failure and alert on persistent failure. Do not mark cleanup complete until Storage confirms the object is absent.
+- Configure the temporary bucket to avoid public access, unintended version retention, long-lived backups, and soft-delete behavior that violates the retention promise. Verify actual Supabase Storage deletion and backup semantics before launch; if platform backups retain deleted bytes beyond the stated window, disclose the limitation or choose a compliant storage design.
+- Keep only a minimal non-content tombstone/cleanup audit record for deduplication and operational evidence, with a defined retention policy. Do not retain a retrievable object reference longer than necessary.
+
+### 25.8 Android Gallery and download behavior
+
+- Use Android Photo Picker for selection; avoid broad read access to the entire Gallery when selected-item access is sufficient.
+- Save received media through MediaStore to the user's configured media collection. Do not bypass Android permissions or OS restrictions.
+- Requested default: automatic saving/downloading for eligible personal-chat photos and videos, with clear settings to disable auto-download or choose Wi-Fi-only/mobile-data behavior. Group video and large files should respect data/storage preferences.
+- If the user disables Gallery auto-save, provide a clear Save action. Do not issue the final durable-save receipt until the user's configured delivery condition is satisfied. Temporary server retention remains bounded by expiry.
+- Check available storage before download; provide progress, pause/resume, retry, low-storage, permission-denied, and failure states.
+- Use chunked/resumable transfer with integrity verification; never treat partial download as delivered.
+- Android background execution is best-effort and subject to OS battery/network limits. Use supported WorkManager/foreground transfer mechanisms as appropriate and resume when the app/device is available. Do not promise instant background delivery when the OS cannot run the task.
+- Prevent duplicate Gallery files using a stable local media/delivery ID and idempotent save behavior.
+
+### 25.9 Delivery state model
+
+Keep message state separate from media transport state.
+
+**Message state:** Sending → Sent → Delivered → Read, with Failed/Unsent as applicable.
+
+**Media transport state:** Created → Encrypting → DirectNegotiating → DirectTransferring OR TemporaryUploading → WaitingForRecipient → Downloading → IntegrityVerified → GallerySavePending → LocallySaved → ReceiptVerified → CleanupPending → Deleted.
+
+Additional exception states: Expired, Cancelled, Failed, Revoked, and CleanupFailed. A retry resumes the same logical delivery ID and must not create a duplicate message or Gallery file.
+
+Do not mark a photo/video delivered merely because message metadata reached Supabase. The UI must distinguish message accepted, media transfer pending, media received, and local save complete where relevant.
+
+### 25.10 Logical data model (not migration SQL)
+
+Reconcile all logical entities with the existing Main schema before choosing physical table names:
+- Messages: canonical message metadata; no media binary or permanent media URL.
+- Media delivery jobs: one logical delivery, transport mode, encrypted object locator while pending, checksum, byte size, expiry, retry state, and cleanup state.
+- Media delivery recipients: recipient snapshot and per-device/per-recipient progress/receipt for personal and group delivery.
+- Media delivery attempts: bounded attempt/transport diagnostics without payload or key material.
+- Device outbox: sender-side pending transfer metadata; encrypted payload remains in app-private device storage.
+- Device registry: authorized device identity/session/revocation metadata.
+- Media cleanup tombstones: minimal non-retrievable deduplication and cleanup evidence, subject to retention.
+- Existing conversations, members, groups, blocks, and authorization records remain the source of truth. Do not create duplicate friendship/block systems.
+
+These are logical design concepts, not approved SQL table names. Do not create migrations until Main and live schema audit plus explicit implementation approval.
+
+### 25.11 Trust boundaries and security requirements
+
+- Supabase Postgres is the source of truth for message metadata, membership, delivery jobs, and authorization state.
+- Supabase Storage is a temporary encrypted object transport fallback only; it is not the permanent media library.
+- RLS and trusted backend/Edge Function authorization must enforce access. Never trust client-supplied sender ID, recipient ID, group membership, role, object key, expiry, or delivery success.
+- Recheck authorization before signaling, issuing download capability, resuming transfer, accepting receipt, and completing cleanup.
+- Use authenticated signaling; protect against replay, unauthorized peer negotiation, and cross-conversation media substitution.
+- Encrypt media on the sender device before direct, TURN, or Storage transport. Keep key material in device-protected storage and never in plaintext database rows/logs.
+- E2EE group key distribution and per-device key envelopes must align with recipient snapshots and membership changes. Independent security review is mandatory before claiming E2EE.
+- Signed download capabilities must be short-lived, scoped to one object/delivery/recipient, and issued only after authorization. Never expose permanent public bucket URLs.
+- Validate actual file content, declared type, size, chunk sequence, and checksum through trusted/verifiable mechanisms compatible with the selected E2EE model. Do not execute uploaded content.
+- Block, conversation closure, membership removal, device revocation, unsend, and policy changes must revoke future access and invalidate cached capabilities. They cannot erase copies already saved/exported by a recipient.
+- Do not log plaintext message/media content, encryption keys, or unnecessary personal data.
+- Apply rate limits, quotas, and upload limits only after capacity testing and approved policy; developers must not invent numeric media limits.
+
+### 25.12 Failure handling and recovery
+
+- Direct WebRTC negotiation timeout: switch to configured fallback; do not duplicate the message.
+- Direct transfer interruption: resume from verified chunk offset where possible; otherwise restart safely under the same delivery ID.
+- TURN unavailable: use temporary Storage if sender can reach it; otherwise retain in sender outbox and report pending.
+- Temporary upload interrupted: resume multipart/chunk upload or clean incomplete parts after expiry.
+- Receiver offline or push missed: durable job remains pending; reconnect/app sync discovers it.
+- Receiver download interrupted: resume verified chunks; do not issue final receipt.
+- Gallery permission denied or storage full: preserve pending state, explain required action, and retain temporary object only until expiry.
+- Receipt lost after Gallery save: receiver safely resends the same idempotent receipt; server must not create a second Gallery file.
+- Cleanup transient failure: retry; do not claim deleted until Storage confirms absence.
+- Expiry reached: cancel pending access, delete object, and communicate incomplete delivery.
+- App process death/device restart: recover sender outbox and receiver pending-download state from durable local metadata.
+- App uninstall, cleared app data, lost device, or sender deletion of an unuploaded source file is outside guaranteed recovery; communicate this clearly.
+
+### 25.13 Messenger screen and navigation contract
+
+Initial mobile navigation:
+- Chats.
+- Groups.
+- Channels.
+- Settings.
+
+Calls are a future destination and remain hidden/disabled until separately approved and implemented.
+
+Core screens:
+- Messages Inbox: search, new message, pinned conversations, recent conversations, unread, requests, loading/empty/error/offline states.
+- Personal Chat: header, presence privacy, message timeline, attachment cards, message states, reply context, composer, attachment picker, voice-message control.
+- Group Chat: same message experience plus group identity, member/role controls, shared media, and group delivery status.
+- Channel View: channel identity, authorized publisher controls, subscriber state, and message timeline.
+- New Message/Recipient Picker.
+- Message Requests.
+- Shared Media Center (metadata/history plus locally available media; no promise of permanent server replay).
+- Saved Messages and Archive.
+- Search.
+- Privacy, notifications, storage/data, devices/sessions, safety/blocking, and account controls.
+- Create/Edit Group and Create/Manage Channel.
+- Report and moderation review surfaces according to role.
+
+All screens use one canonical conversation/message model. No alternate route may bypass the same permission checks.
+
+### 25.14 Developer implementation sequence
+
+1. Audit Main Branch routes, messaging code, Supabase schema, RLS, Storage configuration, Android app structure, and dependencies. Record evidence before edits.
+2. Deliver Inbox, personal conversation, text-message core, server ordering, idempotency, delivery/read states, and A-B-C privacy isolation.
+3. Deliver media-message metadata and local sender outbox.
+4. Deliver WebRTC signaling and direct encrypted transfer on two real Android devices.
+5. Add TURN fallback and network-transition tests.
+6. Add temporary private Storage bucket, durable delivery jobs, recipient authorization, resumable download, and expiry worker.
+7. Add MediaStore Gallery save, auto-download preferences, durable receipt, verified deletion, and cleanup monitoring.
+8. Add group recipient fan-out and per-recipient media status.
+9. Deliver remaining messenger interactions, Message Requests, Search, Saved, Archive, Notifications, Groups, and Channels.
+10. Deliver device security, E2EE, backup/recovery, calling, and other separately gated extensions according to approved threat model and release gates.
+11. Run full security, privacy, device, network, reliability, performance, accessibility, and regression tests.
+
+Use a modular monolith with clear domain/service boundaries initially. Do not create microservices merely for appearance. Use durable database-backed jobs and a trusted worker for offline delivery/cleanup; Realtime is a wake-up/notification channel, not the queue's source of truth.
+
+### 25.15 Mandatory acceptance test matrix
+
+Use synthetic development accounts and at least two real Android devices; add a third device for group tests.
+
+**Personal delivery**
+- A and B online on the same Wi-Fi: direct transfer succeeds without a Supabase media object.
+- A and B online on different networks: direct connection or TURN relay works without permanent Storage retention.
+- Direct negotiation fails: temporary fallback is selected once and no duplicate message appears.
+- B offline: encrypted temporary object/job is created and remains private.
+- B reconnects after A has gone offline: B receives and saves the media.
+- Sender process dies after upload: delivery still completes from the durable job.
+- Sender process dies before upload: outbox resumes when possible.
+- B loses network mid-download: resume/retry works and no partial file is marked delivered.
+- B has low storage or denies save permission: no false receipt and no premature server deletion.
+- B saves successfully but receipt is lost: idempotent receipt retry does not duplicate Gallery content.
+- Verified receipt causes object deletion; cleanup is not complete until Storage confirms absence.
+- Expired delivery is deleted, access revoked, and sender is informed.
+
+**Group delivery**
+- Online and offline recipients receive independently.
+- One recipient's receipt does not delete an object needed by others.
+- Removed member cannot fetch pending media.
+- New member does not gain access to an old recipient snapshot.
+- Expiry handles remaining recipients and reports partial delivery accurately.
+
+**Security and retention**
+- Non-member, blocked account, revoked device, expired signed URL, and unauthorized API caller cannot fetch media.
+- RLS, Storage policies, trusted functions, and direct API paths enforce the same authorization.
+- No media binary, thumbnail, permanent URL, or plaintext key appears in Postgres, logs, analytics, or permanent backups.
+- Storage versioning/soft-delete/backup behavior matches the documented retention promise or is disclosed and redesigned.
+- Cleanup handles orphan objects and incomplete uploads.
+- No critical security/privacy failure remains.
+
+**Android UX**
+- Photo Picker works without broad Gallery read permission.
+- Gallery Save is visible and verifiable.
+- Auto-download settings, Wi-Fi-only behavior, low-storage, background restrictions, Back navigation, accessibility, and app restart recovery work.
+- Gallery content remains available locally after the server temporary object is deleted.
+
+### 25.16 Owner decisions resolved by this section
+
+- Main product UX: messenger-style familiar communication using NEXTGEN's own design and brand.
+- Photo/video transport: Direct Device Transfer first; non-persistent TURN relay when direct path is blocked; encrypted temporary Storage fallback when receiver is offline/unreachable or transfer otherwise cannot complete.
+- Supabase media persistence: no permanent media binary, thumbnail, replayable URL, or permanent media backup in normal NEXTGEN messaging.
+- Offline delivery: durable job plus private temporary encrypted object; deliver when receiver becomes reachable.
+- Deletion: only after authenticated, verified recipient-side durable save for all still-authorized intended recipients, or on maximum expiry; never delete merely because download started.
+- Group delivery: recipient snapshot and independent per-recipient receipt; one recipient cannot trigger premature deletion for all.
+- Gallery behavior: automatic download/save is the requested default, with user controls and Android/OS compliance.
+- Temporary retention: 72 hours is the initial configurable proposal pending capacity and reliability tests, not a hard-coded client rule.
+- AI & Smart Messaging: disabled and excluded.
+- New theme system: excluded from current scope.
+- Calling: architecture may include it as a planned messenger capability, but implementation and functional UI remain deferred until Core Messaging is stable and separately approved.
+- Exact numeric file/media limits, physical database table names, provider choices, and implementation details remain subject to Main/schema/device audit and documented technical rationale; developers must not guess.
+
+### 25.17 Status and change-control boundary
+
+- **Product/UX direction:** defined in this section.
+- **Direct and temporary media delivery architecture:** defined in this section.
+- **Developer handoff and acceptance tests:** defined in this section.
+- **Main-branch Messaging implementation:** not audited by this documentation update.
+- **Supabase live schema, Storage configuration, backup/versioning behavior, and RLS:** not verified or changed by this update.
+- **Application code, SQL migrations, tests, and Android builds:** not changed or run by this update.
+- **Main merge and production deployment:** not performed or authorized.
+- This update is documentation-only on the Development Branch. Developers must first audit current Main implementation and live schema, report evidence and risks, and wait for explicit implementation approval before changing code, SQL, live Supabase, Main, or production.
