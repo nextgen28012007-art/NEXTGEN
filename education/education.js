@@ -14,7 +14,7 @@ function renderWorkspaces(){
  if(user)roles.add("student");
  if(user&&roles.has("owner"))roles.add("institution_admin");
  const items=[["student","Student workspace","Courses, assignments, exams, results, progress and your temporary Education AI sessions.","#student-tools","◉"],["teacher","Teacher workspace","Manage courses, chapters, lessons, assignments, questions, exams and released results.","#catalog","✎"],["institution_admin","Institution workspace","Manage institution profile, memberships, academic structure and teacher access.","#workspace","▦"],["owner","NEXTGEN Owner workspace","Platform-level oversight and education configuration.","#workspace","◆"]];
- const visible=items.filter(x=>roles.has(x[0]));
+ const visible=items.filter(x=>roles.has(x[0]));\n $("syncOfficialClasses").hidden=!roles.has("owner");
  if(!visible.length){empty(root,"Sign in to access Education. Your Student workspace will use your existing NEXTGEN account.");return}
  visible.forEach(([role,title,desc,href,icon])=>{const card=node("article","workspace-card");card.append(node("span","role-icon",icon),node("h3","",title),node("p","",desc));const link=node("a","", "Open workspace →");link.href=href;card.append(link);root.append(card)});
  $("roleCount").textContent=visible.length;
@@ -31,7 +31,19 @@ function renderClasses(){
  classes.forEach(item=>{const card=node("article","class-card");const frame=node("iframe");frame.src="https://www.youtube-nocookie.com/embed/"+encodeURIComponent(item.video_id);frame.title=item.title;frame.loading="lazy";frame.referrerPolicy="strict-origin-when-cross-origin";frame.allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share";frame.allowFullscreen=true;card.append(frame,node("h3","",item.title),node("p","",[item.subject,item.chapter].filter(Boolean).join(" · ")));const a=node("a","", "Watch on YouTube ↗");a.href="https://www.youtube.com/watch?v="+encodeURIComponent(item.video_id);a.target="_blank";a.rel="noopener noreferrer";card.append(a);root.append(card)});
 }
 
-async function findOfficialVideos(){
+
+async function syncOfficialClasses(){
+ const button=$("syncOfficialClasses");
+ button.disabled=true;button.textContent="Syncing…";
+ try{
+  const {data,error}=await sb.functions.invoke("education-youtube-sync",{body:{}});
+  if(error)throw error;
+  toast("Synced "+String(data?.verified_video_count??0)+" verified official classes.");
+  await load();
+ }catch(error){console.error("Official channel sync failed",error);toast("Official channel sync is unavailable. Check server configuration.")}
+ finally{button.disabled=false;button.textContent="Sync official channel"}
+}
+\nasync function findOfficialVideos(){
  const query=$("educationVideoQuery")?.value?.trim()||"";
  const root=$("educationAiVideoResults"),button=$("educationVideoSearch");
  if(!query){empty(root,"Enter a subject, chapter or topic to find an official class video.");return}
@@ -75,5 +87,5 @@ async function load(){
 }
 $("courseSearch").addEventListener("input",renderCourses);
 $("levelFilters").addEventListener("click",event=>{const btn=event.target.closest("button[data-level]");if(!btn)return;level=btn.dataset.level;document.querySelectorAll("#levelFilters button").forEach(el=>el.classList.toggle("active",el===btn));renderCourses()});
-if($("educationVideoSearch"))$("educationVideoSearch").addEventListener("click",findOfficialVideos);
+if($("educationVideoSearch"))$("educationVideoSearch").addEventListener("click",findOfficialVideos);\nif($("syncOfficialClasses"))$("syncOfficialClasses").addEventListener("click",syncOfficialClasses);
 load().catch(error=>{console.error("Education initialization failed",error);toast("Education could not load. Please try again.")});
