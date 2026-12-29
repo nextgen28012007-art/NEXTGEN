@@ -42,6 +42,8 @@ Legacy MySQL/Firebase/Laravel files are not the active backend. No deployed Lara
 
 ## Architecture and implementation documentation
 
+> **Developer: start here first.** [00 — Developer Start Here](docs/00_DEVELOPER_START_HERE.md) is the numbered, first-read guide. It explains every blueprint, the required reading/build order and the developer instructions before any implementation begins.
+
 - [Authoritative architecture](docs/ARCHITECTURE.md)
 - [Accepted architecture decisions](docs/ARCHITECTURE_DECISIONS.md)
 - [Page-by-page blueprint](docs/PAGE_BY_PAGE_BLUEPRINT.md)
