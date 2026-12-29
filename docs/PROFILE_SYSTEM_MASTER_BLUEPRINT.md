@@ -1530,3 +1530,63 @@ Do not move Stories below the composer: Owner explicitly approved Stories above.
 - **Owner decisions recorded:** Newest First; Stories above composer; Infinite Scroll; Muted Auto-play.
 - **Implementation, database/RLS/storage, tests, deployed behavior, and live Supabase:** not verified or changed by this architecture work.
 - **Main branch, merge, and deployment:** not changed or authorized.
+
+
+
+## 22. Post Publishing Entry Point and Profile Content Placement — Latest Owner Decision
+
+**Authority:** This section records the latest explicit Owner decision and supersedes conflicting entry-point statements in Sections 3, 18, 19, 20, and 21. It changes architecture documentation only; it does not authorize application implementation, SQL/migrations, tests, Main changes, live Supabase changes, merge, or deployment.
+
+### 22.1 Single publishing entry point for Posts
+
+- Post creation is initiated from the **Home page only**.
+- The Home page Post Composer is the single canonical entry point for creating:
+  - Photo Posts.
+  - Video Posts.
+  - Text Posts.
+  - Other supported Post compositions using the approved Create Post flow.
+- Do not show a separate Create Post button, Post composer, or Post creation shortcut in the Profile page.
+- Remove **Post** from the Profile page Add menu. Do not retain a duplicate Profile-based Post creation route.
+- Home composer shortcuts (Photo, Video, Text) must route into the same canonical publishing architecture; they must not create separate publishing systems or bypass audience, validation, preview, and explicit Publish behavior.
+- Story creation remains a separate Story flow and is not treated as an ordinary Post.
+
+### 22.2 Where published content appears
+
+- Every successfully published Post belongs to its author and must appear on that author's own canonical Profile under **My Content** according to the saved audience and content type.
+- **All Posts** includes the author's published Photo Posts, Video Posts, and Text Posts, plus other approved ordinary Post types.
+- **Photos** includes the author's photo content and albums only; it does not become a general video or text feed.
+- A Post created from Home must still appear on the author's Profile; Home is the creation entry point, not the only display location.
+- Other viewers may see the Post on the author's Profile only when the Post audience, Profile Lock, Block, and all other authorization rules allow it.
+- Do not copy a Post into another user's Profile. Sharing is a separate relationship/action and must follow its own approved architecture.
+
+### 22.3 Story separation
+
+- Stories are created and displayed through the separate Story system and Story surfaces.
+- Stories do not appear in the ordinary **All Posts** list or as ordinary Photo/Video/Text Posts.
+- Story Archive and Highlights remain separate Story destinations/sections and follow their own privacy and expiry rules.
+- Do not treat the Post's seven-image limit as a Story limit.
+
+### 22.4 Profile Add menu reconciliation
+
+- The Profile Add menu must no longer contain **Post**.
+- Ordinary Text Posts are created through the Home page Post Composer, not a separate Profile Add > Text Post route.
+- Story remains a distinct creation type. Any retained Story entry point must open the canonical Story flow, not a Post flow.
+- Do not add Album, Gallery, Friends, Reels, or a duplicate Post entry to the Profile Add menu without a new Owner decision.
+
+### 22.5 Required navigation and acceptance behavior
+
+- Home > Post Composer > Create Post > Publish success: the new Post is visible in the Home Feed according to Newest First and in the author's Profile > My Content according to its audience.
+- Profile > My Content > All Posts: displays the owner's authorized published Post types, including Photo, Video, and Text Posts.
+- Profile > My Content > Photos: displays only photo content/albums that the viewer is authorized to see.
+- Home > Story creation: publishes to the Story system; it appears in Story surfaces and, where applicable, Archive/Highlights, but not in All Posts.
+- Back/cancel from Create Post returns to Home and must not silently publish.
+- Preserve Post identity across Home Feed and Profile display; do not create duplicate records for the two surfaces.
+- Enforce audience authorization consistently on both Home and Profile reads, direct URLs, media, search, counts, and caches.
+
+### 22.6 Status
+
+- **Owner decision:** Home-only Post creation entry point; published Photo/Video/Text Posts appear on the author's Profile; Stories remain separate.
+- **Architecture documentation:** recorded in this superseding section.
+- **Older conflicting placement text:** remains historical context but must be interpreted through this latest section; update older wording only during a controlled document cleanup so no approved decisions are lost.
+- **Application code, database/RLS/storage, tests, Main branch, deployed behavior, and live Supabase:** not changed or verified.
+- **Developer implementation:** pending; this architecture decision is not implementation approval.
