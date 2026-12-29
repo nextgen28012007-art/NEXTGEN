@@ -9,7 +9,9 @@ function stopTimer() { if (timer) window.clearInterval(timer); timer = null; }
 function startTimer() {
   stopTimer(); lastTick = Date.now(); paused = false; $("storyPause").textContent = "Pause";
   timer = window.setInterval(() => {
-    const now = Date.now(); elapsed += now - lastTick; lastTick = now;
+    const now = Date.now();
+    if (paused) { lastTick = now; return; }
+    elapsed += now - lastTick; lastTick = now;
     const bar = $("storyProgress").firstElementChild;
     if (bar) bar.style.width = Math.min(100, elapsed / STORY_DURATION * 100) + "%";
     if (elapsed >= STORY_DURATION) move(1);
