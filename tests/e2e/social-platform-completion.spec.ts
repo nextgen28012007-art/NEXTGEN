@@ -152,13 +152,27 @@ test("Home Stories use dedicated editor/viewer pages and private expiring media"
   expect(home).toContain('href="stories/editor.html"');
   expect(editor).toContain('id="storyAudience"');
   expect(editor).toContain('maxlength="500"');
-  expect(viewer).toContain('id="storyViewerImage"');
+  expect(viewer).toContain('id="storyMedia"');
+  expect(viewer).toContain('id="storyClose"');
+  expect(viewer).not.toContain('id="storyNext"');
+  expect(viewer).not.toContain('id="storyPrevious"');
   expect(editorJs).toContain('from("home-stories").upload');
+  expect(editor).toContain("video/mp4,video/webm");
+  expect(editorJs).toContain("MAX_VIDEO_SECONDS = 60");
+  expect(editorJs).toContain("MAX_VIDEO_BYTES = 25 * 1024 * 1024");
+  expect(editorJs).toContain("media_type: mediaType");
   expect(viewerJs).toContain('from("home_feed_story_views").upsert');
+  expect(viewerJs).toContain('video.addEventListener("ended", () => move(1)');
+  expect(viewerJs).toContain('event.clientX < bounds.left + bounds.width / 2 ? -1 : 1');
+  expect(viewerJs).toContain('video.autoplay = true');
+  expect(viewerJs).toContain('function closeViewer()');
   expect(migration).toContain("private.can_view_home_feed_story");
   expect(migration).toContain("expires_at > now()");
   expect(migration).toContain("set public = false");
   expect(migration).toContain("home_stories_visible_read");
+  expect(migration).toContain("media_type in ('image','video')");
+  expect(migration).toContain("video/mp4");
+  expect(migration).toContain("26214400");
 });
 
 
