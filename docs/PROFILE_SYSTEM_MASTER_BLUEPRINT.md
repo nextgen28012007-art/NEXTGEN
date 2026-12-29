@@ -4980,3 +4980,224 @@ Before coding, developers must produce a route registry matching the page IDs, a
 ### F. Approval boundary
 
 This document is an architecture/developer handoff. It does not authorize implementation, code changes, SQL migrations, test execution, Main merge, production deployment, or live Supabase changes. Those remain developer work subject to the Owner's established approval rules.
+
+
+---
+
+## NEXTGEN INTERNATIONAL LANGUAGE & LOCALIZATION ARCHITECTURE
+
+**Owner direction:** NEXTGEN should support a broad international language catalogue, not just a small handful of languages. The language catalogue must be extensible and must not be hard-coded into individual screens.
+
+**Important scope distinction:** This is a language/localization architecture and initial language catalogue. It does not mean every translation has already been written, reviewed, or shipped. A language may appear as selectable only when its translation coverage and quality state are accurately shown. Do not claim full translation coverage merely because a locale exists in the catalogue.
+
+### 1. Initial international language catalogue
+
+Create a centrally managed locale registry. The initial target catalogue includes the following language and regional-script options (regional variants are separate selectable locales only where they materially affect script, spelling, formatting, or user expectations):
+
+**South Asia**
+- Bengali — বাংলা (bn)
+- English (India) (en-IN)
+- Hindi — हिन्दी (hi)
+- Urdu — اردو (ur)
+- Punjabi — ਪੰਜਾਬੀ (pa)
+- Gujarati — ગુજરાતી (gu)
+- Marathi — मराठी (mr)
+- Nepali — नेपाली (ne)
+- Sinhala — සිංහල (si)
+- Tamil — தமிழ் (ta)
+- Telugu — తెలుగు (te)
+- Kannada — ಕನ್ನಡ (kn)
+- Malayalam — മലയാളം (ml)
+- Odia — ଓଡ଼ିଆ (or)
+- Assamese — অসমীয়া (as)
+
+**East Asia and Southeast Asia**
+- Chinese Simplified (zh-Hans)
+- Chinese Traditional (zh-Hant)
+- Japanese — 日本語 (ja)
+- Korean — 한국어 (ko)
+- Thai — ไทย (th)
+- Vietnamese — Tiếng Việt (vi)
+- Indonesian — Bahasa Indonesia (id)
+- Malay — Bahasa Melayu (ms)
+- Filipino — Filipino (fil)
+- Burmese — မြန်မာ (my)
+- Khmer — ខ្មែរ (km)
+- Lao — ລາວ (lo)
+- Mongolian — Монгол (mn)
+
+**Middle East and Central Asia**
+- Arabic — العربية (ar)
+- Persian — فارسی (fa)
+- Hebrew — עברית (he)
+- Turkish — Türkçe (tr)
+- Azerbaijani — Azərbaycan dili (az)
+- Kazakh — Қазақ тілі (kk)
+- Uzbek — Oʻzbekcha (uz)
+- Kyrgyz — Кыргызча (ky)
+- Pashto — پښتو (ps)
+- Kurdish — کوردی (ku)
+- Armenian — Հայերեն (hy)
+- Georgian — ქართული (ka)
+
+**Europe**
+- English (United Kingdom) (en-GB)
+- English (United States) (en-US)
+- French — Français (fr)
+- German — Deutsch (de)
+- Spanish — Español (es)
+- Portuguese (Portugal) (pt-PT)
+- Portuguese (Brazil) (pt-BR)
+- Italian — Italiano (it)
+- Dutch — Nederlands (nl)
+- Flemish/Dutch (Belgium) (nl-BE) where a distinct reviewed locale is justified
+- Greek — Ελληνικά (el)
+- Russian — Русский (ru)
+- Ukrainian — Українська (uk)
+- Polish — Polski (pl)
+- Czech — Čeština (cs)
+- Slovak — Slovenčina (sk)
+- Hungarian — Magyar (hu)
+- Romanian — Română (ro)
+- Bulgarian — Български (bg)
+- Serbian — Српски (sr; Cyrillic and Latin script variants where supported)
+- Croatian — Hrvatski (hr)
+- Bosnian — Bosanski (bs)
+- Slovenian — Slovenščina (sl)
+- Macedonian — Македонски (mk)
+- Albanian — Shqip (sq)
+- Danish — Dansk (da)
+- Swedish — Svenska (sv)
+- Norwegian Bokmål — Norsk bokmål (nb)
+- Norwegian Nynorsk — Norsk nynorsk (nn)
+- Finnish — Suomi (fi)
+- Icelandic — Íslenska (is)
+- Estonian — Eesti (et)
+- Latvian — Latviešu (lv)
+- Lithuanian — Lietuvių (lt)
+- Irish — Gaeilge (ga)
+- Welsh — Cymraeg (cy)
+- Catalan — Català (ca)
+- Basque — Euskara (eu)
+- Galician — Galego (gl)
+- Luxembourgish — Lëtzebuergesch (lb)
+- Maltese — Malti (mt)
+- Belarusian — Беларуская (be)
+
+**Africa**
+- Swahili — Kiswahili (sw)
+- Amharic — አማርኛ (am)
+- Hausa — Hausa (ha)
+- Yoruba — Yorùbá (yo)
+- Igbo — Igbo (ig)
+- Somali — Soomaali (so)
+- Oromo — Afaan Oromoo (om)
+- Tigrinya — ትግርኛ (ti)
+- Zulu — isiZulu (zu)
+- Xhosa — isiXhosa (xh)
+- Afrikaans — Afrikaans (af)
+- Malagasy — Malagasy (mg)
+- Kinyarwanda — Ikinyarwanda (rw)
+- Lingala — Lingála (ln)
+- Wolof — Wolof (wo)
+- Sesotho — Sesotho (st)
+
+**Americas and Caribbean**
+- Spanish (Latin America) (es-419)
+- French (Canada) (fr-CA)
+- Haitian Creole — Kreyòl ayisyen (ht)
+- Quechua — Runasimi (qu)
+- Guarani — Avañe’ẽ (gn)
+- Aymara — Aymar aru (ay)
+- Nahuatl — Nāhuatl (nah) where a reviewed locale/variant is selected
+- Inuktitut — ᐃᓄᒃᑎᑐᑦ (iu)
+- Greenlandic — Kalaallisut (kl)
+
+**Pacific and additional international coverage**
+- Māori — Te Reo Māori (mi)
+- Samoan — Gagana Sāmoa (sm)
+- Tongan — Lea faka-Tonga (to)
+- Fijian — Na Vosa Vakaviti (fj)
+- Hawaiian — ʻŌlelo Hawaiʻi (haw)
+
+This is the initial broad international target catalogue, not a claim that every language spoken worldwide is included. The registry must support adding further national, regional, Indigenous, minority, and community languages without changing the app architecture. Product owners may prioritize translation rollout based on verified translator capacity and user demand.
+
+### 2. Locale registry requirements
+
+Each locale record must contain:
+- Stable locale identifier (BCP 47 preferred; ISO language/script/region subtags as appropriate).
+- Native display name and a consistent secondary name where useful.
+- Language/script/region metadata; never identify a language only by flag.
+- Text direction: LTR or RTL.
+- Translation coverage state: Not Started, In Progress, Review Required, Approved, Released, or Temporarily Unavailable.
+- Translation version, reviewer/approval metadata, and fallback locale.
+- Pluralization, number, date, time, calendar, currency display, and sorting conventions where relevant.
+- Search aliases and accessible native pronunciation/name where available.
+
+Do not conflate language with country. Users can choose a language independently of their country/region settings.
+
+### 3. Language selection user experience
+
+Canonical route: S09.5 Language.
+
+Page options:
+- Search languages by native name, English name, and supported alias.
+- Browse grouped language catalogue; groups are organizational only and must not imply language ownership by a country.
+- Show each language in its own writing system.
+- Show a clear availability label: Fully translated, Partially translated, Coming later, or Unavailable.
+- Preview language before applying.
+- Apply language with confirmation and safe fallback.
+- Keep Region, Date & Time separate under S09.6.
+- Allow user to return to the prior language if the new locale makes navigation difficult.
+- Persist the selected locale to the authenticated user's server-side preferences; use local state only as temporary UI state.
+- Use the same selected locale consistently across supported NEXTGEN modules and shared navigation. Module-specific content may retain its original language and must be labelled appropriately.
+
+### 4. Translation and localization policy
+
+- All user-facing NEXTGEN-owned UI strings must use a translation-key system; do not scatter hard-coded English or Bengali text through individual pages.
+- Maintain one approved source-language string catalog and translation files per locale.
+- Translate navigation, buttons, forms, validation messages, security warnings, consent notices, notifications, empty states, errors, help content, accessibility labels, and legal/policy text before marking a locale fully translated.
+- Do not machine-translate high-impact legal, privacy, account deletion, payment, safety, or security wording and publish without qualified human review.
+- Preserve placeholders, plural rules, gender-neutral phrasing where appropriate, and variable interpolation safety.
+- Never concatenate translated sentence fragments in ways that break grammar.
+- RTL languages require full right-to-left layout support, correct bidirectional text isolation for mixed scripts, mirrored directional navigation where appropriate, and correct input alignment. Do not merely right-align text.
+- Fonts must support the selected script, diacritics, combining marks, emoji fallback, and readable line height.
+- Test truncation, wrapping, long translated labels, numerals, date/time formats, sorting, search, and accessibility on mobile and desktop.
+- Use locale-aware formatting libraries and Unicode/CLDR data rather than hand-written country assumptions.
+- User-generated content is not automatically translated unless a separate, explicitly approved translation feature is designed; never silently alter the author's original text.
+
+### 5. Fallback and partial-translation behavior
+
+- Every locale must have a declared fallback chain, normally a suitable regional parent and then the approved default locale.
+- If a string is missing, fall back per string while clearly retaining the selected language; do not show a blank control or broken key.
+- Do not label a locale Fully translated until all required critical UI and policy strings pass review.
+- If critical security/privacy/account actions are not safely translated, use a clearly disclosed approved fallback for those strings and prevent misleading partial-language claims.
+- Users can report a translation issue from the relevant page; report submission must not expose private content unnecessarily.
+
+### 6. Accessibility, security, and privacy
+
+- Language preference is private account preference data and must be scoped to the authenticated user.
+- Validate locale identifiers against the supported registry; do not accept arbitrary markup or executable content as translations.
+- Translation files must be treated as data, safely escaped, versioned, reviewed, and delivered through trusted release processes.
+- Avoid using flags as language selectors; flags represent countries, not languages.
+- Keep security-critical wording semantically consistent across locales and require review for changes.
+- Do not infer the user's nationality, ethnicity, or location from selected language.
+
+### 7. Developer handoff and acceptance criteria
+
+1. Implement a centralized locale registry using stable BCP 47 identifiers and metadata.
+2. Add the initial catalogue above, with accurate availability states; do not mark untranslated locales as Released.
+3. Implement search, grouping, native-name display, preview, apply, confirmation, and fallback.
+4. Persist the selected locale server-side per account and load it consistently across supported modules.
+5. Externalize all user-facing strings into translation keys; avoid hard-coded text in page components.
+6. Implement complete RTL behavior and test Arabic, Hebrew, Persian, and Urdu.
+7. Verify fonts, pluralization, dates, times, numerals, sorting, mixed-script text, truncation, accessibility, and responsive behavior.
+8. Provide a translation coverage report by locale and by module; identify untranslated and fallback strings.
+9. Require qualified human review for security, privacy, legal, safety, account recovery, and destructive-action translations.
+10. Add tests for locale switching, persistence, fallback, missing strings, invalid locale IDs, RTL layout, and cross-module consistency.
+11. Report each locale as Catalogued / Translation In Progress / Review Required / Approved / Released. Do not describe catalogue inclusion as completed translation.
+12. Do not claim all languages of the world are supported; keep the registry extensible and publish the actual supported list.
+
+### 8. Approval boundary
+
+This is an architecture and developer handoff only. It does not authorize code changes, translation publication, database migrations, tests, Main merge, production deployment, or live Supabase changes. The development team must implement and validate this specification under the existing Owner approval rules.
