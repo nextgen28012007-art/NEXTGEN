@@ -1291,3 +1291,96 @@ No silent layout drift. No unapproved relocation. No removal of specified functi
 - **Application code, database, RLS, storage, tests, Main branch, and live Supabase:** not changed or verified by adding this architecture section.
 - **Implementation status:** pending developer audit and implementation.
 - **Change authority:** any material UX/layout/navigation change requires explicit Owner approval.
+
+
+## 20. Post System — Create Post Architecture (Owner decisions recorded)
+
+**Scope:** Product/UX architecture only. This section does not authorize application code, SQL, migrations, tests, Main-branch changes, live Supabase changes, merge, or deployment.
+
+### 20.1 Approved page entry and layout
+
+- The canonical Create Post page is opened from Main Profile > Add > Post and from any separately approved Post entry point.
+- Main Profile > Add must continue to contain exactly Story, Post, and Text. Do not add Album, Gallery, Friends, or Reels to this menu.
+- Create Post is a dedicated page, not a modal that replaces the approved page flow.
+- Page order:
+  1. Page header and Back/Cancel navigation.
+  2. Owner identity row (profile image and display name).
+  3. Post text composer.
+  4. Add Media actions (Photo and Video).
+  5. Selected media preview with remove and reorder controls.
+  6. Caption and supported tagging/location controls.
+  7. Post audience selector.
+  8. Final Post preview.
+  9. Publish action.
+- Preserve the approved layout order across mobile, tablet, and desktop. Responsive changes may adapt widths, wrapping, and grid columns only; do not relocate controls or change the flow.
+
+### 20.2 Owner decisions
+
+The latest explicit Owner response is authoritative where successive responses conflict:
+
+- **Layout:** Approved.
+- **Save Draft:** No. Do not add a Save Draft action or draft-saving workflow to this Create Post design.
+- **Tag Approval:** Yes. A tagged person must approve the tag before the tag becomes publicly/externally visible as an accepted tag. The exact notification and pending-tag management UX must be specified in the Tagging architecture.
+- An earlier response selected Save Draft = Yes, but the Owner's later correction selected Save Draft = No; use No.
+
+### 20.3 Composer and media behavior
+
+- Text composer accepts the Post's written content and provides clear empty, input, validation, and error states.
+- Photo and Video are separate selection actions that open the device's system Photo Picker.
+- Request selected-item access; do not request broad persistent Gallery access when the system picker is sufficient.
+- Selected media must appear in a preview before publishing. The owner can remove selected items and reorder them.
+- Selecting media does not publish or upload it silently. Upload begins only as part of the explicit Publish flow, with visible progress and retry/failure handling.
+- Maximum **7 images per Post**. The eighth image must be rejected with a clear explanation. Enforce this in the UI and trusted backend/publish validation, including concurrent or direct API/RPC attempts.
+- The 7-image limit is per Post. It is not an account-wide or daily limit.
+- The Post image limit does not define video limits. Video count, file size, duration, and format remain undecided and require Owner approval before implementation.
+- Mixed photo/video ordering should follow the preview order selected by the owner, subject to separately approved media constraints.
+
+### 20.4 Caption, tagging, and location
+
+- Caption/text belongs in the composer; do not create a second conflicting text field that changes the Post body model.
+- Tag People is optional and user-initiated. Search/select only eligible platform accounts; do not auto-tag contacts or infer people from media.
+- A new tag remains pending until the tagged person approves it. Pending tags must not be represented as accepted tags on the tagged person's profile or in public tag surfaces.
+- The Post owner can remove a tag they added. The tagged person can reject/remove their pending or accepted tag according to the approved tag-management rules.
+- Add Location is optional. Use a user-selected general place only; do not request or expose an exact home address or live location.
+- Tag and location controls must not bypass Post audience or block rules.
+
+### 20.5 Audience and privacy
+
+- The Post audience selector is visible before Publish and clearly shows the current choice.
+- Supported audience modes follow the broader content privacy architecture: Public, Friends, Friends of Friends, Only Me, and Custom where the Custom audience workflow is available and approved.
+- Hide-from-selected exclusions may be applied where the platform's content privacy settings support them; they cannot grant access to Only Me.
+- Block is strongest and overrides all audience grants.
+- Profile Lock adds an outer restriction for nonfriends; it does not rewrite the Post's saved audience.
+- Follow-only status does not qualify as Friends.
+- The server/database must authorize Post text, media, tags, previews, counts, and direct URLs consistently. Never send unauthorized Post or media data to a client and rely on CSS/UI hiding.
+- Audience changes must not silently make existing Posts more public.
+
+### 20.6 Publish, cancel, and failure states
+
+- Publish is the only action that submits the Post for publication; do not auto-publish on picker close or navigation.
+- Before submission, validate required content, selected media, the 7-image cap, tag state, audience, and supported file constraints.
+- Show a clear publishing/uploading state and prevent accidental duplicate submissions.
+- Show success only after the trusted service confirms publication.
+- On failure, explain the issue and provide a safe retry path without creating duplicate Posts or losing the user's current composition unexpectedly.
+- Cancel/Back returns to the originating Profile or approved entry point. Because Save Draft is not approved, do not promise that an abandoned composition will be saved. Warn before discarding a non-empty composition.
+- Do not add an automatic draft persistence system without a new Owner decision.
+
+### 20.7 Explicitly out of scope / not to invent
+
+- No Save Draft feature in the approved Create Post flow.
+- No Reels creation or playback.
+- No fourth Add-menu entry.
+- No automatic publication, automatic tagging, or inferred location.
+- No exact home address/live GPS.
+- No guessed video count, size, duration, or format limits.
+- No assumption that album limits equal Post limits.
+- No assumption that a pending tag is an accepted tag.
+- No change to existing Post/feed data model without a separate technical review and Owner approval.
+
+### 20.8 Status
+
+- **Create Post UX architecture:** page order and primary behavior specified; layout approved.
+- **Owner decisions:** Layout approved; Save Draft explicitly not approved; Tag Approval required.
+- **Open product decisions:** video constraints and detailed tag notification/management flow.
+- **Application implementation, database/RLS/storage, tests, and live Supabase:** not verified or changed by this section.
+- **Main branch, merge, and deployment:** not changed or authorized.
