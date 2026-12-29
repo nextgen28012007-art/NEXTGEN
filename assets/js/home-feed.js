@@ -138,7 +138,7 @@ function renderComments(container, comments, postId) {
     container.append(item);
   });
 }
-function makePost(post, likes, comments) {
+function makePost(post, likes, comments, savedIds = new Set()) {
   const card = make("article", "ng-post");
   card.id = "post-" + post.id;
   card.dataset.postId = post.id;
@@ -191,6 +191,8 @@ function makePost(post, likes, comments) {
       addMenuAction("Hide this post", () => savePostFeedback(post, "hidden"));
       addMenuAction("Report post", () => reportPost(post), true);
     }
+    addMenuAction(savedIds.has(post.id) ? "Remove saved post" : "Save post",
+      () => toggleSavedPost(post, savedIds.has(post.id)));
     menu.append(menuPanel);
     head.append(menu);
   }
@@ -393,12 +395,19 @@ async function loadFeed({ append = false } = {}) {
       new Date(b.created_at) - new Date(a.created_at)
     );
   }
+  const savedIds = new Set();
+  if (currentUser && ids.length) {
+    const savedResult = await supabase.from("home_feed_saved_posts")
+      .select("post_id").eq("user_id", currentUser.id).in("post_id", ids);
+    if (!savedResult.error) (savedResult.data || []).forEach((item) => savedIds.add(item.post_id));
+  }
+  if (sequence !== feedLoadSequence) return;
   if (append) {
     const existingIds = new Set([...root.querySelectorAll(".ng-post")].map((card) => card.dataset.postId));
     visibleList = visibleList.filter((post) => !existingIds.has(post.id));
   }
   const cards = visibleList.map((post) =>
-    makePost(post, likesByPost.get(post.id) || [], commentsByPost.get(post.id) || [])
+    makePost(post, likesByPost.get(post.id) || [], commentsByPost.get(post.id) || [], savedIds)
   );
   if (append) root.append(...cards);
   else root.replaceChildren(...cards);
@@ -522,6 +531,21 @@ async function changePostAudience(post) {
     .update({ audience }).eq("id", post.id).eq("user_id", currentUser.id);
   if (error) { status("Post audience could not be changed.", true); return; }
   status("Post audience updated.");
+  await loadFeed();
+}
+async function toggleSavedPost(post, isSaved) {
+  if (!currentUser) return;
+  const result = isSaved
+    ? await supabase.from("home_feed_saved_posts").delete()
+        .eq("user_id", currentUser.id).eq("post_id", post.id)
+    : await supabase.from("home_feed_saved_posts").insert({
+        user_id: currentUser.id, post_id: post.id
+      });
+  if (result.error) {
+    status("Saved post could not be updated. Apply the pending Saved Posts migration first.", true);
+    return;
+  }
+  status(isSaved ? "Post removed from Saved Posts." : "Post saved privately.");
   await loadFeed();
 }
 async function savePostFeedback(post, action) {
