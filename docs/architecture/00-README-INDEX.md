@@ -28,6 +28,7 @@ This package consolidates the platform-wide architecture decisions and Developer
 14. [Repository Discovery Baseline](14-repository-discovery-baseline.md)
 15. [Architecture Finalization Register & Owner Handoff](15-architecture-finalization-register.md)
 16. [Visual Design-to-Developer Handoff Standard](16-visual-design-to-developer-handoff.md)
+17. [Live Supabase Read-only Architecture Evidence](17-live-supabase-read-only-evidence.md)
 
 ## Authority and conflict resolution
 
