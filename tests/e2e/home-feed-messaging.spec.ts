@@ -21,7 +21,7 @@ test("Home Feed exposes the public feed and one-photo composer", async ({ page }
   await expect(primaryLinks.nth(3)).toHaveAttribute("href", "features/");
   await expect(primaryLinks.nth(4)).toHaveAttribute("href", "more/");
   await expect(page.getByRole("link", { name: "My Profile" })).toBeAttached();
-  await expect(page.getByRole("link", { name: "Privacy Settings" })).toHaveAttribute("href", "account/privacy.html");
+  await expect(page.getByRole("link", { name: "Privacy" })).toHaveAttribute("href", "account/privacy.html");
 
   // Profile is authenticated and redirects signed-out visitors to auth.html.
   // Verify its navigation markup directly here; authenticated navigation is covered
