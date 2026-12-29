@@ -34,7 +34,7 @@ Every data-backed page defines: initial/loading, skeleton where appropriate, emp
 |---|---|---|---|
 | `/` Home | Feed, post creation, Stories entry | Create text/photo/video post; create Story; react/comment/share where enabled | Secondary post composer elsewhere |
 | `/profile/` Profile | Public profile view and My Content | View own/other profile, content tabs, Photos filtered view | Feed-post composer; Stories mixed into My Content |
-| `/profile/personal-details.html` | Edit display identity details | Validate and save display name/username | Admin controls |
+| `/profile/personal-details.html` | Edit display identity details | Edit display name; display system-assigned username read-only | Admin controls |
 | `/friends/` | Friends, requests, followers/following, blocked list, discovery | Accept/reject/cancel, follow/unfollow, unfriend, block/unblock | Cross-user private data |
 | `/features/` | Approved workspace launcher | Open AI, Business, Education, Design; Community only when enabled | Tools, Developer, Admin |
 | `/messaging/` | Direct messaging | Conversation list, open thread, send text, read state, block/report as approved | AI & Smart Messaging |
@@ -91,7 +91,7 @@ Enrollment: authenticated user requests enrollment -> show QR/secret once throug
 
 ### Profile
 - Separate identity details from interests/background/bio where the UI offers those sections.
-- Validate unique username server-side; show field-level conflict feedback.
+- Username is system-assigned and read-only in the User Panel. Do not expose a username-edit control or username-change API. Validate/display the assigned value safely; any future username reassignment requires a separate Owner-approved policy.
 - Other users see only fields permitted by privacy settings. Profile changes must invalidate/refetch relevant cached views.
 
 ### Friends
