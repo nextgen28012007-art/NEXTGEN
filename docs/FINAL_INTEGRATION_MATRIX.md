@@ -93,3 +93,10 @@
 ## 7. Completion rule
 
 Architecture design specification is complete as a documented baseline for the current approved User Panel scope. Runtime implementation, security verification, CI, provider configuration and Production deployment remain separate gates. NEXTGEN must not be called fully integrated or Production-ready until all approved workflows have evidence, blockers are resolved or explicitly accepted by the Owner, migrations are reconciled, and the production release is verified.
+
+
+## 8. Cross-cutting architecture completion
+
+The additional [Architecture Completion Specification](ARCHITECTURE_COMPLETION_SPEC.md) now defines trust boundaries, data consistency and concurrency, cross-module authorization, failure recovery, observability, environments/secrets, migration governance, storage, privacy, accessibility and release/rollback architecture. This closes the remaining cross-cutting design-document gaps for the current approved User Panel scope.
+
+**Architecture responsibility status:** the architect-authored design contracts are now documented as a coherent handoff baseline. Owner-only decisions remain explicitly reserved for the Owner; implementation, test, environment and release evidence remain developer/operations gates and are not being mislabeled as architecture tasks.
