@@ -58,7 +58,13 @@
 
 **Consequences:** Prices and plan eligibility must be checked server-side. Browser clients cannot set paid/refunded/approved state. UI must clearly communicate pending/manual review status and must not promise instant activation.
 
-## ADR-010 — Release completion requires evidence
+## ADR-010 — TOTP code-length requirement must be capability-verified
+
+**Decision:** The Owner's requested target is an 8-digit TOTP authenticator code. Email OTP is separately required to remain 8 digits. The current User Panel E2E assertion expects a 6-digit TOTP, so the implementation and test contract are inconsistent with the requested target.
+
+**Consequences:** Do not silently treat the current 6-digit test as approval. Before changing the UI or claiming compliance, verify whether the deployed Supabase Auth TOTP implementation supports an 8-digit period/code configuration. If it does not, document the provider limitation and obtain an explicit Owner decision on an alternative; do not fake 8-digit support in the browser. Email OTP remains 8 digits independently.
+
+## ADR-011 — Release completion requires evidence
 
 **Decision:** Documentation, route shells, previews, unmerged PRs, syntax checks and partial/green-but-skipped test runs do not certify a feature or platform as complete.
 
