@@ -14,16 +14,9 @@
   <div id="storyProgress" class="ng-story-progress" aria-hidden="true"></div>
   <header class="ng-story-stage-head">
     <div class="ng-story-stage-author"><strong id="storyViewerAuthor">NEXTGEN Member</strong><small id="storyViewerExpiry"></small></div>
-    <div class="ng-story-stage-controls">
-      <button id="storyPause" type="button" aria-label="Pause story">Pause</button>
-      <button id="storyClose" type="button" aria-label="Close story">×</button>
-    </div>
+    <button id="storyClose" type="button" aria-label="Close story">×</button>
   </header>
-  <div class="ng-story-stage-media">
-    <button id="storyPrevious" class="ng-story-nav ng-story-prev" type="button" aria-label="Previous story">‹</button>
-    <img id="storyViewerImage" alt="Story photo">
-    <button id="storyNext" class="ng-story-nav ng-story-next" type="button" aria-label="Next story">›</button>
-  </div>
+  <div id="storyMedia" class="ng-story-stage-media" aria-label="Story media. Tap right for next or left for previous."></div>
   <footer class="ng-story-stage-foot">
     <p id="storyViewerCaption"></p>
     <button id="storyDelete" class="ng-story-delete" type="button" hidden>Delete my story</button>
