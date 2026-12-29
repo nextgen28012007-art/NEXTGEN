@@ -42,7 +42,7 @@
 | Domain | Known implementation evidence | Remaining runtime verification |
 |---|---|---|
 | Home feed | Composer, feed tables, RLS, Realtime migration, private home-feed bucket | Real-account post, audience privacy, upload, comments/reactions, pagination, dedupe and My Content tests |
-| Profile | user_profiles and profile pages | Username uniqueness, profile update, visibility, avatar storage and My Content tests |
+| Profile | user_profiles and profile pages | System-assigned username immutability, permitted profile updates, visibility, avatar storage and My Content tests |
 | Friends | Relationship tables and RPCs | Two/three-account request/follow/block lifecycle and privacy tests |
 | Messaging | Direct conversation/message/read tables and RPCs; one-to-one text UI | Realtime, ordering, dedupe, pagination, unread, block, session and deletion semantics |
 | NEXTGEN AI | Active nextgen-ai-chat v11 with JWT verification | Real authenticated provider response, secrets, limits, timeout/retry and fallback policy |
