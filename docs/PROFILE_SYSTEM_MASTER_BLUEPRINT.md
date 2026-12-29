@@ -548,3 +548,99 @@ Profile Lock is optional. Every account owner can choose either **Public Profile
 - **Main implementation:** not verified in the audited Main files.
 - **Database enforcement and tests:** pending developer implementation/review.
 - **Live Supabase:** not verified.
+
+
+## 16. Simplified Profile Details Privacy — Public / Only Friends / Only Me
+
+### Product decision
+
+For each actual profile detail, the owner can independently choose exactly one of these three audience options:
+
+1. **Public:** anyone who can access the profile may view this specific detail, including non-friends when the profile is Public.
+2. **Only Friends:** only accepted friends may view this specific detail.
+3. **Only Me:** only the profile owner may view this specific detail.
+
+Do not show Friends of Friends, Custom, or Hide-from-Selected as choices in the individual Profile Details privacy selector. This three-option selector is intentionally simple and consistent across profile detail fields.
+
+### Fields covered
+
+Provide the same three-option selector beside each applicable field or record:
+
+- Date of Birth
+- Gender
+- Relationship Status
+- Hometown
+- Current City / Area
+- Country
+- Education records (each school/course/qualification record can have its own audience)
+- Work & Profession records (each role/employment record can have its own audience)
+- Skills
+- Interests and hobbies
+- Languages
+- Website, portfolio and social links (each link can have its own audience)
+- Profile Picture
+- Cover Photo
+- Bio
+
+For multi-record sections such as Education and Work, each record should have its own privacy value, with an optional section-level default used only when creating a new record. Changing the default must not silently rewrite existing records.
+
+### Separation of three privacy layers
+
+Keep these controls distinct; they must not override one another:
+
+1. **Profile Visibility:** Public Profile or Locked Profile. This is the outer gate for non-friends.
+2. **Individual Profile Detail Privacy:** Public / Only Friends / Only Me, selected separately for each profile field or record.
+3. **Post / Story / Photo Content Audience:** controlled on each published content item using its own content audience selector. Do not assume that making the profile Public changes a post's audience.
+
+Effective access is the intersection of all applicable restrictions:
+- A Locked Profile blocks non-friends from browsing profile content, even if a detail is marked Public.
+- A Public Profile allows a non-friend to see a detail only when that detail is marked Public.
+- Only Friends details require an accepted friendship; a Follow or pending friend request does not qualify.
+- Only Me details remain owner-only in both Public and Locked modes.
+- A content item must independently pass its own audience rule as well as profile-level, block, and other applicable restrictions.
+
+### Owner experience and editing flow
+
+- On the Main Profile, show saved details in their agreed sections; do not overload the profile with privacy controls.
+- Each dedicated editor page contains the field editor and a clearly labelled privacy selector adjacent to the relevant field/record.
+- Provide a concise explanation of each option and show the currently selected value.
+- Save the field value and its privacy choice together as one logical operation; show a clear saved/error state.
+- Provide a privacy preview for Public and Friends views, without exposing hidden values to test viewers.
+- Use safe defaults for sensitive details: Date of Birth, Gender, Relationship Status, and Location default to Only Me; other profile details default to Only Friends unless the owner chooses otherwise. These are initial defaults, not immutable restrictions.
+- Never make email, phone number, exact home address, live location, account security data, or private account metadata available as ordinary public profile details.
+
+### Authorization and data model guidance
+
+Logical architecture only; this is not an implementation-ready migration.
+
+- Each profile field or multi-record profile item must have an authoritative audience value constrained to the three allowed values: `public`, `friends`, or `only_me`.
+- Validate allowed values server-side; do not trust client-provided audience strings.
+- Resolve owner identity from the authenticated session.
+- For a non-owner viewer, evaluate block first, then Profile Lock, then the individual field audience. Fail closed if the friendship or policy check fails.
+- Accepted friendship edges alone satisfy `friends`; follows and pending requests never do.
+- Apply the same field-level authorization to profile page responses, dedicated profile APIs/RPCs, search results, previews, caches, and any media URL for profile photos/cover images.
+- Do not return hidden field values and then rely on the UI to conceal them.
+- Changing a field's audience must take effect immediately and invalidate stale cached or signed access as applicable.
+- Keep the existing Supabase source-of-truth requirement; do not use localStorage as authoritative privacy storage.
+
+### Required tests
+
+- Public Profile + Public detail: stranger can see that detail.
+- Public Profile + Only Friends detail: stranger cannot see it; accepted friend can.
+- Public Profile + Only Me detail: only owner can see it.
+- Locked Profile + Public detail: stranger cannot see it; accepted friend sees it only if the field's own audience permits it.
+- Locked Profile + Only Friends detail: accepted friend can see it; stranger cannot.
+- Locked Profile + Only Me detail: owner only.
+- A follower and a pending friend-request sender are not treated as accepted friends.
+- Changing one field's audience does not alter other fields or published post audiences.
+- Multi-record Education and Work entries enforce their own audience independently.
+- Verify direct API/RPC, search, preview, cached response, and media URL access; hidden values must never be delivered to unauthorized viewers.
+- Verify Block overrides every combination and revokes access immediately.
+
+### Status
+
+- **Architecture:** specified in this section.
+- **Main implementation:** not verified; this is a new product specification, not a claim of existing functionality.
+- **Database enforcement and tests:** pending developer implementation/review.
+- **Live Supabase:** not checked or changed.
+- **Code, SQL, merge, deployment:** not changed or authorized by this architecture update.
