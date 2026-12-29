@@ -46,7 +46,37 @@ Education supports School, College, Polytechnic, University, Skills and Online C
 ### Design
 Design projects are temporary working data. If temporarily persisted in Supabase while editing, the project and associated temporary assets must be automatically and permanently deleted no later than 48 hours after the user's last edit/activity if not exported. Exported files download directly to the user's device and are not stored in Supabase as exported deliverables.
 
-## 3. Application layers
+## 3. System context and request flow
+
+```mermaid
+flowchart TD
+  Visitor[Visitor / Signed-in member] --> UI[Static NEXTGEN Web UI]
+  UI --> Auth[Supabase Auth]
+  UI --> API[Supabase Data API]
+  UI --> RPC[Scoped PostgreSQL RPC]
+  UI --> Edge[Authenticated Edge Functions]
+  API --> DB[(Supabase PostgreSQL)]
+  RPC --> DB
+  Edge --> DB
+  Edge --> Provider[Approved external provider APIs]
+  UI --> CF[Cloudflare Pages / edge delivery]
+  Git[GitHub source, review and CI] --> CF
+  Git --> Migrations[Reviewed SQL migration source]
+  Migrations -. reviewed and separately applied .-> DB
+```
+
+**Trust boundaries:** the browser is untrusted; it holds only the public/publishable Supabase key and the current user's session. PostgreSQL grants/RLS and server-side RPC/Edge Function checks are the authorization boundary. Provider secrets never cross into browser code. A GitHub migration file is source history, not proof that a migration has been applied to the live project.
+
+### Standard authenticated data flow
+
+1. The browser obtains the session from Supabase Auth.
+2. The client sends a request with the signed-in user's JWT.
+3. Direct table operations are constrained by grants and RLS; sensitive or multi-row actions use narrowly scoped RPCs.
+4. Edge Functions validate JWT, payload and resource ownership before using server-side secrets or provider APIs.
+5. PostgreSQL commits the durable state; the UI refreshes from the source of truth and displays a truthful result.
+6. Retries use idempotency/duplicate guards where the operation can create financial, social or messaging side effects.
+
+## 4. Application layers
 
 | Layer | Responsibility | Authority |
 |---|---|---|
@@ -61,7 +91,7 @@ Design projects are temporary working data. If temporarily persisted in Supabase
 
 **Source of truth:** Supabase PostgreSQL for account, business, education, design, community/social, messaging and payment records. Browser storage may be used only for short-lived UI state; it must not become an alternative durable source of truth.
 
-## 4. Backend and API model
+## 5. Backend and API model
 
 The active implementation is Supabase-native. The old Laravel/MySQL /api/v1 proposal is not the deployed backend and must not be described as a live API. The canonical API contract is in backend/API_CONTRACT.md.
 
@@ -73,7 +103,7 @@ The active implementation is Supabase-native. The old Laravel/MySQL /api/v1 prop
 - Payment submission records a request; it does not prove settlement. Subscription activation follows server-side verification/manual review.
 - No public arbitrary code-execution API is approved. Any future code execution must run in a separately isolated sandbox.
 
-## 5. Data domains
+## 6. Data domains
 
 - Identity: Supabase Auth users and public.user_profiles.
 - User Panel: account activity, privacy preferences, notification preferences/inbox, workspace metadata and account requests.
@@ -87,7 +117,7 @@ The active implementation is Supabase-native. The old Laravel/MySQL /api/v1 prop
 
 Legacy MySQL/Firebase files are reference/migration history only. They are not the active platform database.
 
-## 6. Security architecture
+## 7. Security architecture
 
 1. Deny by default.
 2. RLS on every table in exposed schemas.
@@ -103,7 +133,7 @@ Legacy MySQL/Firebase files are reference/migration history only. They are not t
 
 The current live Supabase verification snapshot is documented in docs/DATABASE_API_SECURITY_VERIFICATION.md. A green browser test is not a penetration test.
 
-## 7. Navigation principles
+## 8. Navigation principles
 
 - The global social navigation is Home, Profile, Friends, Friend Requests, Features, Messaging, More and Notifications.
 - Features shows only currently approved active workspaces; legacy Tools/Developer entries must not be treated as approved scope.
@@ -111,10 +141,11 @@ The current live Supabase verification snapshot is documented in docs/DATABASE_A
 - User Panel has only ordinary account-management destinations.
 - Admin-specific UI/routes remain deferred and must not appear in User Panel, More, Features or the global navigation.
 
+Architecture decisions are recorded in docs/ARCHITECTURE_DECISIONS.md.  
 Detailed route and page state: docs/PAGE_BY_PAGE_BLUEPRINT.md.  
 Detailed controls and destinations: docs/BUTTON_NAVIGATION_MAP.md.
 
-## 8. Completion definition
+## 9. Completion definition
 
 A page or workflow is complete only when all applicable conditions pass:
 
@@ -129,6 +160,6 @@ A page or workflow is complete only when all applicable conditions pass:
 
 A route shell, mock, sample course, preview, passing syntax check or unmerged PR is not a completed feature.
 
-## 9. Release boundary
+## 10. Release boundary
 
 This document completes the architecture specification baseline. It does not assert that every module workflow, API, live database integration, security control or production deployment is complete. The remaining evidence-based work is listed in docs/FINAL_INTEGRATION_MATRIX.md.
