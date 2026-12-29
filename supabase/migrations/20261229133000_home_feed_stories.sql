@@ -1,0 +1,136 @@
+-- NEXTGEN Home Feed Stories: private media, audience checks and 24-hour expiry.
+-- This migration is committed for review only; it is not applied to live Supabase.
+begin;
+
+create table if not exists public.home_feed_stories (
+  id uuid primary key default gen_random_uuid(),
+  user_id uuid not null default auth.uid() references auth.users(id) on delete cascade,
+  author_label text not null default 'NEXTGEN Member' check (char_length(author_label) between 1 and 60),
+  caption text not null default '' check (char_length(caption) <= 500),
+  image_path text not null,
+  audience text not null default 'public' check (audience in ('public','friends','only_me')),
+  created_at timestamptz not null default now(),
+  expires_at timestamptz not null default (now() + interval '24 hours'),
+  constraint home_feed_stories_image_owner_path
+    check (split_part(image_path, '/', 1) = user_id::text),
+  constraint home_feed_stories_expiry_window
+    check (expires_at > created_at and expires_at <= created_at + interval '24 hours')
+);
+create index if not exists home_feed_stories_active_created_idx
+  on public.home_feed_stories(created_at desc, id desc)
+  where expires_at > now();
+create index if not exists home_feed_stories_user_expiry_idx
+  on public.home_feed_stories(user_id, expires_at desc);
+
+create or replace function private.can_view_home_feed_story(p_story_id uuid)
+returns boolean language sql stable security definer set search_path = ''
+as $$
+  select exists (
+    select 1 from public.home_feed_stories s
+    where s.id = p_story_id
+      and s.expires_at > now()
+      and (
+        s.user_id = auth.uid()
+        or (
+          not private.has_social_block(auth.uid(), s.user_id)
+          and (
+            s.audience = 'public'
+            or (
+              s.audience = 'friends'
+              and exists (
+                select 1 from public.social_friend_requests f
+                where f.status = 'accepted'
+                  and ((f.requester_id = auth.uid() and f.recipient_id = s.user_id)
+                    or (f.requester_id = s.user_id and f.recipient_id = auth.uid()))
+              )
+            )
+          )
+        )
+      )
+  );
+$$;
+revoke all on function private.can_view_home_feed_story(uuid) from public;
+grant execute on function private.can_view_home_feed_story(uuid) to anon, authenticated;
+
+alter table public.home_feed_stories enable row level security;
+revoke all on public.home_feed_stories from anon, authenticated;
+grant select on public.home_feed_stories to anon, authenticated;
+grant insert (user_id, caption, image_path, audience, expires_at) on public.home_feed_stories to authenticated;
+grant update (caption, audience) on public.home_feed_stories to authenticated;
+grant delete on public.home_feed_stories to authenticated;
+
+drop policy if exists home_feed_stories_visible_read on public.home_feed_stories;
+create policy home_feed_stories_visible_read on public.home_feed_stories
+  for select to anon, authenticated using (private.can_view_home_feed_story(id));
+drop policy if exists home_feed_stories_owner_insert on public.home_feed_stories;
+create policy home_feed_stories_owner_insert on public.home_feed_stories
+  for insert to authenticated with check (
+    user_id = (select auth.uid())
+    and audience in ('public','friends','only_me')
+    and split_part(image_path, '/', 1) = (select auth.uid())::text
+    and expires_at > now()
+    and expires_at <= now() + interval '24 hours'
+    and char_length(caption) <= 500
+  );
+drop policy if exists home_feed_stories_owner_update on public.home_feed_stories;
+create policy home_feed_stories_owner_update on public.home_feed_stories
+  for update to authenticated using (user_id = (select auth.uid()))
+  with check (user_id = (select auth.uid()) and audience in ('public','friends','only_me') and char_length(caption) <= 500);
+drop policy if exists home_feed_stories_owner_delete on public.home_feed_stories;
+create policy home_feed_stories_owner_delete on public.home_feed_stories
+  for delete to authenticated using (user_id = (select auth.uid()));
+
+create table if not exists public.home_feed_story_views (
+  story_id uuid not null references public.home_feed_stories(id) on delete cascade,
+  viewer_id uuid not null default auth.uid() references auth.users(id) on delete cascade,
+  viewed_at timestamptz not null default now(),
+  primary key (story_id, viewer_id)
+);
+create index if not exists home_feed_story_views_viewer_idx
+  on public.home_feed_story_views(viewer_id, viewed_at desc);
+alter table public.home_feed_story_views enable row level security;
+revoke all on public.home_feed_story_views from anon, authenticated;
+grant select, insert on public.home_feed_story_views to authenticated;
+drop policy if exists home_feed_story_views_owner_read on public.home_feed_story_views;
+create policy home_feed_story_views_owner_read on public.home_feed_story_views
+  for select to authenticated using (
+    viewer_id = (select auth.uid())
+    or exists (select 1 from public.home_feed_stories s
+      where s.id = story_id and s.user_id = (select auth.uid()))
+  );
+drop policy if exists home_feed_story_views_viewer_insert on public.home_feed_story_views;
+create policy home_feed_story_views_viewer_insert on public.home_feed_story_views
+  for insert to authenticated with check (
+    viewer_id = (select auth.uid())
+    and private.can_view_home_feed_story(story_id)
+    and exists (select 1 from public.home_feed_stories s
+      where s.id = story_id and s.user_id <> (select auth.uid()))
+  );
+
+insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_types)
+values ('home-stories', 'home-stories', false, 1048576, array['image/jpeg','image/png','image/webp'])
+on conflict (id) do update
+set public = false, file_size_limit = 1048576,
+    allowed_mime_types = array['image/jpeg','image/png','image/webp'];
+
+drop policy if exists home_stories_owner_upload on storage.objects;
+create policy home_stories_owner_upload on storage.objects
+  for insert to authenticated with check (
+    bucket_id = 'home-stories'
+    and split_part(name, '/', 1) = (select auth.uid())::text
+  );
+drop policy if exists home_stories_visible_read on storage.objects;
+create policy home_stories_visible_read on storage.objects
+  for select to anon, authenticated using (
+    bucket_id = 'home-stories'
+    and exists (select 1 from public.home_feed_stories s
+      where s.image_path = name and private.can_view_home_feed_story(s.id))
+  );
+drop policy if exists home_stories_owner_delete on storage.objects;
+create policy home_stories_owner_delete on storage.objects
+  for delete to authenticated using (
+    bucket_id = 'home-stories'
+    and split_part(name, '/', 1) = (select auth.uid())::text
+  );
+
+commit;
