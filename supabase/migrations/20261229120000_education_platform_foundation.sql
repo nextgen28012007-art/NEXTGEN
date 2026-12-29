@@ -283,10 +283,10 @@ with check (exists(select 1 from public.edu_chapters ch join public.edu_courses 
 -- Student-owned enrollment and progress; course managers can read/manage cohort records.
 drop policy if exists edu_enrollments_read on public.edu_enrollments;
 create policy edu_enrollments_read on public.edu_enrollments for select to authenticated
-using (student_id=(select auth.uid()) or exists(select 1 from public.edu_courses c where c.id=course_id and (select private.edu_has_institution_role(c.institution_id,array['institution_admin','teacher']))) or (select private.is_active_owner()));
+using (student_id=(select auth.uid()) or exists(select 1 from public.edu_courses c where c.id=edu_enrollments.course_id and (select private.edu_has_institution_role(c.institution_id,array['institution_admin','teacher']))) or (select private.is_active_owner()));
 drop policy if exists edu_enrollments_add on public.edu_enrollments;
 create policy edu_enrollments_add on public.edu_enrollments for insert to authenticated
-with check (student_id=(select auth.uid()) and exists(select 1 from public.edu_courses c where c.id=course_id and c.status='published'));
+with check (student_id=(select auth.uid()) and exists(select 1 from public.edu_courses c where c.id=edu_enrollments.course_id and c.status='published'));
 drop policy if exists edu_progress_owner on public.edu_lesson_progress;
 create policy edu_progress_owner on public.edu_lesson_progress for all to authenticated
 using (student_id=(select auth.uid()) or (select private.is_active_owner()))
@@ -295,32 +295,32 @@ with check (student_id=(select auth.uid()) or (select private.is_active_owner())
 -- Assignments and submissions.
 drop policy if exists edu_assignments_read on public.edu_assignments;
 create policy edu_assignments_read on public.edu_assignments for select to authenticated
-using (status='published' and exists(select 1 from public.edu_enrollments e where e.course_id=edu_assignments.course_id and e.student_id=(select auth.uid())) or exists(select 1 from public.edu_courses c where c.id=course_id and (select private.edu_has_institution_role(c.institution_id,array['institution_admin','teacher']))) or (select private.is_active_owner()));
+using (status='published' and exists(select 1 from public.edu_enrollments e where e.course_id=edu_assignments.course_id and e.student_id=(select auth.uid())) or exists(select 1 from public.edu_courses c where c.id=edu_assignments.course_id and (select private.edu_has_institution_role(c.institution_id,array['institution_admin','teacher']))) or (select private.is_active_owner()));
 drop policy if exists edu_assignments_manage on public.edu_assignments;
 create policy edu_assignments_manage on public.edu_assignments for all to authenticated
-using (exists(select 1 from public.edu_courses c where c.id=course_id and ((select private.is_active_owner()) or (select private.edu_has_institution_role(c.institution_id,array['institution_admin','teacher'])))))
-with check (created_by=(select auth.uid()) and exists(select 1 from public.edu_courses c where c.id=course_id and ((select private.is_active_owner()) or (select private.edu_has_institution_role(c.institution_id,array['institution_admin','teacher'])))));
+using (exists(select 1 from public.edu_courses c where c.id=edu_assignments.course_id and ((select private.is_active_owner()) or (select private.edu_has_institution_role(c.institution_id,array['institution_admin','teacher'])))))
+with check (created_by=(select auth.uid()) and exists(select 1 from public.edu_courses c where c.id=edu_assignments.course_id and ((select private.is_active_owner()) or (select private.edu_has_institution_role(c.institution_id,array['institution_admin','teacher'])))));
 drop policy if exists edu_assignment_submissions_read on public.edu_assignment_submissions;
 create policy edu_assignment_submissions_read on public.edu_assignment_submissions for select to authenticated
-using (student_id=(select auth.uid()) or exists(select 1 from public.edu_assignments a join public.edu_courses c on c.id=a.course_id where a.id=assignment_id and (select private.edu_has_institution_role(c.institution_id,array['institution_admin','teacher']))) or (select private.is_active_owner()));
+using (student_id=(select auth.uid()) or exists(select 1 from public.edu_assignments a join public.edu_courses c on c.id=a.course_id where a.id=edu_assignment_submissions.assignment_id and (select private.edu_has_institution_role(c.institution_id,array['institution_admin','teacher']))) or (select private.is_active_owner()));
 drop policy if exists edu_assignment_submissions_add on public.edu_assignment_submissions;
 create policy edu_assignment_submissions_add on public.edu_assignment_submissions for insert to authenticated
-with check (student_id=(select auth.uid()) and exists(select 1 from public.edu_assignments a where a.id=assignment_id and a.status='published'));
+with check (student_id=(select auth.uid()) and exists(select 1 from public.edu_assignments a where a.id=edu_assignment_submissions.assignment_id and a.status='published'));
 
 -- Exams and questions; answer keys are deliberately stored in the private schema.
 drop policy if exists edu_exams_read on public.edu_exams;
 create policy edu_exams_read on public.edu_exams for select to authenticated
-using (status='published' and exists(select 1 from public.edu_enrollments e where e.course_id=edu_exams.course_id and e.student_id=(select auth.uid())) or exists(select 1 from public.edu_courses c where c.id=course_id and (select private.edu_has_institution_role(c.institution_id,array['institution_admin','teacher']))) or (select private.is_active_owner()));
+using (status='published' and exists(select 1 from public.edu_enrollments e where e.course_id=edu_exams.course_id and e.student_id=(select auth.uid())) or exists(select 1 from public.edu_courses c where c.id=edu_exams.course_id and (select private.edu_has_institution_role(c.institution_id,array['institution_admin','teacher']))) or (select private.is_active_owner()));
 drop policy if exists edu_exams_manage on public.edu_exams;
 create policy edu_exams_manage on public.edu_exams for all to authenticated
-using (exists(select 1 from public.edu_courses c where c.id=course_id and ((select private.is_active_owner()) or (select private.edu_has_institution_role(c.institution_id,array['institution_admin','teacher'])))))
-with check (created_by=(select auth.uid()) and exists(select 1 from public.edu_courses c where c.id=course_id and ((select private.is_active_owner()) or (select private.edu_has_institution_role(c.institution_id,array['institution_admin','teacher'])))));
+using (exists(select 1 from public.edu_courses c where c.id=edu_exams.course_id and ((select private.is_active_owner()) or (select private.edu_has_institution_role(c.institution_id,array['institution_admin','teacher'])))))
+with check (created_by=(select auth.uid()) and exists(select 1 from public.edu_courses c where c.id=edu_exams.course_id and ((select private.is_active_owner()) or (select private.edu_has_institution_role(c.institution_id,array['institution_admin','teacher'])))));
 drop policy if exists edu_questions_read on public.edu_exam_questions;
 create policy edu_questions_read on public.edu_exam_questions for select to authenticated
-using (exists(select 1 from public.edu_exams e join public.edu_courses c on c.id=e.course_id where e.id=exam_id and (e.status='published' and exists(select 1 from public.edu_enrollments en where en.course_id=e.course_id and en.student_id=(select auth.uid())) or (select private.edu_has_institution_role(c.institution_id,array['institution_admin','teacher'])) or (select private.is_active_owner()))));
+using (exists(select 1 from public.edu_exams e join public.edu_courses c on c.id=e.course_id where e.id=edu_exam_questions.exam_id and (e.status='published' and exists(select 1 from public.edu_enrollments en where en.course_id=e.course_id and en.student_id=(select auth.uid())) or (select private.edu_has_institution_role(c.institution_id,array['institution_admin','teacher'])) or (select private.is_active_owner()))));
 drop policy if exists edu_questions_manage on public.edu_exam_questions;
 create policy edu_questions_manage on public.edu_exam_questions for all to authenticated
-using (exists(select 1 from public.edu_exams e join public.edu_courses c on c.id=e.course_id where e.id=exam_id and ((select private.is_active_owner()) or (select private.edu_has_institution_role(c.institution_id,array['institution_admin','teacher'])))))
+using (exists(select 1 from public.edu_exams e join public.edu_courses c on c.id=e.course_id where e.id=edu_exam_questions.exam_id and ((select private.is_active_owner()) or (select private.edu_has_institution_role(c.institution_id,array['institution_admin','teacher'])))))
 with check (exists(select 1 from public.edu_exams e join public.edu_courses c on c.id=e.course_id where e.id=exam_id and ((select private.is_active_owner()) or (select private.edu_has_institution_role(c.institution_id,array['institution_admin','teacher'])))));
 drop policy if exists edu_attempts_read on public.edu_exam_attempts;
 create policy edu_attempts_read on public.edu_exam_attempts for select to authenticated
@@ -330,10 +330,10 @@ create policy edu_attempts_add on public.edu_exam_attempts for insert to authent
 with check (student_id=(select auth.uid()) and exists(select 1 from public.edu_exams e where e.id=exam_id and e.status='published'));
 drop policy if exists edu_answers_read on public.edu_exam_answers;
 create policy edu_answers_read on public.edu_exam_answers for select to authenticated
-using (exists(select 1 from public.edu_exam_attempts a where a.id=attempt_id and (a.student_id=(select auth.uid()) or (select private.is_active_owner()))));
+using (exists(select 1 from public.edu_exam_attempts a where a.id=edu_exam_answers.attempt_id and (a.student_id=(select auth.uid()) or (select private.is_active_owner()))));
 drop policy if exists edu_answers_add on public.edu_exam_answers;
 create policy edu_answers_add on public.edu_exam_answers for insert to authenticated
-with check (exists(select 1 from public.edu_exam_attempts a where a.id=attempt_id and a.student_id=(select auth.uid()) and a.status='in_progress'));
+with check (exists(select 1 from public.edu_exam_attempts a where a.id=edu_exam_answers.attempt_id and a.student_id=(select auth.uid()) and a.status='in_progress'));
 drop policy if exists edu_answers_update on public.edu_exam_answers;
 create policy edu_answers_update on public.edu_exam_answers for update to authenticated
 using (exists(select 1 from public.edu_exam_attempts a where a.id=attempt_id and a.student_id=(select auth.uid()) and a.status='in_progress'))
@@ -355,7 +355,7 @@ using (user_id=(select auth.uid()))
 with check (user_id=(select auth.uid()));
 drop policy if exists edu_library_read on public.edu_library_items;
 create policy edu_library_read on public.edu_library_items for select to authenticated
-using (visibility='public' or created_by=(select auth.uid()) or (course_id is not null and exists(select 1 from public.edu_enrollments e where e.course_id=course_id and e.student_id=(select auth.uid()))) or (institution_id is not null and (select private.edu_has_institution_role(institution_id,array['institution_admin','teacher','student']))) or (select private.is_active_owner()));
+using (visibility='public' or created_by=(select auth.uid()) or (course_id is not null and exists(select 1 from public.edu_enrollments e where e.course_id=edu_library_items.course_id and e.student_id=(select auth.uid()))) or (institution_id is not null and (select private.edu_has_institution_role(institution_id,array['institution_admin','teacher','student']))) or (select private.is_active_owner()));
 drop policy if exists edu_library_manage on public.edu_library_items;
 create policy edu_library_manage on public.edu_library_items for all to authenticated
 using ((select private.is_active_owner()) or created_by=(select auth.uid()) or (institution_id is not null and (select private.edu_has_institution_role(institution_id,array['institution_admin','teacher']))))
