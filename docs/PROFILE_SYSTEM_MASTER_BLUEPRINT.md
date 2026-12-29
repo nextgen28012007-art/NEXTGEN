@@ -4017,3 +4017,68 @@ This section is the authoritative correction and supersedes any wording in Secti
 - This is an architecture placement decision only. It does not authorize implementation, code/SQL changes, Main merge, live Supabase changes, or production deployment.
 
 **Status:** Calling's correct product home is NEXTGEN Messages. No separate Calling architecture project is required; any future detailed call-flow specification must be a subsection of the Messages Blueprint.
+
+## 25.19 Calling screen controls and in-call interaction — Owner direction
+
+Calling remains a feature inside NEXTGEN Messages (Section 25.18). The following is the canonical first-release control specification for one-to-one audio and video calls.
+
+### 25.19.1 Outgoing call and connection states
+- Entry: tap Audio Call or Video Call from the header/action area of an eligible Personal Chat.
+- Before ringing: validate signed-in account, recipient eligibility, Block state, call privacy, permissions needed for the selected mode, and recipient availability.
+- Show an outgoing call screen with recipient avatar, display name, selected call type, and clear state text: Calling… / Ringing… / Connecting….
+- Available action while waiting: End Call.
+- If recipient declines, is unavailable, blocks calls, or the connection fails, show a neutral and accurate result with a Return to Chat action; do not imply the call connected.
+- On answer, transition to the in-call screen and start duration only when the call is actually connected.
+
+### 25.19.2 Audio call — in-call controls
+Primary controls, always visibly labeled or accessibly named:
+1. **Mute / Unmute microphone** — toggles this user's outgoing microphone audio; show a clear active-muted state.
+2. **Speaker / Audio Output** — choose speakerphone or available earpiece/Bluetooth route where supported by the OS; do not promise unsupported routes.
+3. **End Call** — ends the current call; visually distinct and requires no extra confirmation during an active call.
+4. **More / Device options** (only when needed) — exposes supported audio route or relevant device controls; do not hide essential controls behind it.
+5. **Minimize / Return to Chat** — if supported, keeps the call active in a compact in-app call surface while navigating within NEXTGEN Messages; it must never silently end the call.
+
+### 25.19.3 Video call — in-call controls
+Includes the applicable audio controls plus:
+1. **Camera On / Off** — toggles local camera transmission; show a camera-off placeholder.
+2. **Switch Camera** — front/rear camera switch where supported.
+3. **Video Layout / Expand** — switch between focused participant view and supported layout; do not introduce unnecessary layout choices for a two-person call.
+4. **Minimize / Return to Chat** — maintain the active call while navigating within Messages if platform capability allows.
+5. **End Call** — always accessible and visually distinct.
+
+Video calls must show the remote participant as the main view and the local preview as a smaller movable or fixed preview where supported. When camera permission is denied or unavailable, offer audio-only continuation where technically possible; do not repeatedly prompt or block the user.
+
+### 25.19.4 Incoming call screen
+- Show caller identity (avatar and display name), and whether it is an audio or video call.
+- Actions: **Accept** and **Decline**. Use clear, separate controls.
+- Do not auto-answer. Do not expose private message content on the lock screen; respect notification preview privacy.
+- If the app is backgrounded, use the platform-supported incoming-call notification/full-screen experience only where allowed by OS policy and user permission.
+- If the call expires or caller cancels, close the incoming prompt and show an accurate missed/cancelled state.
+
+### 25.19.5 Call completion and history
+- End screen or compact result: call type, connected duration if connected, and outcome (completed, missed, declined, cancelled, failed).
+- Provide Return to Chat. A Call Again shortcut may be offered only if the recipient remains eligible and call privacy permits.
+- Call history belongs inside NEXTGEN Messages, associated with the relevant conversation; it is not a standalone global app module.
+- Missed-call indicators must not reveal private details to unauthorized users.
+
+### 25.19.6 State, accessibility, and safety rules
+- Distinguish microphone muted from call ended; distinguish camera off from video disconnected.
+- Handle permission denied, OS permission revoked mid-call, network weak/reconnecting, recipient unavailable, device route unavailable, app backgrounding, and session expiry with clear status.
+- Network recovery must not create duplicate calls or leave phantom ringing sessions; use server-authoritative call/session IDs and idempotent state transitions.
+- Provide accessible labels, screen-reader state announcements, sufficient touch targets, and clear visual states; never rely on color alone.
+- Do not display controls that are unsupported on the current device/platform.
+- Block, privacy, account restrictions, and recipient call preferences must be checked server-side before establishing/ringing a call.
+- No call recording, AI transcription, AI summaries, or AI processing is included in this scope unless separately approved by the Owner.
+- This is a product/UX control specification, not a claim that calling is implemented or available.
+
+### 25.19.7 Required developer screen inventory
+The Messages Calling feature must cover these states within the Messages route hierarchy:
+- Outgoing call / ringing
+- Incoming call
+- Active audio call
+- Active video call
+- Reconnecting / weak network
+- Permission unavailable / denied
+- Missed / declined / cancelled / failed
+- Call completed
+These are states/screens within the Messages Calling flow, not separate top-level modules or global navigation pages.
