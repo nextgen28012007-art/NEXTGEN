@@ -3,26 +3,32 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="theme-color" content="#0878df">
+<meta name="theme-color" content="#071a2d">
 <title>NEXTGEN — Story Viewer</title>
-<link rel="stylesheet" href="../assets/css/winter-theme.css">
 <link rel="stylesheet" href="../assets/css/social-platform.css">
 <script src="../admin/config.js"></script>
 <script type="module" src="viewer.js"></script>
 </head>
-<body>
-<header class="ng-topbar">
-  <a class="ng-brand" href="../index.html" aria-label="NEXTGEN Home"><img src="../assets/brand/nextgen-logo.svg" alt="NEXTGEN"></a>
-  <nav class="ng-nav" aria-label="Story navigation"><a href="../index.html">Home</a><a href="editor.html">Create Story</a></nav>
-</header>
-<main class="ng-story-page">
-  <section id="storyViewerCard" class="ng-card ng-story-viewer" hidden>
-    <div class="ng-story-viewer-head"><strong id="storyViewerAuthor">NEXTGEN Member</strong><span id="storyViewerExpiry"></span></div>
+<body class="ng-story-viewer-page">
+<main id="storyViewerCard" class="ng-story-stage" hidden>
+  <div id="storyProgress" class="ng-story-progress" aria-hidden="true"></div>
+  <header class="ng-story-stage-head">
+    <div class="ng-story-stage-author"><strong id="storyViewerAuthor">NEXTGEN Member</strong><small id="storyViewerExpiry"></small></div>
+    <div class="ng-story-stage-controls">
+      <button id="storyPause" type="button" aria-label="Pause story">Pause</button>
+      <button id="storyClose" type="button" aria-label="Close story">×</button>
+    </div>
+  </header>
+  <div class="ng-story-stage-media">
+    <button id="storyPrevious" class="ng-story-nav ng-story-prev" type="button" aria-label="Previous story">‹</button>
     <img id="storyViewerImage" alt="Story photo">
+    <button id="storyNext" class="ng-story-nav ng-story-next" type="button" aria-label="Next story">›</button>
+  </div>
+  <footer class="ng-story-stage-foot">
     <p id="storyViewerCaption"></p>
-    <div class="ng-story-form-actions"><a href="../index.html">Back to Home</a><button id="storyDelete" class="ng-post-action ng-post-delete" type="button" hidden>Delete my story</button></div>
-  </section>
-  <p id="storyViewerStatus" class="ng-hint" role="status" aria-live="polite">Loading story…</p>
+    <button id="storyDelete" class="ng-story-delete" type="button" hidden>Delete my story</button>
+  </footer>
 </main>
+<p id="storyViewerStatus" class="ng-story-viewer-status" role="status" aria-live="polite">Loading story…</p>
 </body>
 </html>
