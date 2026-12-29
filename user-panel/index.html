@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#eaf5ff"><meta name="description" content="NEXTGEN — your social platform.">
+<title>NEXTGEN · Home</title>
+<link rel="stylesheet" href="./styles.css">
+<script src="./config.js"></script>
+<script type="module" src="./app.js"></script>
+</head>
+<body>
+<header class="topbar">
+  <a class="brand" href="./index.html" aria-label="NEXTGEN Home">NEXTGEN</a>
+  <form class="search" id="global-search" role="search"><input name="q" aria-label="Search NEXTGEN" placeholder="Search people, posts and more"><button aria-label="Search" type="submit">⌕</button></form>
+  <div class="header-actions"><a href="./messaging/" aria-label="Messages">Messages</a><a href="./notifications/" aria-label="Notifications">Notifications <span id="notification-count" class="count" hidden>0</span></a><button id="account-toggle" class="account-toggle" type="button">Account ▾</button></div>
+  <div id="account-menu" class="account-menu" hidden><a href="./profile/">My profile</a><a href="./settings/">Settings</a><button id="sign-out" type="button">Sign out</button></div>
+</header>
+<nav class="primary-nav" aria-label="Main navigation">
+  <a class="active" aria-current="page" href="./index.html">Home</a><a href="./profile/">Profile</a><a href="./friends/">Friends</a><a href="./features/">Features</a><a href="./more/">More</a>
+</nav>
+<main class="page-grid">
+  <aside class="side-column"><section class="panel"><p class="eyebrow">YOUR SPACE</p><h2 id="welcome-name">Welcome to NEXTGEN</h2><p class="muted">Connect with people and keep up with what matters.</p><a class="side-link" href="./profile/">View profile</a><a class="side-link" href="./friends/">Find friends</a></section></aside>
+  <section class="feed-column">
+    <div class="page-heading"><div><p class="eyebrow">YOUR COMMUNITY</p><h1>Home</h1><p class="muted">Share updates and connect with your network.</p></div></div>
+    <section class="panel composer">
+      <div class="panel-heading"><h2>Create a post</h2><span class="muted">Your voice, your choice</span></div>
+      <form id="post-form"><label class="sr-only" for="post-body">Write a post</label><textarea id="post-body" name="body" maxlength="3000" placeholder="What's on your mind?" required></textarea>
+        <div class="composer-actions"><label class="audience-label">Audience<select id="post-audience" name="audience"><option value="public">Public</option><option value="friends">Friends</option><option value="only_me">Only Me</option></select></label><button class="primary" type="submit">Publish post</button></div>
+      </form><p id="post-status" class="status" role="status" aria-live="polite"></p>
+    </section>
+    <section class="feed-section"><div class="panel-heading"><h2>Latest posts</h2><button id="refresh-feed" class="quiet-button" type="button">Refresh</button></div><div id="feed-list" class="feed-list" aria-live="polite"><div class="panel loading">Loading your feed…</div></div><button id="load-more" class="secondary wide" type="button" hidden>Load more</button></section>
+  </section>
+  <aside class="side-column"><section class="panel"><p class="eyebrow">EXPLORE</p><h2>Discover NEXTGEN</h2><a class="side-link" href="./features/">Explore features</a><a class="side-link" href="./education/">Education</a><a class="side-link" href="./business/">Business</a><a class="side-link" href="./design/">Design</a><a class="side-link" href="./community/">Community</a></section></aside>
+</main>
+<footer class="footer">© 2026 NEXTGEN · One platform, connected.</footer>
+</body></html>
