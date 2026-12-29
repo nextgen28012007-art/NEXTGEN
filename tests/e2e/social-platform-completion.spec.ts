@@ -163,7 +163,8 @@ test("Home Stories use dedicated editor/viewer pages and private expiring media"
   expect(editorJs).toContain("media_type: mediaType");
   expect(viewerJs).toContain('from("home_feed_story_views").upsert');
   expect(viewerJs).toContain('video.addEventListener("ended", () => move(1)');
-  expect(viewerJs).toContain('event.clientX < bounds.left + bounds.width / 2 ? -1 : 1');
+  expect(viewerJs).toContain('if (position < 0.36) move(-1)');
+  expect(viewerJs).toContain('activeMedia.muted = !activeMedia.muted');
   expect(viewerJs).toContain('video.autoplay = true');
   expect(viewerJs).toContain('function closeViewer()');
   expect(migration).toContain("private.can_view_home_feed_story");
