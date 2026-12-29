@@ -1004,3 +1004,290 @@ Developers must define and verify these states for each relevant page:
 - **Live Supabase:** not checked or changed.
 - **Main merge / deployment:** not performed.
 - **Next developer task:** inspect the current Development Branch and Main router/components, map this page inventory to existing files, report conflicts and implementation gaps, then propose an implementation sequence without removing working functionality.
+
+
+## 19. Binding Layout & Behavior Contract — Developer Must Follow
+
+**Purpose:** Remove ambiguity for implementation. This section is the binding placement and behavior contract for the Profile experience. Sections 3–18 define product decisions and page inventory; this section defines where each visible control belongs, what it does, where it navigates, and which changes require Owner approval.
+
+### 19.1 Authority, precedence, and change control
+
+- Treat the approved page order, page inventory, component placement, navigation, and interaction rules in Sections 18 and 19 as the canonical Profile UX specification.
+- Developers must not independently move a feature to another page, change the order of major Profile sections, remove a specified control, add an unapproved top-level navigation item, or replace a dedicated editor with an unrelated combined page.
+- Do not redesign, simplify away, rename, regroup, or relocate specified UI elements merely because a different arrangement is easier to code.
+- If the existing application architecture conflicts with this specification, first document the exact conflict, affected route/component, existing behavior/data, proposed smallest safe reconciliation, and migration risk. Do not silently change the approved UX.
+- Any proposed change to page placement, major layout, navigation, user flow, privacy control location, or interaction semantics requires explicit Owner approval before implementation.
+- Routine implementation details that do not change the approved visible layout or behavior (for example internal component decomposition, accessible markup, performance improvements, or responsive CSS mechanics) may be chosen by the developer, provided all acceptance criteria remain satisfied.
+- Preserve working features and existing user data. Do not delete or replace a current working route/editor until its replacement is implemented, data-mapped, tested, and approved for cutover.
+- This is a product/UX contract, not permission to merge to Main, modify live Supabase, or deploy.
+
+### 19.2 Global placement rules
+
+- Main Profile is the canonical profile presentation for both the owner and visitors. Do not create competing profile layouts or duplicate profile data sources.
+- Edit Profile is a hub that links to dedicated editors; it is not a second Main Profile and must not display every editable field as one giant form.
+- Profile visibility, connection mode, and message permissions belong under Settings > Privacy > Profile & Connections (the canonical settings area in Section 18). Do not scatter duplicate controls across unrelated pages.
+- Individual profile field privacy selectors appear beside the field or record being edited, not in a detached global panel where users cannot tell which data they govern.
+- Content audience controls belong in the relevant content creation/edit flow: Post audience in Create Post, Story audience in Create Story, Album/Photo audience in the relevant Album/Photo flow.
+- Gallery access is an action inside the relevant creation flow. It is not a new main navigation destination and does not add a fourth item to the Profile Add menu.
+- All pages must show only data authorized for the current viewer. A hidden field must not be sent to the client and merely hidden with CSS.
+
+### 19.3 Main Profile — exact placement and behavior contract
+
+Render the following sections in this exact vertical order on the single canonical Profile page:
+
+| Order | Component | Exact placement | Owner action | Visitor behavior |
+|---|---|---|---|---|
+| 1 | Cover Photo | Top of Profile, full content width | Edit control opens Cover Photo Editor | Show only authorized cover or neutral fallback |
+| 2 | Profile Picture | Overlap lower edge of Cover Photo | Tap/edit control opens Profile Photo Editor | Show only authorized avatar or neutral fallback |
+| 3 | Identity | Immediately below/alongside avatar according to breakpoint: Full Name, then generated Username | No username editing here | Read-only authorized identity |
+| 4 | Bio | Directly below Identity | Edit opens Bio Editor | Show only if field audience permits |
+| 5 | Main action row | Directly after Bio | Edit Profile; overflow/settings shortcut | Add Friend OR Follow (never both), plus Message only if separately allowed |
+| 6 | Add menu | Immediately after owner action row | Exactly Story, Post, Text; each opens its dedicated creation route | Not shown to visitors |
+| 7 | About summary | Below Add menu | Edit About opens Edit Profile hub or relevant editor | Show only individually authorized fields; omit hidden fields without placeholders/counts |
+| 8 | My Content tabs | Below About | All Posts and Photos | Same tabs, authorized content only; Reels remains disabled/hidden |
+| 9 | Tab content | Directly below selected tab | Owner sees permitted management actions | Visitor sees only content authorized by profile, content audience, and block rules |
+
+Additional fixed rules:
+- Do not move About above the identity/action region or place the content tabs before About.
+- Do not put Friends, Reels, Photo Album, or Gallery as Add-menu entries.
+- Photo Album creation is reached from the Photos area, not by expanding the Add menu.
+- Story creation is reached from Add > Story; Post creation from Add > Post; text composition from Add > Text.
+- The owner-only Edit Profile entry must not appear in visitor mode.
+- Keep empty/loading/error states within the section they belong to; do not let them reorder the page.
+
+### 19.4 Edit Profile hub — exact row order and destinations
+
+The Edit Profile hub contains only navigation rows/cards in this exact order:
+
+| Order | Row label | Opens | What the destination edits |
+|---|---|---|---|
+| 1 | Profile Picture | Profile Photo Editor | Avatar media, crop/position, field audience |
+| 2 | Cover Photo | Cover Photo Editor | Cover media, crop/position, field audience |
+| 3 | Bio | Bio Editor | Bio text and its audience |
+| 4 | Personal Details | Personal Details Editor | DOB, Gender, Relationship Status; independent audience per field |
+| 5 | Location | Location Editor | Hometown, general Current City/Area, Country; independent audience per field |
+| 6 | Education | Education Manager | List and manage multiple education records |
+| 7 | Work & Profession | Work Manager | List and manage multiple work records |
+| 8 | Skills & Interests | Skills & Interests Editor | Skills, hobbies/interests, languages according to their defined privacy granularity |
+| 9 | Website & Social Links | Links Manager | Add/edit/remove each supported URL and set audience per link |
+
+Each row:
+- Shows an owner-only summary of saved values, if a summary is useful.
+- Has one clear Edit/open affordance and a visible destination.
+- Must not expose private values to visitors or public API responses.
+- Returns to the Edit Profile hub on Save/Cancel where appropriate; the user can then return to Main Profile.
+- Do not duplicate field editing controls in the hub itself.
+
+### 19.5 Dedicated editor — standard page anatomy
+
+Every dedicated editor follows this consistent top-to-bottom structure unless a page-specific section below specifies otherwise:
+
+1. Back navigation with the exact source page preserved.
+2. Page title that names the data being edited.
+3. Short explanation of what the data is used for.
+4. Field label and input/control.
+5. The privacy selector adjacent to the relevant field or record, with exactly Public / Only Friends / Only Me.
+6. Inline validation/error message beside the invalid control.
+7. Save and Cancel actions at the bottom of the form; on mobile, actions may use a safe sticky footer only if it does not cover fields or keyboard content.
+8. Saving, success, and failure states; never show success until the server confirms persistence.
+
+Field behavior:
+- Save the field/record and its audience as one logical operation. If either fails, do not leave a misleading partial success state.
+- Do not silently reset privacy to a default when editing an existing value.
+- For multi-record Education and Work, each existing record retains its own audience. A section default, if implemented, applies only to newly created records.
+- Never include email, phone, exact home address, live location, or account/security metadata in ordinary profile editors.
+
+### 19.6 Page-specific editor placement and controls
+
+**A. Profile Photo Editor**
+- Top: page title and current avatar preview.
+- Main area: Choose Photo action opens system Photo Picker; selected image appears in preview.
+- Below preview: supported crop/position adjustment; Replace and Remove actions.
+- Below media controls: privacy selector for Profile Picture.
+- Bottom: Save and Cancel.
+- No broad persistent Gallery permission request where selected-item picker access is sufficient.
+
+**B. Cover Photo Editor**
+- Top: title and current cover preview using the same crop frame as the Profile.
+- Main area: Choose Photo opens system picker; preview shows responsive crop.
+- Below: reposition/crop and Replace/Remove.
+- Then cover privacy selector.
+- Bottom: Save and Cancel.
+- Do not change the Profile's cover/avatar order or overlap relationship.
+
+**C. Bio Editor**
+- Top: title and brief character guidance.
+- Main: Bio text area and live length guidance.
+- Directly below text area: Public / Only Friends / Only Me selector.
+- Optional preview of how the bio appears in the Profile.
+- Bottom: Save and Cancel.
+
+**D. Personal Details Editor**
+- Render three clearly separated field groups in this order: Date of Birth; Gender; Relationship Status.
+- Each field group contains its own input and its own adjacent privacy selector.
+- Do not use one shared privacy selector for all three fields.
+- Explain that Only Me is the initial default for these fields unless the owner changes it.
+
+**E. Location Editor**
+- Render Hometown; Current City/Area; Country in that order.
+- Each has its own input and adjacent privacy selector.
+- Current City/Area means general area/city only. Do not request or publish exact street address, building, live GPS, or real-time location.
+
+**F. Education Manager**
+- Top: title, short explanation, Add Education button.
+- Main: owner's education records as separate rows/cards, newest/currently studying record appropriately identified without changing privacy.
+- Each record row: institution/program summary, its own privacy indication visible only to owner, Edit and Remove/Archive actions.
+- Add Education opens Education Add/Edit page in create mode.
+- Edit opens the same dedicated page in edit mode for that record.
+- Removing a record requires confirmation and clear outcome; preserve recoverable data according to the platform's deletion policy.
+
+**G. Education Add/Edit page**
+- Form order: Education Type; Institution; Qualification/Program; Field/Subject where relevant; Start Date; End Date or Currently Studying; optional Description; record privacy selector.
+- Save and Cancel at bottom.
+- The record's audience is independent from other education records.
+
+**H. Work & Profession Manager**
+- Top: title, explanation, Add Work/Profession button.
+- Main: separate rows/cards for each current or past role.
+- Each row: role/position and organization summary, owner-only privacy indication, Edit and Remove/Archive actions.
+- Add opens Work Add/Edit in create mode; Edit opens that record in edit mode.
+- Support multiple concurrent and past roles without merging them into one text field.
+
+**I. Work Add/Edit page**
+- Form order: Role Type; Title/Position; Organization/Business (optional); Employment Type; Start Date; End Date or Currently Working; optional Description; record privacy selector.
+- Save and Cancel at bottom.
+- Each work record has independent privacy.
+
+**J. Skills & Interests Editor**
+- Keep three visually distinct groups in this order: Skills; Hobbies & Interests; Languages.
+- Each group has a clear Add action and removable/editable individual entries.
+- Apply privacy at the approved item or group granularity and label it clearly; never imply a privacy selector applies to more items than it actually does.
+- Save and Cancel; preserve existing values during migration.
+
+**K. Website & Social Links Manager**
+- Top: title, explanation, Add Link action.
+- Each link row shows link type/label and URL summary to owner, plus Edit and Remove.
+- Add/Edit form: Link Type; Display Label; URL; per-link privacy selector.
+- Validate and safely render external URLs. Do not execute arbitrary schemes or treat user text as trusted HTML.
+- Save and Cancel.
+
+### 19.7 Settings — canonical location and responsibilities
+
+All account-wide profile and connection policy settings live in the existing Settings > Privacy area. Do not create duplicate settings pages in Profile.
+
+**Profile & Connections page layout:**
+1. Profile Visibility section: Public Profile / Locked Profile switch with clear explanation and current state.
+2. Connection Mode section: Friend Requests OR Followers; never Both. When Locked Profile is ON, Follow mode is unavailable and Friend Requests mode is enforced as defined in Sections 13–15.
+3. Message Permissions section: independent who-can-message control; do not infer Message permission from Friend/Follow mode.
+4. Profile Details Privacy entry: opens the field privacy overview or relevant dedicated field editor; the actual field selectors remain adjacent to fields in their editors.
+5. Privacy Preview entry: owner-only preview as Public or accepted Friend; preview must use the same authorization logic and must not fetch hidden field values to the client.
+6. Short explanations and clear saved/error states for each setting.
+
+Do not put per-post or per-story audience controls on this account-wide page. Those controls belong in their creation/edit pages.
+
+### 19.8 Content creation and Profile placement contract
+
+**Create Post**
+- Opened only from Profile Add > Post or another explicitly approved Post entry point.
+- Page order: composer/text area; Add Media action; selected-media preview/reorder/remove; caption/tag controls as supported; Post audience selector; final preview; Publish.
+- Gallery picker is opened from Add Media.
+- Enforce a maximum of 7 images in one Post. Eighth image is rejected with a clear message. Backend validation is mandatory.
+- Video limits are separate product decisions and must not be guessed from the image limit.
+
+**Write Text**
+- Opened from Profile Add > Text.
+- Dedicated text composer with audience selector, preview, Publish, and Cancel.
+- It must publish through the canonical Post/content service without creating inconsistent duplicate content models.
+
+**Create Story**
+- Opened from Profile Add > Story or an approved Story entry point.
+- Page order: choose Photo / Video / Text; Gallery picker for media; preview/basic supported editing; Story audience selector; Publish.
+- Story count, file size, video duration, and format constraints remain separately configurable only after product approval.
+- Proposed 24-hour active expiry, Archive, and Highlights remain subject to the product decision/status in Section 17; do not silently treat a proposal as implemented.
+
+**Photos & Albums**
+- Opened from Profile > Photos tab.
+- Owner sees Create Album and album management controls; visitors see only authorized albums/photos.
+- Album Create/Edit page order: Album Name; Description; Choose Photos from Gallery; selected photo preview/reorder/remove; Cover Photo selection; audience/privacy; Save/Publish.
+- Album and individual photo privacy must be represented accurately. Do not apply the Post's 7-image cap to Albums.
+- Photo Viewer opens by selecting an authorized photo from the Photos grid/album. Show only permitted caption, reactions/comments, and owner actions.
+
+**Story viewing and management**
+- Story Viewer is opened from an authorized active Story surface/avatar.
+- Viewer controls are limited to permitted navigation, reaction/reply, and owner management.
+- Story Archive and Highlights are owner-managed destinations; they must not appear as extra Main Profile Add-menu choices.
+- Story viewer list is owner-only; never expose viewer identities or hidden story metadata to unauthorized people.
+
+### 19.9 Navigation map — exact entry and return behavior
+
+| Starting location/action | Destination | Back/return behavior |
+|---|---|---|
+| User Panel > Profile | Main Profile (owner mode) | Return to prior User Panel context |
+| Tap another user's name/avatar anywhere | Canonical Main Profile (visitor mode) | Return to exact originating surface and scroll position |
+| Main Profile > Edit Profile | Edit Profile hub | Back to Main Profile |
+| Edit Profile hub > a row | Corresponding dedicated editor/manager | Back to Edit Profile hub |
+| Education Manager > Add/Edit | Education Add/Edit | Save/Cancel returns to Education Manager |
+| Work Manager > Add/Edit | Work Add/Edit | Save/Cancel returns to Work Manager |
+| Main Profile > Add > Post | Create Post | Cancel returns to Main Profile; successful publish opens/returns to the resulting post context |
+| Main Profile > Add > Text | Write Text | Cancel returns to Main Profile; successful publish opens/returns to the resulting post context |
+| Main Profile > Add > Story | Create Story | Cancel returns to Main Profile; successful publish returns to authorized Story/Profile context |
+| Main Profile > Photos tab | Photos & Albums | Back to Main Profile with Photos tab selected |
+| Photos & Albums > Create/Edit Album | Album Create/Edit | Save/Cancel returns to Photos & Albums |
+| Photos grid/album > select photo | Photo Viewer | Back to same grid/album and scroll position |
+| Active Story surface > select Story | Story Viewer | Close returns to originating surface |
+| Settings > Privacy > Profile & Connections | Profile & Connections | Back to existing Privacy settings |
+| Profile & Connections > Privacy Preview | Owner-only preview | Close returns to Profile & Connections |
+
+All navigation must preserve authentication, viewer identity, origin context, and authorization. Do not create a new route if an equivalent canonical route already exists; map the existing route to this contract.
+
+### 19.10 Responsive layout is adaptation, not permission to relocate features
+
+- Mobile: single column, same section order; compact action row may wrap; Add menu may use a sheet; editor controls stack vertically; sticky save controls must not obscure content.
+- Tablet: same semantic order; independent form fields may use two columns only when labels and adjacent privacy controls remain clear.
+- Desktop: centered readable profile width; optional authorized About summary column only if it does not duplicate or reveal data; same primary order and same control destinations.
+- Responsive adaptation may change widths, spacing, wrapping, and grid column count. It must not change feature ownership, move a control to another page, change the order of major Profile sections, or introduce a different user flow.
+- Accessibility, keyboard/focus, contrast, screen-reader labels, and no horizontal overflow are required at all breakpoints.
+
+### 19.11 Developer implementation handoff template — required for every page
+
+Before implementing each page, developer must be able to fill in and review this checklist:
+
+- Page name and canonical route:
+- Entry point(s):
+- Exit/back destination(s):
+- Owner or visitor mode:
+- Exact component order:
+- Each button/control and its action:
+- Data fields read and written:
+- Privacy selector scope:
+- Server/RLS/storage authorization:
+- Loading, empty, error, success, retry, and cancel states:
+- Responsive behavior:
+- Existing component/route/data being reused:
+- Existing behavior/data that must be preserved:
+- Automated and multi-account acceptance tests:
+- Any conflict with this Blueprint and Owner decision required:
+
+If any of these are unknown, mark the page as not ready for implementation and ask for clarification rather than inventing behavior.
+
+### 19.12 Layout change request process
+
+A developer who believes a placement or flow must change must submit:
+1. Exact section/page/control affected.
+2. Why the specified design cannot be implemented safely or compatibly.
+3. Evidence from the existing router, component, data model, accessibility, or security constraints.
+4. At least one smallest-change alternative that preserves the user experience.
+5. Impact on existing users, saved data, routes, privacy, and tests.
+6. Explicit Owner approval before changing the canonical UX.
+
+No silent layout drift. No unapproved relocation. No removal of specified functionality. No implementation shortcut that weakens privacy/security.
+
+### 19.13 Final status of this contract
+
+- **Placement and behavior contract:** specified in this section.
+- **Canonical page inventory and route concepts:** specified in Section 18.3 and detailed in Section 19.
+- **Developer freedom:** limited to implementation mechanics that preserve the approved visible UX, behavior, accessibility, and security.
+- **Visual mockups/pixel-level screen designs:** not created by this text contract.
+- **Application code, database, RLS, storage, tests, Main branch, and live Supabase:** not changed or verified by adding this architecture section.
+- **Implementation status:** pending developer audit and implementation.
+- **Change authority:** any material UX/layout/navigation change requires explicit Owner approval.
