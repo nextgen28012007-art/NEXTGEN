@@ -181,7 +181,7 @@ a:focus-visible,button:focus-visible,input:focus-visible,textarea:focus-visible{
 /* Friend Requests navigation badge */
 .ng-nav a .ng-friend-request-count{display:inline-flex;align-items:center;justify-content:center;min-width:17px;height:17px;padding:0 5px;border:1px solid #8dbfe6;border-radius:999px;background:#e4f3ff;color:#000;font-size:10px!important;font-weight:900;line-height:1}
 .ng-nav a .ng-friend-request-count[hidden]{display:none}
-@media(max-width:700px){.ng-nav{grid-template-columns:repeat(7,minmax(0,1fr))}.ng-nav a .ng-friend-request-count{min-width:15px;height:15px;padding:0 4px;font-size:9px!important}}
+@media(max-width:700px){.ng-nav{grid-template-columns:repeat(5,minmax(0,1fr))}.ng-nav a .ng-friend-request-count{min-width:15px;height:15px;padding:0 4px;font-size:9px!important}}
 
 /* Home Feed privacy controls */
 .ng-audience-control{display:grid;gap:6px;margin:12px 0;color:#315a78;font-size:13px;font-weight:750}
@@ -202,3 +202,15 @@ a:focus-visible,button:focus-visible,input:focus-visible,textarea:focus-visible{
 .ng-feed-more{display:block;width:100%;min-height:42px;margin:14px 0;padding:10px 16px;border:1px solid #b8d6eb;border-radius:12px;background:#f0f8fe;color:#176eaa;font-weight:800;cursor:pointer}
 .ng-feed-more[hidden]{display:none}
 .ng-feed-more:disabled{opacity:.6;cursor:wait}
+
+
+/* Unified five-destination social navigation and topbar quick actions */
+.ng-top-actions{display:flex;align-items:center;justify-content:center;gap:8px;flex:0 0 auto;margin-left:auto}
+.ng-icon-action{display:grid;place-items:center;width:44px;height:44px;border:1px solid #ffffff55;border-radius:14px;background:#ffffff18;color:#fff;text-decoration:none;font-size:25px;line-height:1;transition:background .18s ease,transform .18s ease}
+.ng-icon-action:hover,.ng-icon-action:focus-visible,.ng-icon-action.is-active{background:#ffffff30;color:#fff;transform:translateY(-1px)}
+.ng-account{margin-left:0}
+@media(max-width:700px){
+ .ng-top-actions{margin-left:auto;gap:6px}
+ .ng-icon-action{width:39px;height:39px;border-radius:12px;font-size:23px}
+ .ng-account{margin-left:0}
+}
