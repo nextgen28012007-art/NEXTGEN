@@ -43,6 +43,7 @@ Legacy MySQL/Firebase/Laravel files are not the active backend. No deployed Lara
 ## Architecture and implementation documentation
 
 - [Authoritative architecture](docs/ARCHITECTURE.md)
+- [Accepted architecture decisions](docs/ARCHITECTURE_DECISIONS.md)
 - [Page-by-page blueprint](docs/PAGE_BY_PAGE_BLUEPRINT.md)
 - [Button-by-button navigation map](docs/BUTTON_NAVIGATION_MAP.md)
 - [Actual repository structure](docs/PROJECT_STRUCTURE.md)
