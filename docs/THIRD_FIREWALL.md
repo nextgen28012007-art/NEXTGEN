@@ -1,5 +1,7 @@
 # NEXTGEN Third Firewall — database privilege isolation
 
+> **DATED SECURITY CHANGE NOTE.** Treat this as a migration proposal/status note, not proof that the migration is applied or production is protected. Verify current migration history and live grants before relying on it. Current acceptance must cover ordinary User Panel users and approved Business workspace membership. Admin/Owner/Super Admin/Admin/Moderator UI flows are deferred and must not be added to satisfy this document.
+
 ## Purpose
 
 The third firewall is the database privilege boundary. It complements (and does not replace) the Cloudflare edge layer and the application/backend enforcement layer.
@@ -43,7 +45,7 @@ select
 
 Also verify:
 - Public tables still have RLS enabled and intended policies.
-- Owner, Super Admin, Admin, Moderator, and ordinary-user flows still work with separate test accounts.
+- Ordinary User Panel authentication and approved Business workspace membership/tenant-isolation flows still work with separate test accounts. Do not create deferred Admin/Owner/Super Admin/Admin/Moderator UI flows for this check.
 - The existing AI, payment, education, business, and community flows pass their regression tests.
 - The Cloudflare Worker/WAF and production response headers are checked independently; repository SQL cannot enable Cloudflare dashboard controls.
 
