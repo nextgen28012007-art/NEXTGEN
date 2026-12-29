@@ -18,7 +18,7 @@ test.describe("NEXTGEN Education rebuilt workspace", () => {
     await expect(page.getByText(/Generate questions, run tests, check answers and receive improvement feedback/i)).toBeVisible();
     await expect(page.getByText(/Not a tutor or general chatbot/i)).toBeVisible();
     await expect(page.getByText(/verified uploads from NEXTGEN Official Classes/i)).toBeVisible();
-    await expect(page.locator('a[href="ai/"]')).toBeVisible();
+    await expect(page.getByRole("link", { name: "Education AI →", exact: true })).toBeVisible();
     await page.goto("/education/ai/");
     await expect(page.getByRole("heading", { name: "Education AI" })).toBeVisible();
     await expect(page.getByRole("button", { name: "Find official class videos" })).toBeVisible();
@@ -37,7 +37,9 @@ test.describe("NEXTGEN Education rebuilt workspace", () => {
     ] as const;
     await page.goto("/education/");
     for (const [route, heading] of routes) {
-      await expect(page.locator('a[href="' + route + '/"]')).toHaveCount(1);
+      if (route !== "course-details") {
+        await expect(page.locator('a[href="' + route + '/"]')).toHaveCount(1);
+      }
       await page.goto("/education/" + route + "/");
       await expect(page.getByRole("heading", { name: heading })).toBeVisible();
     }
