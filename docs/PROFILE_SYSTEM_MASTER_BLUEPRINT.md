@@ -3928,3 +3928,73 @@ The release is accepted only when:
 - The event-by-event catalog, row anatomy, filters, settings, inline-action rules, and release acceptance criteria are specified.
 - Existing application UI, event producers, notification schema, push provider, and repository implementation have not been inspected or changed by this architecture addition.
 - This section does not authorize Main merge, production deployment, or live Supabase changes.
+
+## 27.23 Canonical page and route inventory — Owner direction
+
+**Initial module scope: exactly 5 dedicated logical pages.** Notification detail is not a separate generic page; a notification opens the canonical destination owned by its source module. Dialogs, filter chips, popovers, and OS settings are not additional NEXTGEN pages.
+
+| ID | Page | Route concept | Purpose |
+|---|---|---|---|
+| N01 | Notifications Center | /notifications | One inbox: All, Unread, categories, date groups, pagination, row actions |
+| N02 | Notification Preferences | /notifications/settings | In-app/push category controls, privacy previews, quiet hours if enabled |
+| N03 | Notification Devices | /notifications/devices | Manage own push-enabled device registrations and revoke a device |
+| N04 | Muted Sources | /notifications/muted | Unified view of own muted conversations/groups/channels; unmute |
+| N05 | Notification Help & Status | /notifications/help | Explain delivery, unread state, OS permission and safe troubleshooting |
+
+The global bell opens N01. N01 settings opens N02. N02 links to N03, N04, N05. If an existing canonical app Settings or Devices/Sessions page already owns the same task, integrate/reuse it rather than creating a duplicate. Document any reduced page count and exact route mapping before coding. Never create a second inbox or one page per notification category.
+
+## 27.24 Notification tap → exact destination routing
+
+| Notification | Destination on row tap | Inline action |
+|---|---|---|
+| Friend Request Received | Friends → Received Requests, focused on request | Accept / Decline only while pending |
+| Friend Request Accepted | Actor's canonical Profile or Friends list | None |
+| Follow event (if enabled) | Actor's canonical Profile | None |
+| Post Reaction / Reaction summary | Canonical Post detail, relevant context | None |
+| Comment | Canonical Post detail, focused on comment | None |
+| Reply | Canonical Post detail, focused on reply thread | None |
+| Mention | Canonical Post/Comment/Story and mention context | None |
+| Direct Share | Shared Post detail if authorized | None |
+| Tag Request | Tag Review for pending request | Approve / Reject while pending |
+| Tag Approved/Rejected | Canonical Post/Profile context if visible | None |
+| Personal Message | Existing Personal Chat | None; message request goes to Requests |
+| Group Message | Existing Group Chat | None |
+| Channel Post | Existing Channel View | None |
+| Message Request | Messages → Requests, focused on request | Accept/Delete in request workflow |
+| Group Invitation | Existing Group Invitation/Details | Accept/Decline while pending |
+| Join Request Decision | Existing Group/Community destination | None |
+| Group Role/Membership Change | Existing Group/Community destination | None |
+| Education event | Existing Course/Class/Exam/Assignment destination defined by Education | Only source-approved action |
+| Account/Security alert | Existing Account → Security/Devices destination | Only account-approved action |
+| Moderation/Report status | Existing Report Status/Appeal destination, if entitled | None unless approved appeal flow |
+
+A notification is never an access token. Every destination reauthorizes current access. If the source is deleted or access is revoked, show a neutral unavailable state; never display cached private content. Inline action and row navigation are mutually exclusive.
+
+## 27.25 Dedicated page behavior
+
+### N01 — Notifications Center
+One inbox opened from the global bell. Default All; filters All, Unread, Friends, Posts, Messages, Groups, Education (only if enabled), Account & Security. Group by New/Today/Earlier, newest first, stable cursor pagination. Mark All Read, row Mark Read/Unread, and Dismiss only if supported by retention policy. Include loading, empty, no-results, offline, error, stale-destination and session-expired states. Back preserves useful filter and scroll state.
+
+### N02 — Notification Preferences
+Separate in-app and push controls by category; preview privacy defaults to Hide Details; quiet hours only if enabled and timezone-aware. Source mutes may override global delivery. Essential security alerts follow account policy and cannot be silently disabled. Persist via authorized backend/Supabase operations.
+
+### N03 — Notification Devices
+Show only the signed-in user's own registered push devices, safe device label/platform and last-active time. Never show push tokens. Allow revoking a device with confirmation. Reuse canonical Account → Devices/Sessions if it already owns device management; do not duplicate device registry UI.
+
+### N04 — Muted Sources
+Show only sources this user muted and can still access: conversations, groups, channels, and approved source types. Allow unmute. Reuse Messages/Groups canonical mute state; no second mute database and no visibility into another user's mute state.
+
+### N05 — Notification Help & Status
+Explain in-app versus push, unread count, mute, quiet hours, and preview privacy. Show OS permission state only when the platform exposes it; provide safe OS-settings guidance. Never expose tokens, secrets, or private payloads.
+
+## 27.26 Navigation and page-count acceptance criteria
+1. Exactly one notification inbox (N01).
+2. Five dedicated logical pages N01–N05, subject to reuse of existing canonical Settings/Devices destinations; document any consolidation before coding.
+3. No generic notification-detail page and no page per category.
+4. Every enabled event maps to an existing canonical source route with a safe object/context reference.
+5. Back returns to the previous location and preserves list state.
+6. Inline actions do not trigger row navigation and are idempotent.
+7. No duplicate preferences, device, mute, or account-security systems.
+8. All routes authenticate and reauthorize; stale/unauthorized targets show a neutral unavailable state.
+9. Developer handoff must record actual repository route, owning module, parameters, authorization, entry point, and Back behavior.
+10. Illustrative route concepts must map to existing canonical routes where available; do not create parallel routes just to match names.
