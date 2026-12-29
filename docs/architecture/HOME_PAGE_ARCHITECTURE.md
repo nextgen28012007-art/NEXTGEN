@@ -931,3 +931,199 @@ The post itself remains independently clickable only through its intended conten
 - [ ] Feed permissions, RLS/backend visibility, block rules and deletion/expiry checks apply to every page and media request.
 
 **Status boundary:** This section records the requested Home Feed architecture only. It is not an implementation or test report. The developer owns code, query/index design, performance measurements, security verification and tests. Main-branch merge and production release remain separate approval steps.
+
+
+## 26. Home Page / News Feed — prioritized architecture completion roadmap
+
+**Purpose:** Organize the remaining Home and News Feed work into a dependency-aware sequence so the developer can inspect the current implementation, preserve working behavior, and complete the highest-value foundations before expanding features. This roadmap is an architecture and handoff plan only. It does not authorize code changes, database migrations, tests, Main-branch merges or production deployment.
+
+### 26.1 Product boundary and page composition
+
+Keep Home focused on the social activities users come to do most often:
+1. Shared global header and primary navigation (owned by the global application shell).
+2. Home heading and feed-scope controls.
+3. Stories tray.
+4. Post composer.
+5. News Feed cards and discussion entry points.
+6. Progressive loading states.
+
+Do not turn Home into a directory of every NEXTGEN module. Profile, Friends, Messaging, Community, Education, Events, Saved, Creator tools and other substantial experiences retain their own dedicated destinations. Home may link to them through the global navigation or a compact discovery rail, but must not duplicate their full workflows.
+
+### 26.2 Work status vocabulary
+
+Every developer handoff and progress report must classify each requirement as one of:
+- **Existing — verified:** present in the current target branch and supported by a reproducible test or evidence.
+- **Existing — unverified:** code or UI appears to exist, but behavior/security has not been demonstrated.
+- **Needs improvement:** a working baseline exists but does not meet the target behavior or quality bar.
+- **Missing:** no adequate implementation exists.
+- **Blocked:** cannot safely proceed until a dependency, product decision or backend capability is resolved.
+
+Do not describe a planned feature as implemented. Do not infer production readiness from the presence of a UI control or code file.
+
+### 26.3 Phase 0 — baseline audit and preservation
+
+**Goal:** Establish the actual state before implementation planning is converted into code tasks.
+
+Developer deliverables:
+- Inspect the latest intended Main and Development branch versions and identify the exact commit being audited.
+- Map Home routes, shared shell, composer, feed query, post card, comments/replies, reactions, sharing, saved/report actions, stories and media storage to their actual files and backend objects.
+- Inspect the complete relevant build, test, browser and server logs before proposing fixes.
+- Record which existing flows work, fail, are partial, or are not covered by tests.
+- Identify duplicate components, stale routes, dead controls, insecure client-only checks and performance bottlenecks.
+- Preserve verified working behavior; propose the smallest safe change for each gap.
+
+**Exit gate:** A baseline matrix with evidence, affected files/services, risks and test coverage is reviewed before feature implementation begins.
+
+### 26.4 Phase 1 — secure feed foundation and reliable reading
+
+**Goal:** Make the core feed trustworthy before adding more engagement formats.
+
+Scope:
+- Verify Public / Friends / Only Me visibility and block rules on every feed query, direct post route, media request, comment, count, preview, notification and realtime event.
+- Verify that one user's private post or conversation-derived content cannot be exposed to another unauthorized account.
+- Complete Section 25 progressive cursor loading: bounded first batch, automatic next-page loading, append-only behavior, deduplication, stable cursor ordering, retry and no forced insertion into the current reading position.
+- Ensure filter/scope changes reset pagination and cannot reuse a cursor from a different query.
+- Define empty, offline, loading, retry, end-of-feed, hidden/deleted and inaccessible states.
+- Verify that new posts do not shift the user's current reading position.
+
+**Exit gate:** Permission tests across multiple accounts and feed scopes pass; pagination has no duplicates or missing-page behavior under concurrent publishing; existing content remains stable during loading and retry.
+
+### 26.5 Phase 2 — consistent post identity, card and core actions
+
+**Goal:** Make every post understandable and every standard action predictable.
+
+Scope:
+- Apply Section 24 author identity rules to all enabled post types: correct publisher identity, avatar/name profile navigation, stable account identifiers, Page/Organization/Community identity handling and accepted co-author attribution.
+- Standardize the post card shell and responsive hierarchy from Section 6 and Section 23.
+- Verify React/Unlike and reaction replacement, real counts, Comment entry, Copy Link, Save, Report, Hide, Edit and Delete according to each viewer's permissions.
+- Ensure overflow actions are separated from primary actions; destructive actions require confirmation.
+- Preserve original author attribution after edits and preserve source audience restrictions on reshares.
+- Restore the originating feed context and scroll position after profile/post navigation where practical.
+
+**Exit gate:** Each visible action has a complete supported flow, correct authorization and a failure state; no decorative or nonfunctional controls are shown as active.
+
+### 26.6 Phase 3 — composer and dependable publishing lifecycle
+
+**Goal:** Make creating a post simple, recoverable and safe.
+
+Scope:
+- Keep the composer immediately above the feed and make the selected audience visible before publishing.
+- Verify text-only and currently supported single-photo publishing first.
+- Define a complete draft, preview, validation, submit, success, failure and retry lifecycle.
+- Prevent duplicate publishing on rapid taps or retry; derive author identity from trusted authentication, never client-supplied labels/IDs.
+- Preserve recoverable text/audience/media selections on failure and safely clean up orphan uploads.
+- Keep unsupported media controls hidden or clearly disabled until their backend pipeline and release gates are met.
+
+**Exit gate:** Text and supported photo flows pass create/read/edit/delete, privacy, retry, duplicate-submit and storage-access checks.
+
+### 26.7 Phase 4 — Stories as a separate short-lived experience
+
+**Goal:** Deliver Stories without confusing them with ordinary feed posts.
+
+Scope:
+- Implement the dedicated tray and the approved story creation/viewing journeys in Section 5.6.
+- Retain the agreed viewer interaction: no visible Next/Previous buttons; tap the right/left side to move between stories; automatic advance after media ends; one clear Close control to exit.
+- Enforce story audience, block, deletion and expiry on the trusted backend; never rely on a client timer to enforce expiry.
+- Keep story replies private through Messaging when enabled.
+- Defer optional archive and viewer-list expansion until privacy and retention policies are explicitly approved.
+
+**Exit gate:** Unauthorized users cannot retrieve story records, thumbnails, media, metadata or notifications; expiry/deletion revokes access; navigation and accessibility work across supported devices.
+
+### 26.8 Phase 5 — media expansion
+
+**Goal:** Expand media only when the storage and delivery path is ready.
+
+Recommended order:
+1. Improve supported photo handling: multiple images/album, ordering, responsive variants, alt text, upload progress and safe removal.
+2. Add video publishing only after server-side type/size/duration validation, protected storage, processing/transcoding, thumbnail generation, playback delivery, moderation and cleanup are specified and tested.
+3. Add accessible media viewer and player controls; explicit user-initiated playback, captions where available, no audio autoplay, reduced-motion and data-saving support.
+
+Do not silently raise the existing photo limits or enable the current video control based only on client-side validation. Final file limits and supported formats must be confirmed by the implementation owner against storage, processing and operational capacity.
+
+**Exit gate:** Media permissions match post permissions; malformed or oversized media is rejected server-side; upload interruption/retry and deletion are safe; off-screen media is not eagerly downloaded.
+
+### 26.9 Phase 6 — conversation and participation quality
+
+**Goal:** Improve meaningful discussion after the core feed and identity are reliable.
+
+Scope:
+- Complete comment/reply behavior: chronological thread, one-level reply depth initially, edit/delete own comment, cancel reply, clear empty/error states and pagination for long discussions.
+- Ensure comments inherit parent-post visibility and never leak through counts, previews, search, notifications or realtime.
+- Add comment reactions or mentions only when their abuse controls, notification preferences and permission rules are defined.
+- For Poll and Question posts, enforce one eligible vote per account, clear open/closed/result visibility rules and server-side participation checks.
+- Keep report and moderation actions private and auditable.
+
+**Exit gate:** Cross-account tests prove no comment, reply, poll result or notification bypasses parent visibility or block rules.
+
+### 26.10 Phase 7 — feed relevance and personal controls
+
+**Goal:** Improve relevance without opaque ranking or manipulative engagement design.
+
+Scope:
+- Launch with a transparent chronological baseline where applicable.
+- Provide clear feed scopes (For You and Friends) and define Latest only if its exact ordering and eligibility rules are documented.
+- Add user controls such as Hide Post, Show Less of This, Mute/Block and “Why am I seeing this?” only when each control changes a real persisted preference or has a clearly explained session-only effect.
+- Explain ranking signals at a high level and provide a way to reset feed preferences.
+- Do not use fake engagement, hidden paid ranking, forced streaks, false urgency, guilt-based notifications or compulsive autoplay.
+- Do not fabricate trending topics, recommendations, counts or social proof.
+
+**Exit gate:** Feed controls have understandable effects, can be reversed/reset where appropriate, and never override privacy or block rules.
+
+### 26.11 Phase 8 — dedicated destinations and restrained discovery
+
+**Goal:** Connect Home to the wider NEXTGEN platform without overcrowding it.
+
+Scope:
+- Keep Friends, Messaging, Community, Profile, Saved, Events, Education and Creator experiences on their own routes/pages.
+- Use the global navigation and a compact optional Explore rail for discovery.
+- Show recommendations only when based on real eligible data and a documented reason; do not show sample/fake counts.
+- Ensure each destination preserves the correct account, permissions and return-to-feed context.
+
+**Exit gate:** Navigation destinations are real and responsive; Home does not duplicate or embed full workflows belonging to other modules.
+
+### 26.12 Phase 9 — accessibility, responsiveness, performance and release readiness
+
+**Goal:** Verify the complete experience under realistic usage conditions.
+
+Required checks:
+- Mobile, tablet and desktop layouts; keyboard-only operation; screen-reader names/status announcements; visible focus; touch target sizing.
+- Reduced-motion and data-saving preferences; no horizontal page overflow; no unexpected scroll jumps.
+- Slow, intermittent and offline network behavior; upload cancellation/retry; loading and error recovery.
+- Feed query performance, cursor/index suitability, media transfer size, layout shift and memory use on lower-capability devices.
+- Security tests for RLS/backend authorization, IDOR attempts, private media URLs, XSS-safe text/link previews, block enforcement, deletion/expiry and realtime authorization.
+- Automated tests for critical flows plus documented manual cross-account/device verification.
+- Review complete CI/build/test logs and record unresolved failures rather than suppressing or bypassing them.
+
+**Exit gate:** Developer provides test evidence, performance observations, security findings, known limitations and rollback/recovery notes. Only then may a separate release proposal be prepared.
+
+### 26.13 Priority summary and dependency order
+
+| Priority | Workstream | Depends on |
+|---|---|---|
+| P0 | Baseline audit and preservation | None |
+| P1 | Secure feed foundation and progressive loading | P0 |
+| P2 | Author identity, post cards and core actions | P0–P1 |
+| P3 | Composer and reliable publishing | P1–P2 |
+| P4 | Stories | P1; protected media and expiry rules |
+| P5 | Photo/video media expansion | P3; protected media pipeline |
+| P6 | Comments, replies and participation | P1–P2 |
+| P7 | Feed relevance and personal controls | P1; real preference model |
+| P8 | Dedicated destinations and restrained discovery | Global route/permission contracts |
+| P9 | Full accessibility, performance, security and release verification | All enabled workstreams |
+
+This is a dependency-aware order, not a demand to build every feature at once. If the baseline audit finds a secure, tested implementation already exists, preserve it and mark it verified rather than rebuilding it. If a prerequisite fails, pause the dependent feature and report the blocker.
+
+### 26.14 Required developer progress report
+
+For every phase, report:
+1. What was inspected and the exact branch/commit.
+2. Existing behavior preserved.
+3. Items implemented versus merely planned.
+4. Files/services changed and why.
+5. Tests run, full relevant results and failures.
+6. Security/privacy evidence and unresolved risks.
+7. Performance/accessibility observations.
+8. Remaining work and the next dependency.
+9. Whether the work is Development Branch only, merged to Main, or deployed.
+
+**Final authority boundary:** This roadmap is architecture only. The developer owns all code, schema, migrations, tests and implementation. No Main-branch merge, production deployment or live Supabase change is authorized by this document; each requires the user's separate explicit approval.
