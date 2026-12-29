@@ -25,10 +25,11 @@ This package consolidates the platform-wide architecture decisions and Developer
 11. [Integration, Performance & Recovery Plan](11-integration-performance-recovery.md)
 12. [Developer Tasks, Testing & Release Acceptance](12-developer-tasks-testing-release-acceptance.md)
 13. [Canonical Architecture Gap Closure & Detailed Handoff](13-canonical-architecture-gap-closure.md)
+14. [Repository Discovery Baseline](14-repository-discovery-baseline.md)
 
 ## Authority and conflict resolution
 
-The latest explicit Owner instruction takes precedence, followed by this canonical architecture package. Document 13 is the detailed page/data/API/UI addendum and the conflict-resolution layer for older drafts. Historical documents remain source records; do not treat superseded content in them as current scope.
+The latest explicit Owner instruction takes precedence, followed by this canonical architecture package. Document 13 is the detailed page/data/API/UI addendum and the conflict-resolution layer for older drafts. Document 14 is a read-only repository snapshot audit. Historical documents remain source records; do not treat superseded content in them as current scope.
 
 The following are authoritative:
 - **Calling:** DEC-08/DEC-09 include one-to-one and group voice/video calling inside Messages, not a separate module.
