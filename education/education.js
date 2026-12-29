@@ -28,11 +28,35 @@ function renderCourses(){
 function renderClasses(){
  const root=$("classGrid");root.replaceChildren();
  if(!classes.length){empty(root,"No video classes have been published yet.");return}
- classes.forEach(item=>{const card=node("article","class-card");const frame=node("iframe");frame.src="https://www.youtube-nocookie.com/embed/"+encodeURIComponent(item.video_id);frame.title=item.title;frame.loading="lazy";frame.referrerPolicy="strict-origin-when-cross-origin";frame.allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share";frame.allowFullscreen=true;card.append(frame,node("h3","",item.title),node("p","",[item.subject,item.semester].filter(Boolean).join(" · ")));const a=node("a","", "Watch on YouTube ↗");a.href=item.youtube_url;a.target="_blank";a.rel="noopener noreferrer";card.append(a);root.append(card)});
+ classes.forEach(item=>{const card=node("article","class-card");const frame=node("iframe");frame.src="https://www.youtube-nocookie.com/embed/"+encodeURIComponent(item.video_id);frame.title=item.title;frame.loading="lazy";frame.referrerPolicy="strict-origin-when-cross-origin";frame.allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share";frame.allowFullscreen=true;card.append(frame,node("h3","",item.title),node("p","",[item.subject,item.chapter].filter(Boolean).join(" · ")));const a=node("a","", "Watch on YouTube ↗");a.href="https://www.youtube.com/watch?v="+encodeURIComponent(item.video_id);a.target="_blank";a.rel="noopener noreferrer";card.append(a);root.append(card)});
 }
+
+async function findOfficialVideos(){
+ const query=$("educationVideoQuery")?.value?.trim()||"";
+ const root=$("educationAiVideoResults"),button=$("educationVideoSearch");
+ if(!query){empty(root,"Enter a subject, chapter or topic to find an official class video.");return}
+ button.disabled=true;button.textContent="Searching…";
+ try{
+  const {data,error}=await sb.functions.invoke("education-ai-videos",{body:{query}});
+  if(error)throw error;
+  const videos=Array.isArray(data?.videos)?data.videos:[];
+  root.replaceChildren();
+  if(!videos.length){empty(root,"No matching published video is currently available on the official NEXTGEN channel.");return}
+  videos.forEach(video=>{
+   const item=node("article","official-video-result");
+   const title=node("strong","",video.title);
+   const meta=node("p","",[video.subject,video.chapter].filter(Boolean).join(" · ")||"NEXTGEN Official Classes");
+   const link=node("a","","Watch official class ↗");
+   link.href=video.url;link.target="_blank";link.rel="noopener noreferrer";
+   item.append(title,meta,link);root.append(item);
+  });
+ }catch(error){console.error("Official Education video lookup failed",error);empty(root,"Official video suggestions are temporarily unavailable.")}
+ finally{button.disabled=false;button.textContent="Find official class videos"}
+}
+
 async function load(){
  if(!sb){$("accountState").textContent="Configuration unavailable";empty($("workspaceGrid"),"NEXTGEN database configuration is unavailable.");empty($("courseGrid"),"Courses cannot be loaded right now.");empty($("classGrid"),"Classes cannot be loaded right now.");return}
- const [auth,coursesResult,classesResult]=await Promise.all([sb.auth.getUser(),sb.from("edu_courses").select("id,title,subject,description,education_level,course_code,delivery_mode").eq("status","published").order("created_at",{ascending:false}),sb.from("education_classes").select("id,title,subject,semester,description,youtube_url,video_id,sort_order").eq("is_published",true).order("sort_order",{ascending:true}).order("created_at",{ascending:false})]);
+ const [auth,coursesResult,classesResult]=await Promise.all([sb.auth.getUser(),sb.from("edu_courses").select("id,title,subject,description,education_level,course_code,delivery_mode").eq("status","published").order("created_at",{ascending:false}),sb.from("edu_youtube_videos").select("video_id,title,description,subject,chapter,published_at").eq("is_verified",true).eq("privacy_status","public").order("published_at",{ascending:false})]);
  user=auth.data?.user||null;$("accountState").textContent=user?"Signed in":"Guest view";
  if(coursesResult.error){courses=[];empty($("courseGrid"),"Published courses are not available yet.")}
  else courses=coursesResult.data||[];
@@ -51,4 +75,5 @@ async function load(){
 }
 $("courseSearch").addEventListener("input",renderCourses);
 $("levelFilters").addEventListener("click",event=>{const btn=event.target.closest("button[data-level]");if(!btn)return;level=btn.dataset.level;document.querySelectorAll("#levelFilters button").forEach(el=>el.classList.toggle("active",el===btn));renderCourses()});
+if($("educationVideoSearch"))$("educationVideoSearch").addEventListener("click",findOfficialVideos);
 load().catch(error=>{console.error("Education initialization failed",error);toast("Education could not load. Please try again.")});
