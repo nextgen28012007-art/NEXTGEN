@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#eaf5ff"><title>Sign in · NEXTGEN</title>
+<link rel="stylesheet" href="./styles.css">
+<script src="./config.js"></script>
+<script type="module" src="./auth.js"></script>
+</head>
+<body class="auth-page">
+<main class="auth-wrap">
+  <a class="brand" href="./index.html">NEXTGEN</a>
+  <section class="panel auth-panel">
+    <p class="eyebrow">YOUR SOCIAL SPACE</p>
+    <h1 id="auth-title">Welcome back</h1>
+    <p class="muted" id="auth-copy">Sign in to continue to NEXTGEN.</p>
+    <div class="auth-switch"><button type="button" class="selected" id="show-login">Sign in</button><button type="button" id="show-register">Create account</button></div>
+    <form id="login-form">
+      <label>Email<input name="email" type="email" autocomplete="email" required></label>
+      <label>Password<input name="password" type="password" autocomplete="current-password" minlength="8" required></label>
+      <button class="primary wide" type="submit">Sign in</button>
+      <button class="text-button" type="button" id="show-recovery">Forgot password?</button>
+    </form>
+    <form id="register-form" hidden>
+      <label>Display name<input name="displayName" autocomplete="name" maxlength="60" required></label>
+      <label>Email<input name="email" type="email" autocomplete="email" required></label>
+      <label>Password<input name="password" type="password" autocomplete="new-password" minlength="8" required></label>
+      <button class="primary wide" type="submit">Create account</button>
+    </form>
+    <form id="verify-form" hidden>
+      <p class="muted">Enter the 8-digit verification code sent to <strong id="verify-email"></strong>.</p>
+      <label>8-digit code<input name="code" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{8}" minlength="8" maxlength="8" required></label>
+      <button class="primary wide" type="submit">Verify email</button>
+      <button class="text-button" type="button" id="resend-code">Resend code</button>
+    </form>
+    <form id="recovery-form" hidden>
+      <label>Email<input name="email" type="email" autocomplete="email" required></label>
+      <button class="primary wide" type="submit">Send recovery email</button>
+    </form>
+    <p id="auth-status" class="status" role="status" aria-live="polite"></p>
+  </section>
+  <p class="fine-print">Your account and social data are protected by NEXTGEN's server-side access policies.</p>
+</main>
+</body></html>
