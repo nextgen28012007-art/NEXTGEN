@@ -84,6 +84,7 @@
 
 ## Related specifications
 
+- [00 — Developer Start Here](00_DEVELOPER_START_HERE.md) — mandatory first-read index and developer instructions.
 - [Authoritative Architecture](ARCHITECTURE.md)
 - [Page-by-Page Blueprint](PAGE_BY_PAGE_BLUEPRINT.md)
 - [Button-by-Button Navigation Map](BUTTON_NAVIGATION_MAP.md)
