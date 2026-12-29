@@ -37,5 +37,6 @@ async function init() {
     });
   }
   $("storyViewerCard").hidden = false;
+  show("");
 }
 init().catch(() => show("Story could not be opened.", true));
