@@ -22,9 +22,9 @@ async function loadStories() {
   add.setAttribute("aria-label", "Create a story");
   add.append(el("span", "", "Add story"));
   root.append(add);
-  for (const story of groups.values()) {
+  const cards = await Promise.all([...groups.values()].map(async (story) => {
     const { data: signed } = await supabase.storage.from("home-stories").createSignedUrl(story.image_path, 900);
-    if (!signed?.signedUrl) continue;
+    if (!signed?.signedUrl) return null;
     const tile = el("a", "ng-story-tile");
     tile.href = "stories/viewer.html?story=" + encodeURIComponent(story.id);
     const img = el("img");
@@ -32,8 +32,9 @@ async function loadStories() {
     img.alt = "";
     img.loading = "lazy";
     tile.append(img, el("span", "", story.author_label || "NEXTGEN Member"));
-    root.append(tile);
-  }
+    return tile;
+  }));
+  root.append(...cards.filter(Boolean));
 }
 loadStories().catch(() => {
   if (root) root.replaceChildren(el("p", "ng-story-hint", "Stories could not be loaded."));
