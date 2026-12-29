@@ -101,21 +101,25 @@ a:focus-visible,button:focus-visible,input:focus-visible,textarea:focus-visible{
 .ng-card{overflow-wrap:anywhere}
 .ng-primary,.ng-upload,.ng-account,.ng-nav a{ -webkit-tap-highlight-color:transparent }
 @media(max-width:700px){
- body{padding-bottom:calc(82px + env(safe-area-inset-bottom))}
- .ng-topbar{flex-wrap:nowrap;min-height:58px}
+ body{padding-bottom:0}
+ .ng-topbar{position:sticky;top:0;flex-wrap:wrap;min-height:0;gap:8px 10px;padding:9px 12px 10px}
+ .ng-brand{min-height:42px}
+ .ng-brand img{width:132px;height:40px}
+ .ng-top-actions{margin-left:auto}
+ .ng-account{margin-left:0}
  .ng-nav{
-  position:fixed;left:0;right:0;bottom:0;z-index:100;
-  display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:2px;
-  flex:initial;min-width:0;margin:0;padding:7px 6px calc(7px + env(safe-area-inset-bottom));
-  overflow:visible;background:rgba(255,255,255,.98);border-top:1px solid var(--ng-line);
-  box-shadow:0 -8px 26px #174b741a;backdrop-filter:blur(14px)
+  position:relative;left:auto;right:auto;bottom:auto;z-index:auto;order:3;
+  display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:4px;
+  flex:1 0 100%;width:100%;min-width:0;margin:0;padding:7px 6px;
+  overflow:visible;background:#ffffff18;border:1px solid #ffffff35;border-radius:14px;
+  box-shadow:inset 0 1px 0 #ffffff12;backdrop-filter:blur(12px)
  }
  .ng-nav a{min-width:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;
-  padding:7px 2px;border-radius:11px;color:#426487;font-size:10px;line-height:1.1;font-weight:750}
- .ng-nav a span{font-size:19px;line-height:1}
- .ng-nav a.active{background:#eaf5ff;color:#086dcc;box-shadow:none}
- .ng-nav a:hover{background:#f1f8ff;color:#086dcc}
- .ng-account-menu{top:52px}
+  min-height:52px;padding:6px 2px;border-radius:10px;color:#fff!important;font-size:11px;line-height:1.1;font-weight:750}
+ .ng-nav a span{font-size:20px;line-height:1}
+ .ng-nav a.active{background:#ffffff30!important;color:#fff!important;box-shadow:inset 0 0 0 1px #ffffff35}
+ .ng-nav a:hover{background:#ffffff20!important;color:#fff!important}
+ .ng-account-menu{top:56px}
 }
 @media(prefers-reduced-motion:reduce){.ng-nav a{transition:none}}
 
