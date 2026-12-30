@@ -57,6 +57,22 @@ drop trigger if exists design_project_activity_touch on public.design_projects;
 create trigger design_project_activity_touch before update on public.design_projects
 for each row execute function private.touch_design_project_activity();
 
+create or replace function private.touch_design_project_from_asset()
+returns trigger language plpgsql security definer set search_path=''
+as $asset$
+declare v_project uuid;
+begin
+ v_project:=case when tg_op='DELETE' then old.project_id else new.project_id end;
+ update public.design_projects set updated_at=now(),last_activity_at=now(),expires_at=now()+interval '48 hours'
+ where id=v_project;
+ return case when tg_op='DELETE' then old else new end;
+end;
+$asset$;
+revoke all on function private.touch_design_project_from_asset() from public,anon,authenticated;
+drop trigger if exists design_project_asset_activity_touch on public.design_project_assets;
+create trigger design_project_asset_activity_touch after insert or update or delete on public.design_project_assets
+for each row execute function private.touch_design_project_from_asset();
+
 create or replace function private.cleanup_expired_design_projects()
 returns bigint language plpgsql security definer set search_path=''
 as $$
