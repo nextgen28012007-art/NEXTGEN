@@ -44,10 +44,11 @@ function buildNavigation() {
   for (const item of items) nav.append(el("a", { href: route(item.href), ...(item.active() ? { class: "active", "aria-current": "page" } : {}) }, item.label));
   document.body.prepend(nav);
   document.body.prepend(header);
-  account.addEventListener("click", () => {
+  account.addEventListener("click", event => {
+    event.stopImmediatePropagation();
     menu.hidden = !menu.hidden;
     account.setAttribute("aria-expanded", String(!menu.hidden));
-  });
+  }, true);
   document.addEventListener("click", event => {
     if (!header.contains(event.target)) {
       menu.hidden = true;
@@ -63,10 +64,12 @@ function buildNavigation() {
   });
   search.addEventListener("submit", event => {
     event.preventDefault();
+    event.stopImmediatePropagation();
     const q = new FormData(search).get("q")?.toString().trim();
     if (q) location.assign(route("search/") + "?q=" + encodeURIComponent(q));
   });
-  signout.addEventListener("click", async () => {
+  signout.addEventListener("click", async event => {
+    event.stopImmediatePropagation();
     signout.disabled = true;
     try {
       if (!config.supabaseUrl || !config.supabasePublishableKey) throw new Error("Account service is not configured.");
