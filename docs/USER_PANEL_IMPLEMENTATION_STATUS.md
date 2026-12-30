@@ -81,3 +81,11 @@ This document tracks code added on the implementation branch. It is not a test r
 - Community now supports paginated feed loading, searchable/type-filtered Discover Posts, own-post editing, post reports with verified reason/detail limits and duplicate checks, and comment length validation. Groups remain unavailable because verified group/membership tables are absent.
 - Static JavaScript syntax checks passed for `account-page.js`, Business `workspace.js`, and Community `workspace.js`. Browser runtime tests, CI and Owner-led walkthrough remain pending.
 - No live database changes, PR merge or deployment. Subscription & Payment remains deferred and excluded from active scope.
+
+
+## Privacy, Business & Community follow-up — 2026-12-30
+- Privacy: added persisted default audience for new posts (Public/Friends/Only Me) in Privacy settings and wired it into the Home Feed composer. This depends on the branch-only profile-completion migration. Friends-list visibility enforcement remains.
+- Business: Reports now have server-side 50-row pagination, exact matching count, previous/next navigation and current-page CSV export. Dedicated issued invoices and stock-adjustment history still need an approved backend contract.
+- Community: added a branch-only Community Groups migration with owner/member RLS and UI for group discovery, creation, public joining, private join requests, leaving, owner approvals/removal and group posts.
+- Added static E2E coverage for these additions. Live migration, browser runtime verification and Owner-led walkthrough are still pending.
+- No live Supabase changes, PR merge or production deployment.
