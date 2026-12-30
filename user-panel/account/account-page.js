@@ -203,12 +203,14 @@ async function privacy(){
   vf.querySelectorAll("select,button").forEach(x=>x.disabled=true);
  }else{
   for(const [name] of visibilityFields)vf.elements[name].value=visibility?.[name]||"public";
+  vf.elements.default_post_audience.value=visibility?.default_post_audience||"public";
   const save=document.createElement("button");save.type="submit";save.textContent="Save profile visibility";vf.append(save);
   vf.onsubmit=async e=>{
    e.preventDefault();if(!vf.reportValidity())return;save.disabled=true;say("Saving profile visibility…");
    try{
     const payload={user_id:user.id,updated_at:new Date().toISOString()};
     for(const [name] of visibilityFields)payload[name]=vf.elements[name].value;
+    payload.default_post_audience=vf.elements.default_post_audience.value;
     const {error}=await db.from("user_profile_privacy").upsert(payload,{onConflict:"user_id"});
     if(error)throw error;
     say("Profile visibility settings saved.",true);
