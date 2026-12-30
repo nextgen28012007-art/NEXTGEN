@@ -66,6 +66,22 @@ alter table public.education_practice_tests enable row level security;
 alter table public.education_practice_questions enable row level security;
 alter table public.education_practice_answer_keys enable row level security;
 alter table public.education_practice_attempts enable row level security;
+create policy user_mfa_aal2_guard on public.education_practice_tests
+  as restrictive for all to authenticated
+  using ((select private.user_mfa_access_allowed()))
+  with check ((select private.user_mfa_access_allowed()));
+create policy user_mfa_aal2_guard on public.education_practice_questions
+  as restrictive for all to authenticated
+  using ((select private.user_mfa_access_allowed()))
+  with check ((select private.user_mfa_access_allowed()));
+create policy user_mfa_aal2_guard on public.education_practice_answer_keys
+  as restrictive for all to authenticated
+  using ((select private.user_mfa_access_allowed()))
+  with check ((select private.user_mfa_access_allowed()));
+create policy user_mfa_aal2_guard on public.education_practice_attempts
+  as restrictive for all to authenticated
+  using ((select private.user_mfa_access_allowed()))
+  with check ((select private.user_mfa_access_allowed()));
 revoke all on public.education_practice_tests,public.education_practice_questions,
  public.education_practice_answer_keys,public.education_practice_attempts from anon,authenticated;
 grant select,insert,update,delete on public.education_practice_tests to authenticated;
@@ -91,6 +107,7 @@ create or replace function public.save_education_practice_question(
 as $$
 declare v_id uuid;
 begin
+  perform private.require_aal2_if_enrolled();
  if auth.uid() is null or not exists(
   select 1 from public.education_practice_tests where id=p_test_id and user_id=auth.uid()
  ) then raise exception 'Practice test not found'; end if;
@@ -134,6 +151,7 @@ language plpgsql security definer set search_path=''
 as $$
 declare v_count integer;v_duration integer;v_id uuid;v_deadline timestamptz;
 begin
+  perform private.require_aal2_if_enrolled();
  if auth.uid() is null or not exists(
   select 1 from public.education_practice_tests where id=p_test_id and user_id=auth.uid()
  ) then raise exception 'Practice test not found'; end if;
@@ -164,6 +182,7 @@ language plpgsql security definer set search_path=''
 as $$
 declare v_attempt public.education_practice_attempts%rowtype;v_score integer;
 begin
+  perform private.require_aal2_if_enrolled();
  if auth.uid() is null then raise exception 'Authentication required'; end if;
  select * into v_attempt from public.education_practice_attempts
   where id=p_attempt_id and user_id=auth.uid() for update;
