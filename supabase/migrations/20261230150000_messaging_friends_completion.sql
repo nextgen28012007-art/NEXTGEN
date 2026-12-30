@@ -168,7 +168,7 @@ begin
   end if;
   return v_conversation_id;
 end;
-$;
+$$;
 revoke all on function public.create_direct_conversation(uuid) from public, anon;
 grant execute on function public.create_direct_conversation(uuid) to authenticated;
 
