@@ -22,4 +22,4 @@ document.querySelector("#show-login").addEventListener("click",()=>{show("login"
 document.querySelector("#show-register").addEventListener("click",()=>{show("register");message("");});
 document.querySelector("#show-recovery").addEventListener("click",()=>{show("recovery");message("");});
 document.querySelector("#resend-code").addEventListener("click",async()=>{if(!pendingEmail)return;const {error}=await supabase.auth.resend({type:"signup",email:pendingEmail});message(error?.message||"A new verification code has been requested.",!error);});
-supabase.auth.getSession().then(({data,error})=>{if(error){message(error.message);return;}if(data.session)location.replace("./index.html");});
+supabase.auth.getSession().then(({data,error})=>{if(error){message(error.message);return;}if(data.session)finishSignIn().catch(err=>message(err.message||"Please complete sign-in verification."));});
