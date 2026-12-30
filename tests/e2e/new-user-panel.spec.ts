@@ -126,4 +126,55 @@ test.describe("Fresh NEXTGEN User Panel", () => {
     expect(memberScript).toContain('db.rpc("get_member_friends"');
     expect(memberScript).toContain("member.can_view_friends");
   });
+
+  test("Activity page provides filters, pagination and related-page navigation", async ({ request }) => {
+    const page = await request.get("/user-panel/activity/");
+    expect(page.status()).toBeLessThan(400);
+    const html = await page.text();
+    expect(html).toContain('id="activity-filter"');
+    expect(html).toContain('id="activity-prev"');
+    expect(html).toContain('id="activity-next"');
+    const script = await (await request.get("/user-panel/account/account-page.js")).text();
+    expect(script).toContain("async function activity()");
+    expect(script).toContain(".range(offset,offset+pageSize)");
+    expect(script).toContain("groups[filter]");
+  });
+
+  test("Business workspace supports issued invoices and auditable stock adjustments", async ({ request }) => {
+    const script = await (await request.get("/user-panel/business/workspace/workspace.js")).text();
+    expect(script).toContain('db.rpc("issue_business_invoice"');
+    expect(script).toContain('db.rpc("adjust_business_inventory"');
+    expect(script).toContain("business_inventory_movements");
+    const migration = await (await request.get("/supabase/migrations/20261230210000_business_invoices_inventory_ledger.sql")).text();
+    expect(migration).toContain("business_invoices");
+    expect(migration).toContain("business_invoice_items");
+    expect(migration).toContain("business_inventory_movements");
+    expect(migration).toContain("private.can_manage_business_workspace");
+  });
+
+  test("Design workspace persists projects and temporary assets with 48-hour cleanup", async ({ request }) => {
+    const script = await (await request.get("/user-panel/design/workspace/design.js")).text();
+    expect(script).toContain('db.from("design_projects")');
+    expect(script).toContain('db.storage.from("design-temp")');
+    expect(script).toContain("nextgen-design-export-history");
+    const migration = await (await request.get("/supabase/migrations/20261230220000_design_projects_48h_retention.sql")).text();
+    expect(migration).toContain("interval '48 hours'");
+    expect(migration).toContain("cron.schedule");
+    expect(migration).toContain("cleanup_expired_design_projects");
+  });
+
+  test("Education has track filters, private practice assessments and a dedicated AI endpoint", async ({ request }) => {
+    const script = await (await request.get("/user-panel/education/workspace/education.js")).text();
+    expect(script).toContain('db.functions.invoke("education-question-generator"');
+    expect(script).toContain('db.rpc("save_education_practice_question"');
+    expect(script).toContain('db.rpc("submit_education_practice_attempt"');
+    const migration = await (await request.get("/supabase/migrations/20261230230000_education_tracks_practice_assessments.sql")).text();
+    expect(migration).toContain("education_practice_answer_keys");
+    expect(migration).toContain("submit_education_practice_attempt");
+    expect(migration).toContain("track text");
+    const fn = await (await request.get("/supabase/functions/education-question-generator/index.ts")).text();
+    expect(fn).toContain("OPENAI_API_KEY");
+    expect(fn).toContain("auth.getUser()");
+    expect(fn).toContain("Do not tutor");
+  });
 });
