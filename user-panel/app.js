@@ -298,6 +298,12 @@ async function init() {
   if (error) throw error;
   if (!data.session) { location.replace("./auth.html"); return; }
   user = data.session.user;
+  const privacyDefaults = await db.from("user_profile_privacy").select("default_post_audience").eq("user_id", user.id).maybeSingle();
+  if (!privacyDefaults.error && ["public", "friends", "only_me"].includes(privacyDefaults.data?.default_post_audience)) {
+    audienceInput.value = privacyDefaults.data.default_post_audience;
+  } else if (privacyDefaults.error && !["PGRST205", "PGRST204", "42P01"].includes(privacyDefaults.error.code)) {
+    console.warn("Privacy defaults could not be loaded", privacyDefaults.error);
+  }
   $("#welcome-name").textContent = "Welcome to NEXTGEN";
   const savedDraft = localStorage.getItem(DRAFT_KEY);
   if (savedDraft) bodyInput.value = savedDraft;
