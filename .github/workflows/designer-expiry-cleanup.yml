@@ -23,9 +23,14 @@ jobs:
           SUPABASE_ANON_KEY: ${{ secrets.NEXTGEN_SUPABASE_ANON_KEY }}
           DESIGN_CLEANUP_SECRET: ${{ secrets.DESIGN_CLEANUP_SECRET }}
         run: |
+          set -euo pipefail
           test -n "$SUPABASE_URL"
           test -n "$SUPABASE_ANON_KEY"
           test -n "$DESIGN_CLEANUP_SECRET"
+          case "$SUPABASE_URL" in
+            https://*.supabase.co) ;;
+            *) echo "NEXTGEN_SUPABASE_URL must be an HTTPS Supabase project URL"; exit 1 ;;
+          esac
 
       - name: Remove expired Designer projects and Storage assets
         env:
@@ -33,9 +38,20 @@ jobs:
           SUPABASE_ANON_KEY: ${{ secrets.NEXTGEN_SUPABASE_ANON_KEY }}
           DESIGN_CLEANUP_SECRET: ${{ secrets.DESIGN_CLEANUP_SECRET }}
         run: |
-          curl --silent --show-error --fail-with-body \
+          set -euo pipefail
+          response_file="$(mktemp)"
+          trap 'rm -f "$response_file"' EXIT
+          status="$(curl --silent --show-error \
+            --output "$response_file" \
+            --write-out '%{http_code}' \
             --request POST "$SUPABASE_URL/functions/v1/design-project-cleanup" \
             --header "apikey: $SUPABASE_ANON_KEY" \
             --header "Authorization: Bearer $DESIGN_CLEANUP_SECRET" \
             --header "Content-Type: application/json" \
-            --data '{}'
+            --data '{}')"
+          cat "$response_file"
+          if [ "$status" != "200" ]; then
+            echo "Designer cleanup returned HTTP $status; treating this run as failed."
+            exit 1
+          fi
+          jq -e '.failed_project_ids | length == 0' "$response_file" >/dev/null
