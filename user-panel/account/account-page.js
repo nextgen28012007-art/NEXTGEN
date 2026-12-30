@@ -243,11 +243,40 @@ async function privacy(){
   }catch(err){say(err.message||"Account export could not be generated.");}
   finally{exportButton.disabled=false;}
  };
- const requestForm=$("#account-request-form");
+ const requestForm=$("#account-request-form"),requestList=$("#account-request-list");
+ async function loadAccountRequests(){
+  if(!requestList)return;
+  requestList.replaceChildren();
+  const {data:requests,error}=await db.from("user_account_requests").select("id,request_type,status,reason,requested_at,reviewed_at,reviewer_note").eq("user_id",user.id).order("requested_at",{ascending:false}).limit(20);
+  if(error)throw error;
+  if(!requests?.length){requestList.textContent="You have not submitted any account status requests.";return;}
+  for(const item of requests){
+   const card=document.createElement("article");card.className="account-item";
+   const heading=document.createElement("strong");heading.textContent=(item.request_type==="delete"?"Delete account":"Deactivate account")+" · "+item.status;
+   const meta=document.createElement("p");meta.className="account-muted";meta.textContent="Submitted: "+date(item.requested_at)+(item.reviewed_at?" · Reviewed: "+date(item.reviewed_at):"");
+   const reason=document.createElement("p");reason.textContent=item.reason||"No reason provided.";
+   card.append(heading,meta,reason);
+   if(item.reviewer_note){const review=document.createElement("p");review.className="account-muted";review.textContent="Review note: "+item.reviewer_note;card.append(review);}
+   if(item.status==="pending"){
+    const cancel=document.createElement("button");cancel.type="button";cancel.className="secondary";cancel.textContent="Cancel request";
+    cancel.onclick=async()=>{cancel.disabled=true;say("Cancelling request…");try{const{error}=await db.from("user_account_requests").update({status:"cancelled"}).eq("id",item.id).eq("user_id",user.id);if(error)throw error;say("Account request cancelled.",true);await loadAccountRequests();}catch(err){say(err.message||"Request could not be cancelled.");cancel.disabled=false;}};
+    card.append(cancel);
+   }
+   requestList.append(card);
+  }
+ }
  if(requestForm){
-  requestForm.querySelectorAll("input,select,textarea,button").forEach(x=>x.disabled=true);
-  const list=$("#account-request-list");
-  if(list)list.textContent="Account deactivation/deletion requests are not enabled because a verified request workflow and review table are not present in this branch. No request has been submitted.";
+  requestForm.onsubmit=async e=>{
+   e.preventDefault();if(!requestForm.reportValidity())return;
+   const b=requestForm.querySelector('button[type="submit"]');b.disabled=true;say("Submitting account status request…");
+   try{
+    const{error}=await db.from("user_account_requests").insert({user_id:user.id,request_type:requestForm.elements.request_type.value,reason:requestForm.elements.reason.value.trim(),status:"pending"});
+    if(error)throw error;
+    requestForm.reset();say("Your request has been submitted for review. Your account has not been deactivated or deleted.",true);await loadAccountRequests();
+   }catch(err){say(err.message||"Account request could not be submitted.");}
+   finally{b.disabled=false;}
+  };
+  await loadAccountRequests();
  }
 }
 async function activity(){const{data,error}=await db.from("account_activity").select("id,action_code,details,created_at").eq("user_id",user.id).order("created_at",{ascending:false}).limit(50);if(error)throw error;$("#activity-list").innerHTML=data?.length?data.map(x=>'<article class="account-item"><h3>'+esc(x.action_code.replaceAll("."," · "))+'</h3><p class="account-muted">'+esc(date(x.created_at))+'</p></article>').join(""):'<div class="account-item">No account activity has been recorded yet.</div>';}
