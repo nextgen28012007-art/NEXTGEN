@@ -197,4 +197,21 @@ test.describe("Fresh NEXTGEN User Panel", () => {
     expect(migration).toContain("expires_at timestamptz not null");
     expect(migration).toContain("education_practice_answer_keys");
   });
+
+  test("New database migrations have transaction boundaries and valid dollar-quote pairs", async ({ request }) => {
+    const paths = [
+      "20261230210000_business_invoices_inventory_ledger.sql",
+      "20261230220000_design_projects_48h_retention.sql",
+      "20261230230000_education_tracks_practice_assessments.sql",
+      "20261230240000_activity_own_history_delete.sql",
+    ];
+    for (const file of paths) {
+      const response = await request.get("/supabase/migrations/" + file);
+      expect(response.status(), file).toBeLessThan(400);
+      const sql = await response.text();
+      expect(sql.trimStart(), file).toMatch(/^--[\s\S]*?begin;/i);
+      expect(sql.trimEnd(), file).toMatch(/commit;\s*$/i);
+      expect(sql, file).not.toContain("\n$;\n");
+    }
+  });
 });
