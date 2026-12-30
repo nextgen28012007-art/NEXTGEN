@@ -44,14 +44,14 @@ create policy design_temp_owner_delete on storage.objects for delete to authenti
 
 create or replace function private.touch_design_project_activity()
 returns trigger language plpgsql security definer set search_path=''
-as $
+as $fn$
 begin
  new.updated_at:=now();
  new.last_activity_at:=now();
  new.expires_at:=now()+interval '48 hours';
  return new;
 end;
-$;
+$fn$;
 revoke all on function private.touch_design_project_activity() from public,anon,authenticated;
 drop trigger if exists design_project_activity_touch on public.design_projects;
 create trigger design_project_activity_touch before update on public.design_projects
