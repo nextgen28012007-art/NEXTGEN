@@ -15,7 +15,7 @@ Base commit reviewed: `5e4dd63e423208dbb1223fcf1c0149e7c843c402`
 | Area | Implemented | Remaining | Current implementation |
 |---|---:|---:|---|
 | Shared User Panel navigation | 100% implementation | 0% implementation | New shared navigation module is now loaded by all 25 signed-in HTML routes. It renders the NEXTGEN brand, global search, Messages, Notifications with unread badge, Account menu, Sign out, and Home/Profile/Friends/Features/More primary navigation. Active route, keyboard dismissal, outside-click dismissal, focus visibility and mobile layout are implemented. Runtime verification is still pending. |
-| Home feed | 85% implementation | 15% implementation | Text composer with audience, local draft recovery, character count, publish pending/error/success states, feed loading/empty/retry, stable composite pagination, realtime refresh, likes, comments, post detail, reply thread, share, owner edit/delete are implemented. Media upload/preview and report action remain blocked pending verified storage/report backend contracts. Runtime verification is still pending. |
+| Home feed | 100% implementation | 0% implementation | Added image-only or text+image publishing, JPG/PNG/WebP validation (1 MiB), local preview, authenticated private-bucket upload, signed display URLs, upload cleanup on failed post insert, and one-report-per-post reporting with reason/details validation. Existing text composer, audience selection, draft recovery, pagination, realtime refresh, reactions, comments, edit/delete and sharing remain. Migration contracts for private home-feed media and reports already exist in this branch. Runtime verification remains pending. |
 | My Profile | 100% implementation | 0% implementation | Added private profile-media migration with owner-scoped upload/delete and visibility-aware signed reads; avatar and cover upload/preview; per-field visibility for profile, bio, avatar, cover, posts and photos; public member profile RPC; Posts and Photos tabs with profile-visibility enforcement. Migration is committed to this development branch but NOT applied to Supabase. Runtime verification remains pending. |
 | Friends | 95% | 5% | All seven relationship tabs now include request accept/decline/cancel, add/remove friend, follow/unfollow, message, block/unblock; added authoritative counts, realtime refresh, responsive tabs and loading/empty/error/retry states. Pagination beyond the existing 50-row RPC window and runtime verification remain. |
 | Messaging | 55% | 45% | Inbox, conversation open, message send, realtime inserts and read markers exist; older-message pagination, failed-send retry, conversation search and complete block/report states remain. |
@@ -74,7 +74,7 @@ Base commit reviewed: `5e4dd63e423208dbb1223fcf1c0149e7c843c402`
 - Improved Home Feed composer and feed behavior in `user-panel/app.js`: session draft recovery, character counter, duplicate-submit guard, stable two-column cursor pagination, retry state, comment validation, share API/clipboard fallback, owner-only edit/delete, and realtime post refresh.
 - Added a live character counter to the Home composer.
 - No tests/CI run yet, by the agreed build-first workflow. The owner should verify Navigation first, then Home Feed one flow at a time.
-- Navigation is 100% implementation-complete on code inspection, but not yet runtime-verified. Home Feed is 85% implementation-complete; media upload/preview and reporting are not claimed complete because their backend contracts have not been verified.
+- Navigation is 100% implementation-complete on code inspection, but not yet runtime-verified. Home Feed is 100% implementation-complete in code; image upload/preview and reporting have been added against the existing branch migration contracts. Runtime verification is still pending.
 
 
 ## Profile & Friends implementation update — 2026-12-30
@@ -92,3 +92,11 @@ Base commit reviewed: `5e4dd63e423208dbb1223fcf1c0149e7c843c402`
 - Public member profile now uses `get_member_profile` and renders only fields allowed by profile privacy, with Posts/Photos tabs and signed media.
 - The migration is committed to the development branch only. It has NOT been applied to live Supabase. No merge or production deployment.
 - Runtime/browser tests and CI have not been run. Therefore 100% refers to code implementation only; the feature still needs migration approval/application and owner-led runtime verification.
+
+
+## Home Feed completion update — 2026-12-30
+- New User Panel `user-panel/index.html` now exposes an image picker and local preview alongside the text composer. Image-only posts are supported.
+- `user-panel/app.js` validates JPG/PNG/WebP up to 1 MiB, uploads to the private `home-feed` bucket under the signed-in user's folder, stores `image_path`, cleans up uploaded files if the post insert fails, and renders images using short-lived signed URLs.
+- Non-owner posts now expose Report. Reports accept only the supported reason values and up to 1,000 characters of optional detail; duplicate reports are handled.
+- Existing report backend contract is in `supabase/migrations/20261229130000_home_feed_feedback_and_reports.sql`; private media access is in `supabase/migrations/20261228190000_social_platform_completion.sql`. Neither migration has been applied to live Supabase by this work.
+- Code implementation is marked 100%; browser/runtime verification and CI remain pending. No merge or production deployment.
