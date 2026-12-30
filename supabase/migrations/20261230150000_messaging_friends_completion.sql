@@ -123,4 +123,70 @@ with check (
   )
 );
 
+
+-- Prevent opening or retaining access to a direct conversation across a block.
+create or replace function public.create_direct_conversation(p_target_user_id uuid)
+returns uuid
+language plpgsql
+security definer
+set search_path = ''
+as $
+declare
+  v_me uuid := auth.uid();
+  v_conversation_id uuid;
+  v_pair_key text;
+begin
+  if v_me is null then raise exception 'Authentication required'; end if;
+  if p_target_user_id is null or p_target_user_id = v_me then
+    raise exception 'Choose another NEXTGEN user';
+  end if;
+  if not exists (select 1 from public.user_profiles p where p.id = p_target_user_id) then
+    raise exception 'NEXTGEN user not found';
+  end if;
+  if private.has_social_block(v_me, p_target_user_id) then
+    raise exception 'This conversation is not available';
+  end if;
+
+  v_pair_key := least(v_me::text, p_target_user_id::text) || ':' ||
+                greatest(v_me::text, p_target_user_id::text);
+  perform pg_catalog.pg_advisory_xact_lock(pg_catalog.hashtextextended(v_pair_key, 0));
+
+  select m1.conversation_id into v_conversation_id
+    from public.direct_conversation_members m1
+    join public.direct_conversation_members m2
+      on m2.conversation_id = m1.conversation_id
+   where m1.user_id = v_me and m2.user_id = p_target_user_id
+     and (select count(*) from public.direct_conversation_members mx
+           where mx.conversation_id = m1.conversation_id) = 2
+   limit 1;
+
+  if v_conversation_id is null then
+    insert into public.direct_conversations default values
+      returning id into v_conversation_id;
+    insert into public.direct_conversation_members(conversation_id, user_id)
+    values (v_conversation_id, v_me), (v_conversation_id, p_target_user_id);
+  end if;
+  return v_conversation_id;
+end;
+$;
+revoke all on function public.create_direct_conversation(uuid) from public, anon;
+grant execute on function public.create_direct_conversation(uuid) to authenticated;
+
+drop policy if exists direct_messages_member_read on public.direct_messages;
+create policy direct_messages_member_read
+on public.direct_messages for select to authenticated
+using (
+  exists (
+    select 1
+      from public.direct_conversation_members mine
+      join public.direct_conversation_members other_member
+        on other_member.conversation_id = mine.conversation_id
+       and other_member.user_id <> (select auth.uid())
+     where mine.conversation_id = direct_messages.conversation_id
+       and mine.user_id = (select auth.uid())
+       and not private.has_social_block((select auth.uid()), other_member.user_id)
+  )
+);
+
+
 commit;
