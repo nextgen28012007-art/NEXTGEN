@@ -42,7 +42,8 @@ begin
  end if;
  return new;
 end;
-$$;
+$;
+revoke all on function private.log_business_inventory_change() from public,anon,authenticated;
 
 drop trigger if exists business_inventory_movement_log on public.business_products;
 create trigger business_inventory_movement_log after update of stock_quantity on public.business_products
@@ -57,7 +58,7 @@ begin
  if auth.uid() is null or not private.can_manage_business_workspace(p_workspace_id) then
   raise exception 'Workspace manager permission required';
  end if;
- if p_quantity_delta=0 or abs(p_quantity_delta)>1000000 then
+ if p_quantity_delta=0 or p_quantity_delta < -1000000 or p_quantity_delta > 1000000 then
   raise exception 'Invalid stock adjustment';
  end if;
  if char_length(btrim(coalesce(p_reason,''))) not between 3 and 300 then
