@@ -5,6 +5,7 @@ const forms={login:document.querySelector("#login-form"),register:document.query
 const title=document.querySelector("#auth-title"),copy=document.querySelector("#auth-copy");
 let pendingEmail="";
 let pendingMfa=null;
+let recoveryMode=false;
 let supabase;
 function message(text,ok=false){status.textContent=text;status.classList.toggle("success",ok)}
 function show(which){Object.entries(forms).forEach(([key,form])=>form.hidden=key!==which);document.querySelector("#show-login").classList.toggle("selected",which==="login");document.querySelector("#show-register").classList.toggle("selected",which==="register");title.textContent=which==="register"?"Create your account":which==="recovery"?"Recover your account":which==="mfa"?"Verify your identity":which==="passwordUpdate"?"Choose a new password":"Welcome back";copy.textContent=which==="register"?"Join NEXTGEN and start connecting.":which==="mfa"?"Complete authenticator verification to continue.":which==="passwordUpdate"?"Set a new password for your NEXTGEN account.":"Sign in to continue to NEXTGEN."}
@@ -19,9 +20,9 @@ run(forms.register,async d=>{pendingEmail=String(d.get("email")).trim().toLowerC
 run(forms.verify,async d=>{const code=String(d.get("code")).trim();if(!/^\d{8}$/.test(code))throw new Error("Enter the 8-digit code.");const {data,error}=await supabase.auth.verifyOtp({email:pendingEmail,token:code,type:"signup"});if(error)throw error;if(!data.session)throw new Error("Email verified but no active session was returned. Sign in to continue.");await finishSignIn();});
 run(forms.recovery,async d=>{const email=String(d.get("email")).trim().toLowerCase();const {error}=await supabase.auth.resetPasswordForEmail(email,{redirectTo:new URL("./auth.html",location.href).href});if(error)throw error;message("If the account exists, recovery instructions have been sent.",true);});
 run(forms.passwordUpdate,async d=>{const password=String(d.get("password")),confirmPassword=String(d.get("confirm_password"));if(password.length<8)throw new Error("Password must contain at least 8 characters.");if(password!==confirmPassword)throw new Error("The passwords do not match.");const{error}=await supabase.auth.updateUser({password});if(error)throw error;message("Password updated successfully. Checking your sign-in security…",true);await finishSignIn();});
-supabase.auth.onAuthStateChange((event)=>{if(event==="PASSWORD_RECOVERY"){show("passwordUpdate");message("Choose a new password to complete account recovery.",true);}else if(event==="SIGNED_OUT"){pendingMfa=null;show("login");}});
+supabase.auth.onAuthStateChange((event)=>{if(event==="PASSWORD_RECOVERY"){recoveryMode=true;show("passwordUpdate");message("Choose a new password to complete account recovery.",true);}else if(event==="SIGNED_OUT"){pendingMfa=null;recoveryMode=false;show("login");}});
 document.querySelector("#show-login").addEventListener("click",()=>{show("login");message("");});
 document.querySelector("#show-register").addEventListener("click",()=>{show("register");message("");});
 document.querySelector("#show-recovery").addEventListener("click",()=>{show("recovery");message("");});
 document.querySelector("#resend-code").addEventListener("click",async()=>{if(!pendingEmail)return;const {error}=await supabase.auth.resend({type:"signup",email:pendingEmail});message(error?.message||"A new verification code has been requested.",!error);});
-supabase.auth.getSession().then(({data,error})=>{if(error){message(error.message);return;}if(data.session)finishSignIn().catch(err=>message(err.message||"Please complete sign-in verification."));});
+supabase.auth.getSession().then(({data,error})=>{if(error){message(error.message);return;}if(recoveryMode){show("passwordUpdate");return;}if(data.session)finishSignIn().catch(err=>message(err.message||"Please complete sign-in verification."));});
