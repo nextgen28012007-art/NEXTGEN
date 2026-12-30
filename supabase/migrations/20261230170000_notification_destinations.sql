@@ -33,7 +33,7 @@ as $
  order by pg_catalog.lower(coalesce(p.display_name,p.username,'')),p.id
  limit least(greatest(coalesce(p_limit,20),1),50)
  offset greatest(coalesce(p_offset,0),0);
-$;
+$$;
 revoke all on function public.search_social_users_page(text,integer,integer) from public,anon;
 grant execute on function public.search_social_users_page(text,integer,integer) to authenticated;
 
