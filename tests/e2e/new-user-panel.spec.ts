@@ -167,8 +167,15 @@ test.describe("Fresh NEXTGEN User Panel", () => {
     expect(script).toContain("nextgen-design-export-history");
     const migration = await (await request.get("/supabase/migrations/20261230220000_design_projects_48h_retention.sql")).text();
     expect(migration).toContain("interval '48 hours'");
-    expect(migration).toContain("cron.schedule");
-    expect(migration).toContain("cleanup_expired_design_projects");
+    expect(migration).toContain("design_project_assets");
+    expect(migration).not.toMatch(/delete\\s+from\\s+storage\\.objects/i);
+    const cleanup = await (await request.get("/supabase/functions/design-project-cleanup/index.ts")).text();
+    expect(cleanup).toContain('storage.from("design-temp").remove');
+    expect(cleanup).toContain("DESIGN_CLEANUP_SECRET");
+    expect(cleanup).toContain(".lte(\"expires_at\", cutoff)");
+    const workflow = await (await request.get("/.github/workflows/designer-expiry-cleanup.yml")).text();
+    expect(workflow).toContain('cron: "*/15 * * * *"');
+    expect(workflow).toContain("DESIGN_CLEANUP_SECRET");
   });
 
   test("Education has track filters, private practice assessments and a dedicated AI endpoint", async ({ request }) => {
