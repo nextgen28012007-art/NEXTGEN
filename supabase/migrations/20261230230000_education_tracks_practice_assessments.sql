@@ -59,6 +59,8 @@ create table if not exists public.education_practice_attempts(
 );
 create index if not exists education_practice_attempts_user_idx
  on public.education_practice_attempts(user_id,submitted_at desc nulls last);
+create unique index if not exists education_practice_one_active_attempt_idx
+ on public.education_practice_attempts(test_id,user_id) where status='in_progress';
 
 alter table public.education_practice_tests enable row level security;
 alter table public.education_practice_questions enable row level security;
@@ -92,6 +94,9 @@ begin
  if auth.uid() is null or not exists(
   select 1 from public.education_practice_tests where id=p_test_id and user_id=auth.uid()
  ) then raise exception 'Practice test not found'; end if;
+ if exists(select 1 from public.education_practice_attempts where test_id=p_test_id and user_id=auth.uid() and status='in_progress') then
+  raise exception 'A test cannot be edited while an attempt is in progress';
+ end if;
  if char_length(btrim(coalesce(p_prompt,''))) not between 5 and 1500 then
   raise exception 'Question text must contain 5–1500 characters';
  end if;
@@ -132,6 +137,13 @@ begin
  if auth.uid() is null or not exists(
   select 1 from public.education_practice_tests where id=p_test_id and user_id=auth.uid()
  ) then raise exception 'Practice test not found'; end if;
+ update public.education_practice_attempts set status='expired',score=0,submitted_at=now()
+  where test_id=p_test_id and user_id=auth.uid() and status='in_progress' and expires_at<=now();
+ select id,expires_at,question_count into v_id,v_deadline,v_count
+  from public.education_practice_attempts
+  where test_id=p_test_id and user_id=auth.uid() and status='in_progress' and expires_at>now()
+  order by started_at desc limit 1;
+ if found then return query select v_id,v_deadline,v_count; return; end if;
  select count(*) into v_count from public.education_practice_questions
   where test_id=p_test_id and user_id=auth.uid();
  if v_count=0 then raise exception 'Add at least one question before taking this test'; end if;
