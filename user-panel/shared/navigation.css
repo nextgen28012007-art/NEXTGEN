@@ -16,3 +16,6 @@
  .ng-primary-nav{justify-content:space-between;gap:2px}
  .ng-primary-nav a{padding:9px 11px;font-size:13px}
 }
+
+html[data-ng-security="checking"] body{visibility:hidden}
+html[data-ng-security="blocked"] body{visibility:visible}
