@@ -126,6 +126,7 @@ begin
  if auth.uid() is null or not private.can_manage_business_workspace(p_workspace_id) then
   raise exception 'Workspace manager permission required';
  end if;
+ perform pg_advisory_xact_lock(hashtextextended(p_workspace_id::text,0));
  select * into v_order from public.business_orders
   where id=p_order_id and workspace_id=p_workspace_id for update;
  if not found then raise exception 'Order not found'; end if;
