@@ -5,10 +5,6 @@ begin;
 alter table public.user_profiles
   add column if not exists cover_path text;
 
-alter table public.user_profile_privacy
-  add column if not exists default_post_audience text not null default 'public'
-  check (default_post_audience in ('public','friends','only_me'));
-
 create table if not exists public.user_profile_privacy (
   user_id uuid primary key references auth.users(id) on delete cascade,
   profile_visibility text not null default 'public'
@@ -27,6 +23,9 @@ create table if not exists public.user_profile_privacy (
     check (default_post_audience in ('public','friends','only_me')),
   updated_at timestamptz not null default now()
 );
+alter table public.user_profile_privacy
+  add column if not exists default_post_audience text not null default 'public'
+  check (default_post_audience in ('public','friends','only_me'));
 alter table public.user_profile_privacy enable row level security;
 revoke all on public.user_profile_privacy from anon, authenticated;
 grant select, insert, update on public.user_profile_privacy to authenticated;
