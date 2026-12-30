@@ -24,7 +24,7 @@ create table if not exists public.education_practice_questions(
  test_id uuid not null references public.education_practice_tests(id) on delete cascade,
  user_id uuid not null default auth.uid() references auth.users(id) on delete cascade,
  prompt text not null check(char_length(btrim(prompt)) between 5 and 1500),
- options jsonb not null check(jsonb_typeof(options)='array' and jsonb_array_length(options) between 2 and 6),
+ options jsonb not null check(case when jsonb_typeof(options)='array' then jsonb_array_length(options) between 2 and 6 else false end),
  position integer not null default 0 check(position between 0 and 500),
  created_at timestamptz not null default now(),
  unique(test_id,position)
@@ -102,7 +102,7 @@ begin
  if auth.uid() is null or not exists(select 1 from public.education_practice_tests where id=p_test_id and user_id=auth.uid()) then
   raise exception 'Practice test not found';
  end if;
- if jsonb_typeof(p_answers)<>'array' then raise exception 'Answers must be an array'; end if;
+ if jsonb_typeof(p_answers) is distinct from 'array' then raise exception 'Answers must be an array'; end if;
  select count(*) into v_total from public.education_practice_questions where test_id=p_test_id and user_id=auth.uid();
  if v_total=0 or jsonb_array_length(p_answers)<>v_total then raise exception 'Submit one answer for every question'; end if;
  if exists(select 1 from jsonb_array_elements(p_answers) a
