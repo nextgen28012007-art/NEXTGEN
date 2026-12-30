@@ -42,4 +42,52 @@ test.describe("Fresh NEXTGEN User Panel", () => {
       expect(html, route).not.toMatch(/Admin Panel|Owner Panel|Super Admin|Moderator Panel/);
     }
   });
+  test("Privacy, Business and Community routes expose their active workspace shells", async ({ request }) => {
+    const checks = [
+      { route: "privacy/", heading: "<h1>Privacy</h1>", script: "../account/account-page.js" },
+      { route: "business/workspace/", heading: 'id="workspace-title"', script: "./workspace.js" },
+      { route: "community/workspace/", heading: 'id="community-title"', script: "./workspace.js" },
+    ];
+    for (const item of checks) {
+      const response = await request.get("/user-panel/" + item.route);
+      expect(response.status(), item.route).toBeLessThan(400);
+      const html = await response.text();
+      expect(html, item.route).toContain(item.heading);
+      expect(html, item.route).toContain(item.script);
+    }
+  });
+
+  test("Community workspace uses the paginated implementation, not the legacy script", async ({ request }) => {
+    const response = await request.get("/user-panel/community/workspace/workspace.js");
+    expect(response.status()).toBeLessThan(400);
+    const script = await response.text();
+    expect(script).toContain("const pageSize=25");
+    expect(script).toContain("data-report-form");
+    expect(script).toContain("data-edit-form");
+    expect(script).toContain("community_reports");
+  });
+
+  test("Business workspace includes product, customer and report workflows", async ({ request }) => {
+    const response = await request.get("/user-panel/business/workspace/workspace.js");
+    expect(response.status()).toBeLessThan(400);
+    const script = await response.text();
+    expect(script).toContain("async function products()");
+    expect(script).toContain("async function customers()");
+    expect(script).toContain("async function reports()");
+    expect(script).toContain("nextgen-business-orders-report.csv");
+  });
+
+  test("Privacy page includes account export and account request controls", async ({ request }) => {
+    const response = await request.get("/user-panel/privacy/");
+    expect(response.status()).toBeLessThan(400);
+    const html = await response.text();
+    expect(html).toContain('id="privacy-export"');
+    expect(html).toContain('id="account-request-form"');
+    const scriptResponse = await request.get("/user-panel/account/account-page.js");
+    expect(scriptResponse.status()).toBeLessThan(400);
+    const script = await scriptResponse.text();
+    expect(script).toContain("user_profile_privacy");
+    expect(script).toContain("user_account_requests");
+  });
+
 });
