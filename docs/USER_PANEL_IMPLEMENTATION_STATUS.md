@@ -5,17 +5,16 @@ Branch: `build/new-user-panel-from-architecture`
 This document tracks code added on the implementation branch. It is not a test report and does not claim that every feature is production-ready.
 
 ## Implemented in this work session
-- Account destinations: Settings, Security, Privacy, Activity, Subscription Management, Payment Instructions, Help & Support.
+- Active account destinations: Settings, Security, Privacy, Activity and Help & Support. Subscription & Payment is deferred by the Owner and excluded from active User Panel scope.
 - Settings uses the verified `user_profiles` and `user_notification_preferences` tables, validates display name/username, shows signed-in email context, tracks unsaved changes, supports Cancel/reset, and reports pending/success/failure states. Confirmed email-change requests and persistent appearance/accessibility preferences (NEXTGEN Sky Blue/system mode, high contrast, reduced motion, large text) are implemented; the account-preferences migration is committed to this branch but not applied live.
 - Security page supports password recovery, Supabase Auth TOTP enrollment (QR/manual setup key), challenge/verification, verified-factor listing/removal with code confirmation, current sign-in summary, active session inventory via a self-only Auth sessions RPC, and signing out other sessions while preserving the current session. The branch migration adds opt-in AAL2 restrictive policies across RLS-enabled public tables and Storage objects, and explicit AAL checks to public RPC wrappers that invoke SECURITY DEFINER implementations; it is not applied to live Supabase yet.
 - Privacy page reads/writes only the two verified preferences: profile discoverability and product personalization. It explicitly does not claim to enforce post audience or profile-field visibility.
 - Activity page reads the signed-in user's own `account_activity` records.
-- Subscription page reads active `payment_plans` and the signed-in user's `user_subscriptions`.
-- Dedicated payment-instructions page is present, but checkout is intentionally blocked because no trusted receiver-number configuration was found in the verified public schema. TxID is not treated as payment proof.
+- Subscription and payment routes remain deferred/inactive for the current scope; no further subscription or checkout work is authorized at this stage.
 - More menu groups account/connections, discovery and account/preferences destinations; Dashboard and Subscription Management are intentionally excluded from the general More menu.
-- Business workspace router for Overview, Store Profile, Products, Inventory, Orders, Customers, Invoices, Services, Team & Access, Reports and Settings.
+- Business workspace router for Overview, Store Profile, Products, Inventory, Orders, Customers, Invoices, Services, Team & Access, Reports and Settings. Products support add/edit/archive/restore; customers support add/edit; reports support date/status filtering and local CSV export.
 - Business workspace uses verified workspace and business RPCs/tables. Order creation uses the transactional `create_business_order` RPC; status changes use `update_business_order_status`. Team changes call the MFA-gated `manage_business_workspace_member` RPC. Services supports one service profile per workspace with manager-only database policy enforcement. Invoices supports printable order-record previews from existing orders/items/customers; these are clearly labeled as previews, not issued tax invoices.
-- Community workspace routes are now present for Feed, Topics & Q&A, Discover, My Activity and Groups. Feed/Topics/Activity support discussions, questions, comments, reactions and own-content deletion using verified community tables. Groups are explicitly unavailable because no group/membership tables were found; Discover currently shares the available public community feed rather than inventing a group directory.
+- Community workspace routes are present for Feed, Topics & Q&A, Discover, My Activity and Groups. Feed/Topics support paginated posts, own-post edit/delete, comments, reactions and post reporting; Discover supports search and type filters. Groups remain unavailable because no verified group/membership tables or RLS policies exist.
 - Design Editor supports local SVG editing/export, starter templates and local-only asset preview. Exports download in the browser and are not uploaded.
 - Design project persistence is intentionally paused because automatic 48-hour deletion of project records/assets/caches has not been verified.
 - Education workspace lists published Owner-curated class resources and supports learner enrollment; results read the signed-in user's quiz-attempt records.
@@ -27,24 +26,24 @@ This document tracks code added on the implementation branch. It is not a test r
 
 ## Known gaps before calling the User Panel complete
 - No tests or CI were run during this implementation phase, per the requested build-first workflow. The Education video-link rendering issue was corrected so unsupported/non-YouTube URLs show an unavailable state instead of opening a placeholder link.
-- Payment receiver configuration is missing; paid checkout must remain disabled until a trusted receiver source is supplied and verified.
+- Subscription & Payment is deferred and excluded from active User Panel scope by Owner instruction.
 - Account, Security and Authentication implementation is complete in branch code. The account-preferences/session-inventory/AAL2 migration must be reviewed and applied before those database-backed additions can run; browser runtime and MFA end-to-end verification remain outstanding.
 - Education track taxonomy is absent from the current class schema; published resources are shown without inventing track classifications.
 - Education AI generation and actual assessment/test creation are blocked by missing approved backend capability/schema. Unsupported class-video URLs are now shown as unavailable rather than linked to a placeholder.
 - Community groups, memberships, group moderation and discovery are blocked by missing group tables.
 - Design project persistence is blocked until the 48-hour automatic cleanup job covers project records and related assets/caches.
 - Dedicated business invoice header/line-item tables are absent; the current invoice feature prints order records only and does not create or issue tax invoices.
-- Business service profiles are currently read-only in this UI; a safe create/edit workflow needs verified permission and schema details.
+- Dedicated issued-invoice tables and issue workflow remain absent; the current invoice page is a clearly labelled printable order preview. Stock-adjustment history and some pagination/detail workflows remain.
 - Public member profile is minimal; profile tabs/field-level privacy need a dedicated approved read API before more details can be displayed.
-- Search currently covers People and Posts only; other result scopes need approved, privacy-filtered data sources.
-- Home feed media upload and a dedicated report flow are not included in this implementation pass.
+- Global Search includes People, Posts and Features. Additional Community/Business/Course scopes need approved, privacy-filtered data sources.
+
 - Notification destination routing/category filters need further completion.
 
 ## Safety and release boundaries
 - No Admin, Owner, Super Admin or Moderator panel/routes were added.
 - Developer and Tools modules were not reintroduced.
 - Legacy/old source files were not intentionally edited; only the new `user-panel` implementation files and this status document were changed.
-- No live Supabase schema changes, Cloudflare changes, merge or production deployment were performed. The new account/security migration exists on the development branch only.
+- No live Supabase schema changes, Cloudflare changes, merge or production deployment were performed. Branch-only migrations remain unapplied pending Owner review/approval.
 - Do not mark this branch complete until the remaining gaps are resolved and the Owner tests features one by one.
 
 
@@ -74,3 +73,11 @@ This document tracks code added on the implementation branch. It is not a test r
 - Migration: `supabase/migrations/20261230190000_account_preferences_mfa_session_security.sql` — committed to the development branch only; not applied to live Supabase.
 - Static checks: JavaScript syntax passed for auth.js, shared/navigation.js and account-page.js; Settings/Security HTML duplicate-ID checks passed. Browser runtime, migration application, email recovery callback and TOTP/AAL2 end-to-end tests remain pending.
 - These three modules are 100% implementation-complete in branch code, not yet runtime-verified or production-ready. No live Supabase changes, merge or deployment.
+
+
+## Privacy, Business & Community implementation update — 2026-12-30
+- Privacy export now includes account status request records. Existing branch code includes field-level visibility controls and account deactivation/deletion requests. The live Supabase project does not currently expose `user_profile_privacy`; its migration is not applied.
+- Business Products now support add/edit/archive/restore, Customers support add/edit, and Reports support date/status filtering and CSV export generated locally in the browser. All use existing verified workspace tables and RLS policies.
+- Community now supports paginated feed loading, searchable/type-filtered Discover Posts, own-post editing, post reports with verified reason/detail limits and duplicate checks, and comment length validation. Groups remain unavailable because verified group/membership tables are absent.
+- Static JavaScript syntax checks passed for `account-page.js`, Business `workspace.js`, and Community `workspace.js`. Browser runtime tests, CI and Owner-led walkthrough remain pending.
+- No live database changes, PR merge or deployment. Subscription & Payment remains deferred and excluded from active scope.
