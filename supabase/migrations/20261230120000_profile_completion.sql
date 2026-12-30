@@ -132,7 +132,7 @@ grant execute on function public.get_member_profile(text) to authenticated;
 create or replace function private.get_member_friends_impl(p_username text)
 returns table(user_id uuid,display_name text,username text,avatar_path text,connected_at timestamptz)
 language sql stable security definer set search_path=''
-as $
+as $fn$
  select p.id,p.display_name,p.username,p.avatar_path,fr.created_at
  from public.user_profiles owner_profile
  join public.social_friend_requests fr on fr.status='accepted'
@@ -147,14 +147,14 @@ as $
      (b.blocker_id=p.id and b.blocked_id=auth.uid()))
  order by fr.created_at desc
  limit 100;
-$;
+$fn$;
 revoke all on function private.get_member_friends_impl(text) from public,anon,authenticated;
 grant execute on function private.get_member_friends_impl(text) to authenticated;
 
 create or replace function public.get_member_friends(p_username text)
 returns table(user_id uuid,display_name text,username text,avatar_path text,connected_at timestamptz)
 language sql stable security invoker set search_path=''
-as $ select * from private.get_member_friends_impl(p_username); $;
+as $fn$ select * from private.get_member_friends_impl(p_username); $fn$;
 revoke all on function public.get_member_friends(text) from public,anon;
 grant execute on function public.get_member_friends(text) to authenticated;
 
