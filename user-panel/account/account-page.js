@@ -166,7 +166,90 @@ async function security(){
  $("#current-session").textContent="Signed in as "+(user.email||"your NEXTGEN account")+". Last sign-in: "+(user.last_sign_in_at?new Date(user.last_sign_in_at).toLocaleString():"not provided by Auth")+". Current assurance: "+String(assurance.currentLevel||"unknown").toUpperCase()+".";
  await Promise.all([refreshFactors(),refreshSessions()]);
 }
-async function privacy(){const{data,error}=await db.from("user_privacy_preferences").select("profile_discoverable,allow_product_personalization").eq("user_id",user.id).maybeSingle();if(error)throw error;const f=$("#privacy-form");f.elements.profile_discoverable.checked=!!data?.profile_discoverable;f.elements.allow_product_personalization.checked=!!data?.allow_product_personalization;f.onsubmit=async e=>{e.preventDefault();const b=f.querySelector("button");b.disabled=true;say("Saving…");try{const{error}=await db.from("user_privacy_preferences").upsert({user_id:user.id,profile_discoverable:f.elements.profile_discoverable.checked,allow_product_personalization:f.elements.allow_product_personalization.checked,updated_at:new Date().toISOString()},{onConflict:"user_id"});if(error)throw error;say("Privacy preferences saved. These settings only cover the controls shown here; they do not change post audience or profile-field policies.",true);}catch(err){say(err.message||"Could not save privacy preferences.");}finally{b.disabled=false;}};}
+async function privacy(){
+ const f=$("#privacy-form");
+ const {data:base,error:baseError}=await db.from("user_privacy_preferences").select("profile_discoverable,allow_product_personalization").eq("user_id",user.id).maybeSingle();
+ if(baseError)throw baseError;
+ f.elements.profile_discoverable.checked=!!base?.profile_discoverable;
+ f.elements.allow_product_personalization.checked=!!base?.allow_product_personalization;
+
+ const visibilityFields=[
+  ["profile_visibility","Entire profile"],
+  ["bio_visibility","Biography"],
+  ["avatar_visibility","Profile photo"],
+  ["cover_visibility","Cover photo"],
+  ["posts_visibility","Posts"],
+  ["photos_visibility","Photos"]
+ ];
+ const visibilityLabels={public:"Everyone",friends:"Friends only",private:"Only me"};
+ const visibilitySection=document.createElement("section");
+ visibilitySection.className="account-panel";
+ visibilitySection.innerHTML='<h2>Profile visibility</h2><p class="account-muted">Choose who can see each part of your profile. “Friends only” applies to accepted NEXTGEN friends. Your entire profile setting also limits access to the individual fields.</p><form id="profile-visibility-form" class="account-form"></form><p id="profile-visibility-note" class="account-muted"></p>';
+ f.closest(".account-panel").after(visibilitySection);
+ const vf=visibilitySection.querySelector("#profile-visibility-form");
+ for(const [name,label] of visibilityFields){
+  const wrap=document.createElement("label");wrap.className="account-field";
+  const title=document.createElement("span");title.textContent=label;
+  const select=document.createElement("select");select.name=name;
+  for(const [value,text] of Object.entries(visibilityLabels)){const option=document.createElement("option");option.value=value;option.textContent=text;select.append(option);}
+  wrap.append(title,select);vf.append(wrap);
+ }
+ const note=visibilitySection.querySelector("#profile-visibility-note");
+ const {data:visibility,error:visibilityError}=await db.from("user_profile_privacy").select(visibilityFields.map(x=>x[0]).join(",")).eq("user_id",user.id).maybeSingle();
+ const missingPrivacySchema=visibilityError&&(visibilityError.code==="PGRST205"||visibilityError.code==="42P01"||visibilityError.code==="PGRST204");
+ if(visibilityError&&!missingPrivacySchema)throw visibilityError;
+ if(missingPrivacySchema){
+  note.textContent="Field-level visibility is ready in the User Panel, but the profile-completion migration has not been applied to Supabase. These controls are disabled until the Owner-approved migration is applied.";
+  vf.querySelectorAll("select,button").forEach(x=>x.disabled=true);
+ }else{
+  for(const [name] of visibilityFields)vf.elements[name].value=visibility?.[name]||"public";
+  const save=document.createElement("button");save.type="submit";save.textContent="Save profile visibility";vf.append(save);
+  vf.onsubmit=async e=>{
+   e.preventDefault();if(!vf.reportValidity())return;save.disabled=true;say("Saving profile visibility…");
+   try{
+    const payload={user_id:user.id,updated_at:new Date().toISOString()};
+    for(const [name] of visibilityFields)payload[name]=vf.elements[name].value;
+    const {error}=await db.from("user_profile_privacy").upsert(payload,{onConflict:"user_id"});
+    if(error)throw error;
+    say("Profile visibility settings saved.",true);
+   }catch(err){say(err.message||"Profile visibility could not be saved.");}
+   finally{save.disabled=false;}
+  };
+ }
+ f.onsubmit=async e=>{
+  e.preventDefault();const b=f.querySelector("button");b.disabled=true;say("Saving privacy preferences…");
+  try{
+   const{error}=await db.from("user_privacy_preferences").upsert({user_id:user.id,profile_discoverable:f.elements.profile_discoverable.checked,allow_product_personalization:f.elements.allow_product_personalization.checked,updated_at:new Date().toISOString()},{onConflict:"user_id"});
+   if(error)throw error;
+   say("Privacy preferences saved.",true);
+  }catch(err){say(err.message||"Could not save privacy preferences.");}
+  finally{b.disabled=false;}
+ };
+ const exportButton=$("#privacy-export");
+ if(exportButton)exportButton.onclick=async()=>{
+  exportButton.disabled=true;say("Preparing your account export…");
+  try{
+   const tables=["user_profiles","user_notification_preferences","user_privacy_preferences","user_profile_privacy","account_activity"];
+   const entries=await Promise.all(tables.map(async table=>{
+    const result=await db.from(table).select("*").eq(table==="user_profiles"?"id":"user_id",user.id).limit(1000);
+    if(result.error&&(result.error.code==="PGRST205"||result.error.code==="42P01"))return [table,{available:false,reason:"Table is not available in the connected schema."}];
+    if(result.error)throw result.error;
+    return [table,{available:true,records:result.data||[]}];
+   }));
+   const payload={exported_at:new Date().toISOString(),account:{id:user.id,email:user.email||null,created_at:user.created_at||null},data:Object.fromEntries(entries)};
+   const blob=new Blob([JSON.stringify(payload,null,2)],{type:"application/json"});
+   const url=URL.createObjectURL(blob);const a=document.createElement("a");a.href=url;a.download="nextgen-account-export.json";document.body.append(a);a.click();a.remove();URL.revokeObjectURL(url);
+   say("Your available account data export has been generated on this device.",true);
+  }catch(err){say(err.message||"Account export could not be generated.");}
+  finally{exportButton.disabled=false;}
+ };
+ const requestForm=$("#account-request-form");
+ if(requestForm){
+  requestForm.querySelectorAll("input,select,textarea,button").forEach(x=>x.disabled=true);
+  const list=$("#account-request-list");
+  if(list)list.textContent="Account deactivation/deletion requests are not enabled because a verified request workflow and review table are not present in this branch. No request has been submitted.";
+ }
+}
 async function activity(){const{data,error}=await db.from("account_activity").select("id,action_code,details,created_at").eq("user_id",user.id).order("created_at",{ascending:false}).limit(50);if(error)throw error;$("#activity-list").innerHTML=data?.length?data.map(x=>'<article class="account-item"><h3>'+esc(x.action_code.replaceAll("."," · "))+'</h3><p class="account-muted">'+esc(date(x.created_at))+'</p></article>').join(""):'<div class="account-item">No account activity has been recorded yet.</div>';}
 async function subscription(){const [{data:plans,error:pe},{data:subs,error:se}]=await Promise.all([db.from("payment_plans").select("plan_code,display_name,description,price_amount,currency,billing_interval").eq("is_active",true).order("price_amount"),db.from("user_subscriptions").select("plan_code,amount,currency,status,starts_at,ends_at").eq("user_id",user.id).order("created_at",{ascending:false}).limit(5)]);if(pe||se)throw pe||se;$("#plan-list").innerHTML=(plans||[]).map(p=>'<article class="plan-card"><h3>'+esc(p.display_name)+'</h3><div class="plan-price">'+(Number(p.price_amount)===0?"Free":money(p.price_amount))+'</div><p class="account-muted">'+esc(p.description||p.billing_interval)+'</p><button type="button" class="secondary" data-plan="'+esc(p.plan_code)+'" '+(Number(p.price_amount)===0?"disabled":"")+'>'+(Number(p.price_amount)===0?"Current base plan":"Choose plan")+'</button></article>').join("");$("#plan-list").onclick=e=>{const b=e.target.closest("[data-plan]");if(!b)return;location.href="./payment.html?plan="+encodeURIComponent(b.dataset.plan);};$("#subscription-history").innerHTML=subs?.length?subs.map(s=>'<article class="account-item"><strong>'+esc(s.plan_code)+'</strong><p class="account-muted">'+esc(s.status)+' · '+esc(date(s.starts_at))+' – '+esc(date(s.ends_at))+'</p></article>').join(""):'<p class="account-muted">No paid subscription history found.</p>';}
 async function payment(){const planCode=new URLSearchParams(location.search).get("plan");if(!planCode){say("Choose a plan first.");return;}const{data:plan,error}=await db.from("payment_plans").select("plan_code,display_name,price_amount,currency,billing_interval").eq("plan_code",planCode).eq("is_active",true).maybeSingle();if(error)throw error;if(!plan){say("This plan is not available.");return;}$("#payment-plan").textContent=plan.display_name+" · "+money(plan.price_amount);$("#payment-amount").textContent=money(plan.price_amount);const{data:requests,error:re}=await db.from("payment_requests").select("id,provider,status,customer_reference,created_at").eq("user_id",user.id).order("created_at",{ascending:false}).limit(10);if(re)throw re;$("#payment-history").innerHTML=requests?.length?requests.map(x=>'<article class="account-item"><strong>'+esc(x.provider)+'</strong><p class="account-muted">'+esc(x.status)+' · '+esc(x.customer_reference||"TxID not submitted")+' · '+esc(date(x.created_at))+'</p></article>').join(""):'<p class="account-muted">No payment requests yet.</p>';say("Payment receiver details are not configured in the currently verified public schema. Checkout is safely paused; do not send money to an unverified number.");$("#payment-submit").disabled=true;$("#receiver-unavailable").hidden=false;}
