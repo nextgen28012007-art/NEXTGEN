@@ -1,74 +1,52 @@
 import { createClient } from "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.57.0/+esm";
-
 const config = window.NEXTGEN_USER_PANEL_CONFIG || {};
 const root = new URL("../", import.meta.url);
-const route = (path = "") => new URL(path, root).pathname;
-const current = location.pathname.replace(/\/$/, "") || route("index.html").replace(/\/$/, "");
+const route = path => new URL(path, root).pathname;
+const path = location.pathname.replace(/\/$/, "");
 const items = [
-  ["Home", "index.html", ["", "index.html", "post.html"]],
-  ["Profile", "profile/", ["profile", "member.html"]],
-  ["Friends", "friends/", ["friends"]],
-  ["Features", "features/", ["features", "education", "business", "design", "community"]],
-  ["More", "more/", ["more", "settings", "security", "privacy", "activity", "subscription", "help"]]
+  { label: "Home", href: "index.html", active: () => path === route("").replace(/\/$/, "") || path === route("index.html").replace(/\/$/, "") || path.endsWith("/post.html") },
+  { label: "Profile", href: "profile/", active: () => path.includes("/profile/") },
+  { label: "Friends", href: "friends/", active: () => path.includes("/friends/") },
+  { label: "Features", href: "features/", active: () => ["education","business","design","community"].some(x => path.includes("/"+x+"/")) || path.includes("/features/") },
+  { label: "More", href: "more/", active: () => ["more","settings","security","privacy","activity","subscription","help"].some(x => path.includes("/"+x+"/")) }
 ];
-const active = items.find(([, , matches]) => matches.some(match =>
-  match === "" ? current === route("index.html").replace(/\/$/, "") :
-  current.endsWith("/" + match) || current.endsWith("/" + match + "/index.html") ||
-  current.includes("/" + match + "/")
-))?.[0] || "";
-
-function element(tag, attrs = {}, text = "") {
-  const node = document.createElement(tag);
-  for (const [key, value] of Object.entries(attrs)) {
-    if (key === "class") node.className = value;
-    else if (key === "text") node.textContent = value;
-    else node.setAttribute(key, value);
+const el = (tag, attrs = {}, value = "") => {
+  const n = document.createElement(tag);
+  for (const [key, val] of Object.entries(attrs)) {
+    if (key === "class") n.className = val;
+    else n.setAttribute(key, val);
   }
-  if (text) node.textContent = text;
-  return node;
-}
-
-function buildShell() {
+  if (value) n.textContent = value;
+  return n;
+};
+function buildNavigation() {
   document.querySelector("header.topbar")?.remove();
   document.querySelector("nav.primary-nav")?.remove();
-
-  const header = element("header", { class: "topbar ng-global-header" });
-  const brand = element("a", { class: "brand", href: route("index.html"), "aria-label": "NEXTGEN Home" }, "NEXTGEN");
-  const search = element("form", { class: "search", id: "global-search", role: "search" });
-  const input = element("input", { name: "q", type: "search", placeholder: "Search people and public posts", "aria-label": "Search NEXTGEN", autocomplete: "off" });
-  const submit = element("button", { type: "submit", "aria-label": "Search NEXTGEN" }, "⌕");
-  search.append(input, submit);
-
-  const actions = element("div", { class: "header-actions" });
-  actions.append(
-    element("a", { href: route("messaging/") }, "Messages"),
-    element("a", { href: route("notifications/"), class: "ng-notifications-link" }, "Notifications")
-  );
-  const account = element("button", { id: "account-toggle", class: "account-toggle", type: "button", "aria-expanded": "false", "aria-controls": "account-menu" }, "Account ▾");
+  const header = el("header", { class: "topbar ng-global-header" });
+  header.append(el("a", { class: "brand", href: route("index.html"), "aria-label": "NEXTGEN Home" }, "NEXTGEN"));
+  const search = el("form", { class: "search", id: "global-search", role: "search" });
+  search.append(el("input", { name: "q", type: "search", placeholder: "Search people and public posts", "aria-label": "Search NEXTGEN", autocomplete: "off" }));
+  search.append(el("button", { type: "submit", "aria-label": "Search NEXTGEN" }, "⌕"));
+  const actions = el("div", { class: "header-actions" });
+  actions.append(el("a", { href: route("messaging/") }, "Messages"));
+  const noticeLink = el("a", { href: route("notifications/"), class: "ng-notifications-link" }, "Notifications");
+  actions.append(noticeLink);
+  const account = el("button", { id: "account-toggle", class: "account-toggle", type: "button", "aria-expanded": "false", "aria-controls": "account-menu" }, "Account ▾");
   actions.append(account);
-
-  const menu = element("div", { id: "account-menu", class: "account-menu", hidden: "" });
-  menu.append(
-    element("a", { href: route("profile/") }, "My profile"),
-    element("a", { href: route("settings/") }, "Settings"),
-    element("a", { href: route("more/") }, "More")
-  );
-  const signout = element("button", { id: "sign-out", type: "button" }, "Sign out");
+  const menu = el("div", { id: "account-menu", class: "account-menu", hidden: "" });
+  menu.append(el("a", { href: route("profile/") }, "My profile"));
+  menu.append(el("a", { href: route("settings/") }, "Settings"));
+  menu.append(el("a", { href: route("more/") }, "More"));
+  const signout = el("button", { id: "sign-out", type: "button" }, "Sign out");
   menu.append(signout);
-  header.append(brand, search, actions, menu);
-
-  const nav = element("nav", { class: "primary-nav ng-primary-nav", "aria-label": "Main navigation" });
-  for (const [label, path] of items.map(([label, path]) => [label, path])) {
-    const link = element("a", { href: route(path), ...(label === active ? { class: "active", "aria-current": "page" } : {}) }, label);
-    nav.append(link);
-  }
+  header.append(search, actions, menu);
+  const nav = el("nav", { class: "primary-nav ng-primary-nav", "aria-label": "Main navigation" });
+  for (const item of items) nav.append(el("a", { href: route(item.href), ...(item.active() ? { class: "active", "aria-current": "page" } : {}) }, item.label));
   document.body.prepend(nav);
   document.body.prepend(header);
-
   account.addEventListener("click", () => {
-    const opening = menu.hidden;
-    menu.hidden = !opening;
-    account.setAttribute("aria-expanded", String(opening));
+    menu.hidden = !menu.hidden;
+    account.setAttribute("aria-expanded", String(!menu.hidden));
   });
   document.addEventListener("click", event => {
     if (!header.contains(event.target)) {
@@ -85,10 +63,9 @@ function buildShell() {
   });
   search.addEventListener("submit", event => {
     event.preventDefault();
-    const query = input.value.trim();
-    if (query) location.assign(route("search/") + "?q=" + encodeURIComponent(query));
+    const q = new FormData(search).get("q")?.toString().trim();
+    if (q) location.assign(route("search/") + "?q=" + encodeURIComponent(q));
   });
-
   signout.addEventListener("click", async () => {
     signout.disabled = true;
     try {
@@ -98,33 +75,24 @@ function buildShell() {
       if (error) throw error;
       location.assign(route("auth.html"));
     } catch (error) {
+      console.error("Sign out failed", error);
       signout.disabled = false;
       signout.textContent = "Sign out failed — retry";
-      console.error("NEXTGEN sign out failed", error);
     }
   });
-
-  updateNotificationCount();
+  updateUnreadCount(noticeLink);
 }
-
-async function updateNotificationCount() {
+async function updateUnreadCount(link) {
   if (!config.supabaseUrl || !config.supabasePublishableKey) return;
   try {
     const db = createClient(config.supabaseUrl, config.supabasePublishableKey);
-    const { data: { session } } = await db.auth.getSession();
-    if (!session) return;
-    const { count, error } = await db.from("user_notifications")
-      .select("id", { count: "exact", head: true })
-      .is("read_at", null);
+    const { data: { session }, error: sessionError } = await db.auth.getSession();
+    if (sessionError || !session) return;
+    const { count, error } = await db.from("user_notifications").select("id", { count: "exact", head: true }).is("read_at", null);
     if (error) throw error;
-    const link = document.querySelector(".ng-notifications-link");
-    if (!link) return;
-    link.querySelector(".ng-unread-count")?.remove();
-    if (count > 0) link.append(element("span", { class: "count ng-unread-count", "aria-label": count + " unread notifications" }, String(count > 99 ? "99+" : count)));
+    if (count > 0) link.append(el("span", { class: "count ng-unread-count", "aria-label": count + " unread notifications" }, String(count > 99 ? "99+" : count)));
   } catch (error) {
-    // The global shell remains usable if unread-count access is unavailable.
-    console.warn("NEXTGEN notification badge unavailable", error);
+    console.warn("Unread notification count is unavailable", error);
   }
 }
-
-buildShell();
+buildNavigation();
