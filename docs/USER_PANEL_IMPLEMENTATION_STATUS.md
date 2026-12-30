@@ -6,13 +6,13 @@ This document tracks code added on the implementation branch. It is not a test r
 
 ## Implemented in this work session
 - Account destinations: Settings, Security, Privacy, Activity, Subscription Management, Payment Instructions, Help & Support.
-- Settings uses the verified `user_profiles` and `user_notification_preferences` tables.
-- Security page requests password recovery and displays authenticator factor status using the Supabase Auth MFA list API. Full MFA enrollment/verification UI is not included yet.
+- Settings uses the verified `user_profiles` and `user_notification_preferences` tables, validates display name/username, shows signed-in email context, tracks unsaved changes, supports Cancel/reset, and reports pending/success/failure states. Appearance/accessibility preferences and email-change confirmation workflow remain out of scope pending approved backend contracts.
+- Security page supports password recovery, Supabase Auth TOTP enrollment (QR/manual setup key), challenge/verification, verified-factor listing/removal with code confirmation, current sign-in summary, and signing out other sessions while preserving the current session. A full per-device session inventory is not available through this browser client; end-to-end MFA enforcement across every sign-in/API/RLS path remains pending.
 - Privacy page reads/writes only the two verified preferences: profile discoverability and product personalization. It explicitly does not claim to enforce post audience or profile-field visibility.
 - Activity page reads the signed-in user's own `account_activity` records.
 - Subscription page reads active `payment_plans` and the signed-in user's `user_subscriptions`.
 - Dedicated payment-instructions page is present, but checkout is intentionally blocked because no trusted receiver-number configuration was found in the verified public schema. TxID is not treated as payment proof.
-- More menu links to the account pages.
+- More menu groups account/connections, discovery and account/preferences destinations; Dashboard and Subscription Management are intentionally excluded from the general More menu.
 - Business workspace router for Overview, Store Profile, Products, Inventory, Orders, Customers, Invoices, Services, Team & Access, Reports and Settings.
 - Business workspace uses verified workspace and business RPCs/tables. Order creation uses the transactional `create_business_order` RPC; status changes use `update_business_order_status`. Team changes call the MFA-gated `manage_business_workspace_member` RPC. Services supports one service profile per workspace with manager-only database policy enforcement. Invoices supports printable order-record previews from existing orders/items/customers; these are clearly labeled as previews, not issued tax invoices.
 - Community workspace routes are now present for Feed, Topics & Q&A, Discover, My Activity and Groups. Feed/Topics/Activity support discussions, questions, comments, reactions and own-content deletion using verified community tables. Groups are explicitly unavailable because no group/membership tables were found; Discover currently shares the available public community feed rather than inventing a group directory.
@@ -46,3 +46,10 @@ This document tracks code added on the implementation branch. It is not a test r
 - Legacy/old source files were not intentionally edited; only the new `user-panel` implementation files and this status document were changed.
 - No Supabase schema changes, Cloudflare changes, merge or production deployment were performed.
 - Do not mark this branch complete until the remaining gaps are resolved and the Owner tests features one by one.
+
+
+## More, Account Settings & Security update — 2026-12-30
+- More menu was regrouped into Account & Connections, Discover, and Account & Preferences. Dashboard and Subscription Management are intentionally not shown in the general More menu.
+- Account Settings now supports unsaved-change tracking, Cancel/reset, field validation and robust save/error states using the existing profile and notification preference records.
+- Security now includes TOTP enrollment, QR/manual setup key, verification, factor management, password recovery, current sign-in summary and revoke-other-sessions action. The UI explicitly states that full device-by-device session inventory is not available through this browser client.
+- JavaScript parse checks passed; duplicate HTML IDs were not found. No browser runtime tests or live Supabase verification were performed. No Supabase changes, merge or production deployment.
