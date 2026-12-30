@@ -179,7 +179,8 @@ async function privacy(){
   ["avatar_visibility","Profile photo"],
   ["cover_visibility","Cover photo"],
   ["posts_visibility","Posts"],
-  ["photos_visibility","Photos"]
+  ["photos_visibility","Photos"],
+  ["friends_list_visibility","Friends list"]
  ];
  const visibilityLabels={public:"Everyone",friends:"Friends only",private:"Only me"};
  const visibilitySection=document.createElement("section");
