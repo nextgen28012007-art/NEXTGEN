@@ -1,4 +1,4 @@
--- Education track taxonomy and private user-created practice assessments.
+-- Education track taxonomy and private user-created timed practice assessments.
 -- Development branch only. Education AI generation is deployed separately as an Edge Function.
 begin;
 
@@ -50,12 +50,15 @@ create table if not exists public.education_practice_attempts(
  id uuid primary key default gen_random_uuid(),
  test_id uuid not null references public.education_practice_tests(id) on delete cascade,
  user_id uuid not null default auth.uid() references auth.users(id) on delete cascade,
- score integer not null check(score>=0),
+ score integer check(score is null or score>=0),
  question_count integer not null check(question_count>0),
- submitted_at timestamptz not null default now()
+ status text not null default 'in_progress' check(status in ('in_progress','submitted','expired')),
+ started_at timestamptz not null default now(),
+ expires_at timestamptz not null,
+ submitted_at timestamptz
 );
 create index if not exists education_practice_attempts_user_idx
- on public.education_practice_attempts(user_id,submitted_at desc);
+ on public.education_practice_attempts(user_id,submitted_at desc nulls last);
 
 alter table public.education_practice_tests enable row level security;
 alter table public.education_practice_questions enable row level security;
@@ -120,45 +123,75 @@ $$;
 revoke all on function public.save_education_practice_question(uuid,text,jsonb,integer,integer) from public,anon;
 grant execute on function public.save_education_practice_question(uuid,text,jsonb,integer,integer) to authenticated;
 
-create or replace function public.submit_education_practice_attempt(p_test_id uuid,p_answers jsonb)
-returns table(attempt_id uuid,score integer,question_count integer)
+create or replace function public.start_education_practice_attempt(p_test_id uuid)
+returns table(attempt_id uuid,expires_at timestamptz,question_count integer)
 language plpgsql security definer set search_path=''
 as $$
-declare v_total integer;v_answer_count integer;v_score integer;v_attempt uuid;
+declare v_count integer;v_duration integer;v_id uuid;v_deadline timestamptz;
 begin
  if auth.uid() is null or not exists(
   select 1 from public.education_practice_tests where id=p_test_id and user_id=auth.uid()
  ) then raise exception 'Practice test not found'; end if;
+ select count(*) into v_count from public.education_practice_questions
+  where test_id=p_test_id and user_id=auth.uid();
+ if v_count=0 then raise exception 'Add at least one question before taking this test'; end if;
+ select duration_minutes into v_duration from public.education_practice_tests
+  where id=p_test_id and user_id=auth.uid();
+ v_deadline:=now()+make_interval(mins=>v_duration);
+ insert into public.education_practice_attempts(test_id,user_id,question_count,expires_at)
+ values(p_test_id,auth.uid(),v_count,v_deadline) returning id into v_id;
+ return query select v_id,v_deadline,v_count;
+end;
+$$;
+revoke all on function public.start_education_practice_attempt(uuid) from public,anon;
+grant execute on function public.start_education_practice_attempt(uuid) to authenticated;
+
+create or replace function public.submit_education_practice_attempt(p_attempt_id uuid,p_answers jsonb)
+returns table(attempt_id uuid,score integer,question_count integer,status text)
+language plpgsql security definer set search_path=''
+as $$
+declare v_attempt public.education_practice_attempts%rowtype;v_score integer;
+begin
+ if auth.uid() is null then raise exception 'Authentication required'; end if;
+ select * into v_attempt from public.education_practice_attempts
+  where id=p_attempt_id and user_id=auth.uid() for update;
+ if not found then raise exception 'Practice attempt not found'; end if;
+ if v_attempt.status<>'in_progress' then raise exception 'This attempt is already closed'; end if;
+ if now()>v_attempt.expires_at then
+  update public.education_practice_attempts set status='expired',score=0,submitted_at=now()
+   where id=p_attempt_id and user_id=auth.uid();
+  return query select p_attempt_id,0,v_attempt.question_count,'expired'::text;
+  return;
+ end if;
  if jsonb_typeof(p_answers) is distinct from 'array' then
   raise exception 'Answers must be an array';
  end if;
- select count(*) into v_total from public.education_practice_questions
-  where test_id=p_test_id and user_id=auth.uid();
- v_answer_count:=jsonb_array_length(p_answers);
- if v_total=0 or v_answer_count<>v_total then
+ if jsonb_array_length(p_answers)<>v_attempt.question_count then
   raise exception 'Submit one answer for every question';
  end if;
  if exists(select 1 from jsonb_array_elements(p_answers) a
   where a->>'question_id' is null or a->>'selected_option' is null
    or (a->>'question_id') !~ '^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$'
-   or (a->>'selected_option') !~ '^[0-5]$') then
+   or (a->>'selected_option') !~ '^(-1|[0-5])$') then
   raise exception 'Invalid answer format';
  end if;
- if (select count(distinct a->>'question_id') from jsonb_array_elements(p_answers) a)<>v_total
+ if (select count(distinct a->>'question_id') from jsonb_array_elements(p_answers) a)<>v_attempt.question_count
   or exists(select 1 from jsonb_array_elements(p_answers) a
-   where not exists(select 1 from public.education_practice_questions q
-    where q.id=(a->>'question_id')::uuid and q.test_id=p_test_id and q.user_id=auth.uid())) then
+   join public.education_practice_questions q on q.id=(a->>'question_id')::uuid
+   where q.test_id<>v_attempt.test_id or q.user_id<>auth.uid()
+    or (a->>'selected_option')::integer>=jsonb_array_length(q.options)) then
   raise exception 'Answers do not match this test';
  end if;
  select count(*) into v_score
  from jsonb_array_elements(p_answers) a
  join public.education_practice_answer_keys k
   on k.question_id=(a->>'question_id')::uuid
- where k.test_id=p_test_id and k.user_id=auth.uid()
+ where k.test_id=v_attempt.test_id and k.user_id=auth.uid()
   and k.correct_option=(a->>'selected_option')::integer;
- insert into public.education_practice_attempts(test_id,user_id,score,question_count)
- values(p_test_id,auth.uid(),v_score,v_total) returning id into v_attempt;
- return query select v_attempt,v_score,v_total;
+ update public.education_practice_attempts
+  set status='submitted',score=v_score,submitted_at=now()
+  where id=p_attempt_id and user_id=auth.uid();
+ return query select p_attempt_id,v_score,v_attempt.question_count,'submitted'::text;
 end;
 $$;
 revoke all on function public.submit_education_practice_attempt(uuid,jsonb) from public,anon;
