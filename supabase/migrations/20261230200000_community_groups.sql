@@ -76,6 +76,18 @@ for each row execute function public.add_community_group_owner_membership();
 alter table public.community_groups enable row level security;
 alter table public.community_group_members enable row level security;
 alter table public.community_group_posts enable row level security;
+create policy user_mfa_aal2_guard on public.community_groups
+  as restrictive for all to authenticated
+  using ((select private.user_mfa_access_allowed()))
+  with check ((select private.user_mfa_access_allowed()));
+create policy user_mfa_aal2_guard on public.community_group_members
+  as restrictive for all to authenticated
+  using ((select private.user_mfa_access_allowed()))
+  with check ((select private.user_mfa_access_allowed()));
+create policy user_mfa_aal2_guard on public.community_group_posts
+  as restrictive for all to authenticated
+  using ((select private.user_mfa_access_allowed()))
+  with check ((select private.user_mfa_access_allowed()));
 revoke all on public.community_groups,public.community_group_members,public.community_group_posts from anon,authenticated;
 grant select,insert,delete on public.community_groups to authenticated;
 grant update(name,slug,description,visibility,updated_at) on public.community_groups to authenticated;
