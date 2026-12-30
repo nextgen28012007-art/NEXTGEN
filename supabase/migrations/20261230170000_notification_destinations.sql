@@ -11,7 +11,7 @@ create or replace function public.search_social_users_page(
 returns table(user_id uuid,display_name text,username text,avatar_path text,
   friendship_status text,is_following boolean,is_followed_by boolean)
 language sql stable security definer set search_path=''
-as $
+as $$
  select p.id,
   coalesce(nullif(p.display_name,''),nullif(p.username,''),'NEXTGEN Member'),
   p.username,p.avatar_path,
@@ -38,7 +38,7 @@ revoke all on function public.search_social_users_page(text,integer,integer) fro
 grant execute on function public.search_social_users_page(text,integer,integer) to authenticated;
 
 -- Keep notification list/header subscriptions live when Realtime is enabled.
-do $
+do $$
 begin
  if exists(select 1 from pg_catalog.pg_publication where pubname='supabase_realtime')
  and not exists(select 1 from pg_catalog.pg_publication_tables where pubname='supabase_realtime' and schemaname='public' and tablename='user_notifications') then
