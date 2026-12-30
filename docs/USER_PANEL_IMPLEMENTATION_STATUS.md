@@ -96,3 +96,12 @@ This document tracks code added on the implementation branch. It is not a test r
 - Business: no new backend schema was added. Existing inventory quantity updates still lack an immutable stock movement ledger, and invoice previews are not persisted/issued invoices. This remains the explicit blocker to 100% implementation.
 - Community: group creation/discovery/join requests/member approvals/leaving/group posts are implemented in the development branch. Migration and pgTAP RLS tests are present but not applied/executed against Supabase.
 - Latest branch E2E workflow run #412 is pending/in progress; runtime/database verification remains separate. No Live Supabase changes, PR merge or production deployment.
+
+
+## Remaining User Panel module implementation — 2026-12-30
+- Activity: added category filters, exact-count pagination, related-page destinations, refresh and user-owned activity-entry removal. Added branch migration `20261230240000_activity_own_history_delete.sql`; private audit_logs are unaffected.
+- Business: added permanent sales invoice records and invoice line snapshots; authorized invoice issue RPC; stock adjustment RPC with reason; immutable inventory movement records and history view. Migration `20261230210000_business_invoices_inventory_ledger.sql` remains unapplied.
+- Designer: added save/open/delete for design_projects, private asset bucket/table upload/list/remove, device-only export and local export metadata history, plus 48-hour project/asset cleanup scheduled by pg_cron. Migration `20261230220000_design_projects_48h_retention.sql` remains unapplied.
+- Education: added track metadata/filtering, personal practice-test builder, private answer-key storage, database-scored attempts/results and dedicated Education AI Edge Function source with review/save flow. Migration `20261230230000_education_tracks_practice_assessments.sql` remains unapplied. Edge Function deployment requires the `OPENAI_API_KEY` secret and explicit approval.
+- All 18 active modules are marked 100% for scoped implementation in the development branch. This does not mean migrations have been applied, functions deployed, CI passed, runtime verified or production-ready.
+- No Live Supabase changes, PR merge or production deployment were performed.
