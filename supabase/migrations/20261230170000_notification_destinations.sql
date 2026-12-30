@@ -1,6 +1,51 @@
 -- NEXTGEN notification destinations and target availability.
 -- Review/apply only with explicit Owner approval.
 begin;
+
+-- Keep global People search consistent with the profile visibility controls.
+create or replace function public.search_social_users_page(
+  p_query text,
+  p_limit integer default 20,
+  p_offset integer default 0
+)
+returns table(user_id uuid,display_name text,username text,avatar_path text,
+  friendship_status text,is_following boolean,is_followed_by boolean)
+language sql stable security definer set search_path=''
+as $
+ select p.id,
+  coalesce(nullif(p.display_name,''),nullif(p.username,''),'NEXTGEN Member'),
+  p.username,p.avatar_path,
+  case
+   when exists(select 1 from public.social_friend_requests fr where fr.status='accepted'
+    and ((fr.requester_id=auth.uid() and fr.recipient_id=p.id) or (fr.requester_id=p.id and fr.recipient_id=auth.uid()))) then 'friends'
+   when exists(select 1 from public.social_friend_requests fr where fr.status='pending' and fr.requester_id=auth.uid() and fr.recipient_id=p.id) then 'request_sent'
+   when exists(select 1 from public.social_friend_requests fr where fr.status='pending' and fr.requester_id=p.id and fr.recipient_id=auth.uid()) then 'request_received'
+   else 'none' end,
+  exists(select 1 from public.user_follows f where f.follower_id=auth.uid() and f.following_id=p.id),
+  exists(select 1 from public.user_follows f where f.follower_id=p.id and f.following_id=auth.uid())
+ from public.user_profiles p
+ where auth.uid() is not null and p.id<>auth.uid()
+  and length(pg_catalog.ltrim(pg_catalog.btrim(coalesce(p_query,'')),'@')) between 2 and 40
+  and (pg_catalog.strpos(pg_catalog.lower(coalesce(p.display_name,'')),pg_catalog.lower(pg_catalog.ltrim(pg_catalog.btrim(p_query),'@')))>0
+    or pg_catalog.strpos(pg_catalog.lower(coalesce(p.username,'')),pg_catalog.lower(pg_catalog.ltrim(pg_catalog.btrim(p_query),'@')))>0)
+  and not private.has_social_block(auth.uid(),p.id)
+  and private.can_view_profile_field(p.id,'profile')
+ order by pg_catalog.lower(coalesce(p.display_name,p.username,'')),p.id
+ limit least(greatest(coalesce(p_limit,20),1),50)
+ offset greatest(coalesce(p_offset,0),0);
+$;
+revoke all on function public.search_social_users_page(text,integer,integer) from public,anon;
+grant execute on function public.search_social_users_page(text,integer,integer) to authenticated;
+
+-- Keep notification list/header subscriptions live when Realtime is enabled.
+do $
+begin
+ if exists(select 1 from pg_catalog.pg_publication where pubname='supabase_realtime')
+ and not exists(select 1 from pg_catalog.pg_publication_tables where pubname='supabase_realtime' and schemaname='public' and tablename='user_notifications') then
+  alter publication supabase_realtime add table public.user_notifications;
+ end if;
+end $;
+
 alter table public.user_notifications
   add column if not exists target_type text,
   add column if not exists target_id uuid;
