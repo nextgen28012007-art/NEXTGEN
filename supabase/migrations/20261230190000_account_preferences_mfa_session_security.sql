@@ -195,7 +195,7 @@ returns uuid
 language plpgsql
 security definer
 set search_path = ''
-as $
+as $$
 declare
   v_me uuid := auth.uid();
   v_conversation_id uuid;
@@ -395,7 +395,7 @@ language plpgsql
 stable
 security definer
 set search_path = ''
-as $
+as $$
 begin
   perform private.require_aal2_if_enrolled();
   return query
@@ -432,7 +432,7 @@ language plpgsql
 stable
 security definer
 set search_path = ''
-as $
+as $$
 begin
   perform private.require_aal2_if_enrolled();
   return query
