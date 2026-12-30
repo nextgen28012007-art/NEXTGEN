@@ -15,7 +15,7 @@ async function init(){
  $("#sign-out").onclick=async()=>{const{error}=await db.auth.signOut();if(error)throw error;location.replace("../../auth.html");};
  $("#global-search").onsubmit=e=>{e.preventDefault();location.href="../../search/?q="+encodeURIComponent(new FormData(e.currentTarget).get("q")||"");};
  $("#community-title").textContent=titles[section]||titles.feed;
- $("#community-nav").querySelectorAll("a").forEach(a=>{if(new URL(a.href).searchParams.get("section")===section)a.classList.add("active");});
+ $("#community-nav").innerHTML=Object.entries(titles).map(([key,label])=>'<a href="?section='+key+'" class="'+(key===section?"active":"")+'">'+label+'</a>').join("");
  if(section==="groups"){groups();return;}
  await load(true);
 }
