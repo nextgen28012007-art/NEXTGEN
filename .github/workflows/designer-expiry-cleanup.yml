@@ -1,0 +1,41 @@
+name: NEXTGEN Designer Expiry Cleanup
+
+on:
+  schedule:
+    - cron: "*/15 * * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: nextgen-designer-expiry-cleanup
+  cancel-in-progress: false
+
+jobs:
+  cleanup:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Validate cleanup secrets
+        env:
+          SUPABASE_URL: ${{ secrets.NEXTGEN_SUPABASE_URL }}
+          SUPABASE_ANON_KEY: ${{ secrets.NEXTGEN_SUPABASE_ANON_KEY }}
+          DESIGN_CLEANUP_SECRET: ${{ secrets.DESIGN_CLEANUP_SECRET }}
+        run: |
+          test -n "$SUPABASE_URL"
+          test -n "$SUPABASE_ANON_KEY"
+          test -n "$DESIGN_CLEANUP_SECRET"
+
+      - name: Remove expired Designer projects and Storage assets
+        env:
+          SUPABASE_URL: ${{ secrets.NEXTGEN_SUPABASE_URL }}
+          SUPABASE_ANON_KEY: ${{ secrets.NEXTGEN_SUPABASE_ANON_KEY }}
+          DESIGN_CLEANUP_SECRET: ${{ secrets.DESIGN_CLEANUP_SECRET }}
+        run: |
+          curl --silent --show-error --fail-with-body \
+            --request POST "$SUPABASE_URL/functions/v1/design-project-cleanup" \
+            --header "apikey: $SUPABASE_ANON_KEY" \
+            --header "Authorization: Bearer $DESIGN_CLEANUP_SECRET" \
+            --header "Content-Type: application/json" \
+            --data '{}'
