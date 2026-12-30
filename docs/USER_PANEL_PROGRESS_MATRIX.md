@@ -75,3 +75,12 @@ Base commit reviewed: `5e4dd63e423208dbb1223fcf1c0149e7c843c402`
 - Added a live character counter to the Home composer.
 - No tests/CI run yet, by the agreed build-first workflow. The owner should verify Navigation first, then Home Feed one flow at a time.
 - Navigation is 100% implementation-complete on code inspection, but not yet runtime-verified. Home Feed is 85% implementation-complete; media upload/preview and reporting are not claimed complete because their backend contracts have not been verified.
+
+
+## Profile & Friends implementation update — 2026-12-30
+- Profile editor now reads/writes only verified `user_profiles` fields, including the two optional fields introduced by the existing social-profile migration. Added field validation, live identity preview, character counters, save/reset states and recoverable error handling.
+- Public member profile now supports the available relationship transitions: send/accept/decline/cancel friend request, remove friend, follow/unfollow, message, and block. It continues to use the privacy-aware `search_social_users` RPC for public identity lookup.
+- Friends page now includes authoritative social counts, request count, all seven relationship tabs, retry/empty/loading states, responsive horizontal tabs, realtime refresh, and the available actions for each relationship.
+- No database migrations or live Supabase settings were changed. No tests/CI or browser runtime verification were run in this build-first phase.
+- Remaining profile work is limited to avatar/cover upload and dedicated public profile tabs, which require verified storage and visibility contracts. Friends still needs pagination beyond the existing 50-row RPC window and owner-led runtime verification.
+- Updated implementation estimates: Profile 90%, Friends 95%. These are implementation estimates, not test pass rates.
