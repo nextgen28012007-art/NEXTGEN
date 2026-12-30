@@ -14,7 +14,7 @@ Base commit reviewed: `5e4dd63e423208dbb1223fcf1c0149e7c843c402`
 
 | Area | Implemented | Remaining | Current implementation |
 |---|---:|---:|---|
-| Shared User Panel navigation | 100% implementation | 0% implementation | New shared navigation module is now loaded by all 24 signed-in HTML routes. It renders the NEXTGEN brand, global search, Messages, Notifications with unread badge, Account menu, Sign out, and Home/Profile/Friends/Features/More primary navigation. Active route, keyboard dismissal, outside-click dismissal, focus visibility and mobile layout are implemented. Runtime verification is still pending. |
+| Shared User Panel navigation | 100% implementation | 0% implementation | New shared navigation module is now loaded by all 25 signed-in HTML routes. It renders the NEXTGEN brand, global search, Messages, Notifications with unread badge, Account menu, Sign out, and Home/Profile/Friends/Features/More primary navigation. Active route, keyboard dismissal, outside-click dismissal, focus visibility and mobile layout are implemented. Runtime verification is still pending. |
 | Home feed | 85% implementation | 15% implementation | Text composer with audience, local draft recovery, character count, publish pending/error/success states, feed loading/empty/retry, stable composite pagination, realtime refresh, likes, comments, post detail, reply thread, share, owner edit/delete are implemented. Media upload/preview and report action remain blocked pending verified storage/report backend contracts. Runtime verification is still pending. |
 | My Profile | 45% | 55% | Basic profile read/save and minimal public member profile exist; profile tabs, avatar/cover, field-level privacy and richer visitor actions remain. |
 | Friends | 75% | 25% | Requests, Find People, Friends, Followers, Following, Blocked, follow/unfollow, message entry and backend cooldown handling exist; remaining action/state and error-path review required. |
@@ -69,7 +69,7 @@ Base commit reviewed: `5e4dd63e423208dbb1223fcf1c0149e7c843c402`
 
 ## Latest implementation update — 2026-12-30
 - Added `user-panel/shared/navigation.js` and `user-panel/shared/navigation.css`.
-- Attached the shared navigation module to all 24 signed-in HTML routes; the authentication page remains intentionally outside the signed-in shell.
+- Attached the shared navigation module to all 25 signed-in HTML routes; the authentication page remains intentionally outside the signed-in shell.
 - Centralized header actions so legacy per-page event handlers cannot double-toggle the account menu or duplicate global search/sign-out actions.
 - Improved Home Feed composer and feed behavior in `user-panel/app.js`: session draft recovery, character counter, duplicate-submit guard, stable two-column cursor pagination, retry state, comment validation, share API/clipboard fallback, owner-only edit/delete, and realtime post refresh.
 - Added a live character counter to the Home composer.
