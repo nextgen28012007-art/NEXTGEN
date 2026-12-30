@@ -53,3 +53,12 @@ This document tracks code added on the implementation branch. It is not a test r
 - Account Settings now supports unsaved-change tracking, Cancel/reset, field validation and robust save/error states using the existing profile and notification preference records.
 - Security now includes TOTP enrollment, QR/manual setup key, verification, factor management, password recovery, current sign-in summary and revoke-other-sessions action. The UI explicitly states that full device-by-device session inventory is not available through this browser client.
 - JavaScript parse checks passed; duplicate HTML IDs were not found. No browser runtime tests or live Supabase verification were performed. No Supabase changes, merge or production deployment.
+
+
+## Account, Security, Authentication & Business update — 2026-12-30
+- Account Settings now includes a confirmed email-change request through Supabase Auth. Appearance/accessibility preferences remain pending a verified persistent contract.
+- Authentication now checks Supabase Auth assurance level after password sign-in and challenges for a verified TOTP factor when AAL2 is required. Existing sessions entering the auth page also undergo this check.
+- Shared navigation performs a fail-closed assurance check before rendering the signed-in shell. Server-side AAL enforcement across every API/RLS policy and complete device inventory are still not available/verified.
+- Business landing-page links now correctly route to all ten intended sections. The workspace already supports service-profile editing; dedicated issued invoices and further workflow completion remain.
+- Static syntax checks passed for auth.js, shared/navigation.js and account-page.js. Browser runtime, Supabase live verification, CI and end-to-end MFA testing remain pending.
+- Changes remain on the development branch only; no live Supabase mutation, PR merge or production deployment.
