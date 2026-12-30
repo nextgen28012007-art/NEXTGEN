@@ -55,6 +55,7 @@ create or replace function public.adjust_business_inventory(
 as $$
 declare v_before integer;v_after integer;
 begin
+  perform private.require_aal2_if_enrolled();
  if auth.uid() is null or not private.can_manage_business_workspace(p_workspace_id) then
   raise exception 'Workspace manager permission required';
  end if;
@@ -109,6 +110,18 @@ create index if not exists business_invoices_workspace_issued_idx on public.busi
 create index if not exists business_invoice_items_invoice_idx on public.business_invoice_items(invoice_id);
 alter table public.business_invoices enable row level security;
 alter table public.business_invoice_items enable row level security;
+create policy user_mfa_aal2_guard on public.business_inventory_movements
+  as restrictive for all to authenticated
+  using ((select private.user_mfa_access_allowed()))
+  with check ((select private.user_mfa_access_allowed()));
+create policy user_mfa_aal2_guard on public.business_invoices
+  as restrictive for all to authenticated
+  using ((select private.user_mfa_access_allowed()))
+  with check ((select private.user_mfa_access_allowed()));
+create policy user_mfa_aal2_guard on public.business_invoice_items
+  as restrictive for all to authenticated
+  using ((select private.user_mfa_access_allowed()))
+  with check ((select private.user_mfa_access_allowed()));
 revoke all on public.business_invoices,public.business_invoice_items from anon,authenticated;
 grant select on public.business_invoices,public.business_invoice_items to authenticated;
 drop policy if exists business_invoices_read on public.business_invoices;
@@ -124,6 +137,7 @@ as $$
 declare v_order public.business_orders%rowtype;v_customer public.business_customers%rowtype;
  v_invoice_id uuid;v_invoice_no bigint;v_currency text:='BDT';
 begin
+  perform private.require_aal2_if_enrolled();
  if auth.uid() is null or not private.can_manage_business_workspace(p_workspace_id) then
   raise exception 'Workspace manager permission required';
  end if;
