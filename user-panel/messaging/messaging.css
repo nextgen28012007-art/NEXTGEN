@@ -1,0 +1,17 @@
+.message-search{width:100%;margin:12px 0;padding:12px 14px;border:1px solid var(--line);border-radius:12px;background:#fff;color:var(--ink)}
+.message-inbox-item{display:block;width:100%;text-align:left;cursor:pointer;margin:8px 0}
+.message-unread{display:inline-flex;margin-top:8px;padding:3px 8px;border-radius:999px;background:#dceeff;color:#15518a;font-size:12px;font-weight:700}
+.message-person{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.message-thread-actions{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.message-list{display:flex;flex-direction:column;gap:10px;max-height:58vh;overflow:auto;padding:12px 4px;scroll-behavior:smooth}
+.message-bubble{max-width:min(82%,620px);padding:12px 14px;border:1px solid var(--line);border-radius:14px;background:#fff;overflow-wrap:anywhere}
+.message-bubble.mine{align-self:flex-end;background:#eaf5ff;border-color:#c9e2fb}
+.message-bubble.received{align-self:flex-start}
+.message-bubble .post-body{white-space:pre-wrap;margin:7px 0}
+.message-compose{display:grid;gap:10px;margin-top:14px}
+.message-compose textarea{width:100%;resize:vertical}
+.message-compose button{justify-self:end;min-width:130px}
+#new-message-form{display:flex;gap:10px;flex-wrap:wrap}
+#new-message-form input{flex:1;min-width:180px}
+#load-older-messages{margin:8px auto}
+@media(max-width:600px){.message-thread-actions{width:100%}.message-thread-actions button{flex:1}.message-bubble{max-width:94%}.message-person{align-items:flex-start;flex-direction:column}}
