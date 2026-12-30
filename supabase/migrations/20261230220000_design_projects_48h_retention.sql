@@ -65,7 +65,7 @@ begin
  v_project:=case when tg_op='DELETE' then old.project_id else new.project_id end;
  update public.design_projects set updated_at=now(),last_activity_at=now(),expires_at=now()+interval '48 hours'
  where id=v_project;
- return case when tg_op='DELETE' then old else new end;
+ if tg_op='DELETE' then return old; else return new; end if;
 end;
 $asset$;
 revoke all on function private.touch_design_project_from_asset() from public,anon,authenticated;
