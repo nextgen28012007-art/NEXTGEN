@@ -21,7 +21,7 @@ This document tracks code added on the implementation branch. It is not a test r
 - Education workspace lists published Owner-curated class resources and supports learner enrollment; results read the signed-in user's quiz-attempt records.
 - Education AI and new practice-test creation remain unavailable because a dedicated question-generation endpoint and test/question definition schema were not found. The Education AI page preserves the restricted scope and does not use the disabled general AI chat.
 - Friends workspace now includes Find People, Followers, Following and Blocked tabs via privacy-aware RPCs. The database enforces the 16-hour re-block cooldown after unblock.
-- Search for people uses `search_social_users` rather than querying profile rows directly; posts remain subject to the post table's RLS.
+- Search for people uses `search_social_users` rather than querying profile rows directly; people results now link to the minimal public member profile. Friends/Find People rows also link to that profile; posts remain subject to the post table's RLS.
 - Added a post detail page with comments/replies, own-post edit/delete and copy-link sharing. Copy-link does not widen the post audience.
 - Added a minimal public member profile that only displays fields returned by the privacy-aware search RPC.
 
