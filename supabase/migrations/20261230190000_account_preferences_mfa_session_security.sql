@@ -89,7 +89,14 @@ begin
     );
   end loop;
 end
-$$;
+$;
+
+-- Storage objects are outside the public schema, so add the same restrictive AAL2 gate.
+drop policy if exists user_mfa_aal2_guard on storage.objects;
+create policy user_mfa_aal2_guard on storage.objects
+  as restrictive for all to authenticated
+  using ((select private.user_mfa_access_allowed()))
+  with check ((select private.user_mfa_access_allowed()));
 
 -- Auth session inventory: caller's own sessions only; no refresh/access tokens are returned.
 create or replace function public.get_my_auth_sessions()
