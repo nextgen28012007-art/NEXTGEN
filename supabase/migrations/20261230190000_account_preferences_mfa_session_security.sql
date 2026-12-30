@@ -89,7 +89,7 @@ begin
     );
   end loop;
 end
-$;
+$$;
 
 -- Storage objects are outside the public schema, so add the same restrictive AAL2 gate.
 drop policy if exists user_mfa_aal2_guard on storage.objects;
