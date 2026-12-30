@@ -44,7 +44,7 @@ async function reports(){
  host.innerHTML='<h2>Business reports</h2><form id="report-filter" class="workspace-form"><label class="workspace-field">From<input type="date" name="from"></label><label class="workspace-field">To<input type="date" name="to"></label><label class="workspace-field">Order status<select name="status"><option value="">All statuses</option><option>pending</option><option>confirmed</option><option>processing</option><option>shipped</option><option>completed</option><option>cancelled</option></select></label><div class="full workspace-actions"><button>Apply filters</button><button type="button" class="soft" id="report-export">Export loaded rows (CSV)</button></div></form><div id="report-results" class="workspace-card">Loading report…</div>';
  const f=$("#report-filter"),results=$("#report-results");let loaded=[];
  async function run(){
-  const b=f.querySelector("button[type=submit]");if(b)b.disabled=true;
+  const b=f.querySelector("button");if(b)b.disabled=true;
   try{
    let q=db.from("business_orders").select("order_number,status,payment_status,subtotal,created_at").eq("workspace_id",id).order("created_at",{ascending:false}).limit(500);
    if(f.elements.from.value)q=q.gte("created_at",new Date(f.elements.from.value+"T00:00:00").toISOString());
@@ -63,7 +63,7 @@ async function reports(){
   const columns=["order_number","status","payment_status","subtotal","created_at"];
   const quote=v=>'"'+String(v??"").replace(/"/g,'""')+'"';
   const csv=[columns.join(","),...loaded.map(row=>columns.map(k=>quote(row[k])).join(","))].join("\r\n");
-  const url=URL.createObjectURL(new Blob(["\\uFEFF",csv],{type:"text/csv;charset=utf-8"})),a=document.createElement("a");a.href=url;a.download="nextgen-business-orders-report.csv";document.body.append(a);a.click();a.remove();URL.revokeObjectURL(url);say("CSV report downloaded on this device.",true);
+  const url=URL.createObjectURL(new Blob(["\uFEFF",csv],{type:"text/csv;charset=utf-8"})),a=document.createElement("a");a.href=url;a.download="nextgen-business-orders-report.csv";document.body.append(a);a.click();a.remove();URL.revokeObjectURL(url);say("CSV report downloaded on this device.",true);
  };
  await run();
 }
