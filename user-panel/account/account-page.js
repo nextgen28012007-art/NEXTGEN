@@ -300,11 +300,12 @@ async function activity(){
    const{data,error,count}=await q;if(error)throw error;
    const rows=data||[],hasNext=rows.length>pageSize,visible=rows.slice(0,pageSize);
    summary.textContent=count?("Showing "+(offset+1)+"–"+(offset+visible.length)+" of "+count+" recorded events"):"No events match this filter.";
-   list.innerHTML=visible.length?visible.map(x=>{const label=x.action_code.split(".").map(s=>s.replace(/_/g," ")).join(" · ");const target=destinations[x.action_code];return '<article class="account-item"><div><h3>'+esc(label)+'</h3><p class="account-muted">'+esc(date(x.created_at))+'</p></div>'+(target?'<a href="'+target+'">View related page</a>':'')+'</article>';}).join(""):'<div class="account-item">No account activity has been recorded yet.</div>';
+   list.innerHTML=visible.length?visible.map(x=>{const label=x.action_code.split(".").map(s=>s.replace(/_/g," ")).join(" · ");const target=destinations[x.action_code];return '<article class="account-item"><div><h3>'+esc(label)+'</h3><p class="account-muted">'+esc(date(x.created_at))+'</p></div>'+(target?'<a href="'+target+'">View related page</a>':'')+'<button type="button" class="secondary" data-activity-delete="'+x.id+'">Remove from my activity</button></article>';}).join(""):'<div class="account-item">No account activity has been recorded yet.</div>';
    prev.disabled=offset===0;next.disabled=!hasNext&&offset+visible.length>=Number(count||0);
   }catch(err){list.textContent=err.message||"Activity could not be loaded.";summary.textContent="";say("Could not load account activity.");}
   finally{busy=false;}
  }
+ list.onclick=async e=>{const b=e.target.closest("[data-activity-delete]");if(!b)return;if(!confirm("Remove this activity entry from your visible history? This does not delete private security audit records."))return;b.disabled=true;try{const{error}=await db.from("account_activity").delete().eq("id",b.dataset.activityDelete).eq("user_id",user.id);if(error)throw error;say("Activity entry removed.",true);await load();}catch(err){say(err.message||"Activity entry could not be removed.");b.disabled=false;}};
  $("#activity-filter").onchange=e=>{filter=e.target.value;load(true);};
  $("#activity-refresh").onclick=()=>load(true);
  prev.onclick=()=>{offset=Math.max(0,offset-pageSize);load();};
