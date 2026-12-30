@@ -41,6 +41,20 @@ drop policy if exists design_temp_owner_delete on storage.objects;
 create policy design_temp_owner_delete on storage.objects for delete to authenticated
  using(bucket_id='design-temp' and (storage.foldername(name))[1]=(select auth.uid())::text);
 
+create or replace function private.touch_design_project_activity()
+returns trigger language plpgsql security definer set search_path=''
+as $
+begin
+ new.updated_at:=now();
+ new.last_activity_at:=now();
+ return new;
+end;
+$;
+revoke all on function private.touch_design_project_activity() from public,anon,authenticated;
+drop trigger if exists design_project_activity_touch on public.design_projects;
+create trigger design_project_activity_touch before update on public.design_projects
+for each row execute function private.touch_design_project_activity();
+
 create or replace function private.cleanup_expired_design_projects()
 returns bigint language plpgsql security definer set search_path=''
 as $$
