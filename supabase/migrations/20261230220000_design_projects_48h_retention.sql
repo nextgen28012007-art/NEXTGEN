@@ -34,7 +34,7 @@ grant select,insert,delete on public.design_project_assets to authenticated;
 drop policy if exists design_project_assets_owner_all on public.design_project_assets;
 create policy design_project_assets_owner_all on public.design_project_assets for all to authenticated
  using(user_id=(select auth.uid()) and exists(select 1 from public.design_projects p where p.id=project_id and p.user_id=(select auth.uid()) and p.expires_at>now()))
- with check(user_id=(select auth.uid()) and exists(select 1 from public.design_projects p where p.id=project_id and p.user_id=(select auth.uid())));
+ with check(user_id=(select auth.uid()) and exists(select 1 from public.design_projects p where p.id=project_id and p.user_id=(select auth.uid()) and p.expires_at>now()));
 
 drop policy if exists design_temp_owner_upload on storage.objects;
 create policy design_temp_owner_upload on storage.objects for insert to authenticated
