@@ -1,13 +1,284 @@
 import { createClient } from "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.57.0/+esm";
-const cfg=window.NEXTGEN_USER_PANEL_CONFIG||{};
-const $=s=>document.querySelector(s);
-const feed=$("#feed-list"),postForm=$("#post-form"),postStatus=$("#post-status");
-let supabase,user,cursor=null,loading=false;
-const PAGE_SIZE=12;
-const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
-const say=(el,text,ok=false)=>{el.textContent=text;el.classList.toggle("success",ok)};
-function relativeDate(value){const date=new Date(value);return Number.isNaN(date.getTime())?"":new Intl.RelativeTimeFormat(undefined,{numeric:"auto"}).format(Math.round((date-Date.now())/86400000),"day");}
-function renderPost(post){const liked=(post.home_feed_likes||[]).some(x=>x.user_id===user?.id);const count=post.home_feed_likes?.length||0;const comments=post.home_feed_comments||[];return `<article class="post-card" data-post="${esc(post.id)}"><header class="post-head"><span class="avatar">${esc((post.author_label||"N").slice(0,1).toUpperCase())}</span><div><div class="post-author">${esc(post.author_label||"NEXTGEN Member")}</div><div class="post-meta">${esc(relativeDate(post.created_at))} · ${esc(post.audience||"Public")}</div></div></header><p class="post-body">${esc(post.body)}</p><div class="post-actions"><button type="button" data-like aria-pressed="${liked}">Like · <span data-like-count>${count}</span></button><button type="button" data-comment-toggle>Comment · ${comments.length}</button><a class="quiet-button" href="./post.html?id=${esc(post.id)}">View post</a><button type="button" data-share>Share</button>${post.user_id===user?.id?'<button type="button" data-edit-post>Edit</button><button type="button" data-delete-post>Delete</button>':''}</div><form data-comment-form hidden><label class="sr-only">Write a comment</label><textarea name="body" maxlength="1000" placeholder="Write a comment…" required></textarea><button class="secondary" type="submit">Comment</button><p class="status" data-comment-status></p></form>${comments.map(c=>`<p class="post-meta"><strong>${esc(c.author_label||"Member")}:</strong> ${esc(c.body)}</p>`).join("")}</article>`;}
-async function loadFeed(reset=false){if(loading)return;loading=true;if(reset){cursor=null;feed.innerHTML='<div class="panel loading">Loading your feed…</div>';$("#load-more").hidden=true;}try{let q=supabase.from("home_feed_posts").select("id,user_id,author_label,body,audience,created_at,home_feed_likes(user_id),home_feed_comments(id,user_id,author_label,body,created_at)").order("created_at",{ascending:false}).order("id",{ascending:false}).limit(PAGE_SIZE);if(cursor)q=q.lt("created_at",cursor);const {data,error}=await q;if(error)throw error;if(reset)feed.innerHTML="";if(!data.length&&!cursor)feed.innerHTML='<div class="empty">No posts yet. Start the conversation by sharing an update.</div>';for(const post of data){feed.insertAdjacentHTML("beforeend",renderPost(post));}cursor=data.length?data[data.length-1].created_at:null;$("#load-more").hidden=data.length<PAGE_SIZE;}catch(error){if(reset)feed.innerHTML="";const box=document.createElement("div");box.className="empty";box.textContent="Feed could not be loaded. Please try again.";feed.append(box);console.error("Feed load failed",error);}finally{loading=false;}}
-async function init(){if(!cfg.supabaseUrl||!cfg.supabasePublishableKey)throw new Error("Missing NEXTGEN public configuration.");supabase=createClient(cfg.supabaseUrl,cfg.supabasePublishableKey,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}});const {data,error}=await supabase.auth.getSession();if(error)throw error;if(!data.session){location.replace("./auth.html");return;}user=data.session.user;$("#welcome-name").textContent="Welcome to NEXTGEN";$("#account-toggle").addEventListener("click",()=>$("#account-menu").hidden=!$("#account-menu").hidden);$("#sign-out").addEventListener("click",async()=>{const {error}=await supabase.auth.signOut();if(error)throw error;location.replace("./auth.html");});postForm.addEventListener("submit",async e=>{e.preventDefault();const body=$("#post-body").value.trim();if(!body)return;const button=postForm.querySelector("button[type=submit]");button.disabled=true;say(postStatus,"Publishing…");try{const {error}=await supabase.from("home_feed_posts").insert({user_id:user.id,body,audience:$("#post-audience").value});if(error)throw error;$("#post-body").value="";say(postStatus,"Your post has been published.",true);await loadFeed(true);}catch(error){say(postStatus,error.message||"Post could not be published.");}finally{button.disabled=false;}});$("#refresh-feed").addEventListener("click",()=>loadFeed(true));$("#load-more").addEventListener("click",()=>loadFeed(false));$("#global-search").addEventListener("submit",e=>{e.preventDefault();const q=new FormData(e.currentTarget).get("q");location.href="./search/?q="+encodeURIComponent(q);});feed.addEventListener("click",async e=>{const card=e.target.closest("[data-post]");if(!card)return;const id=card.dataset.post;if(e.target.closest("[data-comment-toggle]")){card.querySelector("[data-comment-form]").hidden=!card.querySelector("[data-comment-form]").hidden;return;}if(e.target.closest("[data-share]")){try{await navigator.clipboard.writeText(new URL("./post.html?id="+encodeURIComponent(id),location.href).href);say(postStatus,"Post link copied. The original audience is unchanged.",true);}catch{say(postStatus,"Copy the post link from View post; clipboard access is unavailable.");}return;}if(e.target.closest("[data-edit-post]")){const body=prompt("Edit your post",card.querySelector(".post-body").textContent);if(body===null)return;const{error}=await supabase.from("home_feed_posts").update({body:body.trim()}).eq("id",id).eq("user_id",user.id);if(error){say(postStatus,error.message);return;}await loadFeed(true);return;}if(e.target.closest("[data-delete-post]")){if(!confirm("Delete this post?"))return;const{error}=await supabase.from("home_feed_posts").delete().eq("id",id).eq("user_id",user.id);if(error){say(postStatus,error.message);return;}await loadFeed(true);return;}if(e.target.closest("[data-like]")){const button=e.target.closest("[data-like]");button.disabled=true;try{const {data:existing,error:findError}=await supabase.from("home_feed_likes").select("post_id").eq("post_id",id).eq("user_id",user.id).maybeSingle();if(findError)throw findError;const result=existing?await supabase.from("home_feed_likes").delete().eq("post_id",id).eq("user_id",user.id):await supabase.from("home_feed_likes").insert({post_id:id,user_id:user.id});if(result.error)throw result.error;await loadFeed(true);}catch(err){say(postStatus,err.message||"Like could not be updated.");}finally{button.disabled=false;}}});feed.addEventListener("submit",async e=>{const form=e.target.closest("[data-comment-form]");if(!form)return;e.preventDefault();const body=new FormData(form).get("body").toString().trim();const id=form.closest("[data-post]").dataset.post;const button=form.querySelector("button[type=submit]");button.disabled=true;try{const {error}=await supabase.from("home_feed_comments").insert({post_id:id,user_id:user.id,body});if(error)throw error;await loadFeed(true);}catch(err){say(form.querySelector("[data-comment-status]"),err.message||"Comment could not be sent.");}finally{button.disabled=false;}});await loadFeed(true);}
-init().catch(error=>{console.error(error);feed.innerHTML='<div class="empty">NEXTGEN could not start. Please refresh or sign in again.</div>';});
+
+const config = window.NEXTGEN_USER_PANEL_CONFIG || {};
+const $ = selector => document.querySelector(selector);
+const feed = $("#feed-list");
+const form = $("#post-form");
+const status = $("#post-status");
+const bodyInput = $("#post-body");
+const audienceInput = $("#post-audience");
+const loadMoreButton = $("#load-more");
+const PAGE_SIZE = 12;
+const DRAFT_KEY = "nextgen.home-feed.draft.v1";
+let db, user, cursor = null, loading = false, publishing = false, feedChannel = null;
+
+const escapeHTML = value => String(value ?? "").replace(/[&<>"']/g, char => ({
+  "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
+}[char]));
+const showStatus = (message, success = false) => {
+  status.textContent = message;
+  status.classList.toggle("success", success);
+};
+const relativeDate = value => {
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return "";
+  const days = Math.round((date.getTime() - Date.now()) / 86400000);
+  return new Intl.RelativeTimeFormat(undefined, { numeric: "auto" }).format(days, "day");
+};
+const postUrl = id => new URL("./post.html?id=" + encodeURIComponent(id), location.href).href;
+
+function renderPost(post) {
+  const likes = post.home_feed_likes || [];
+  const comments = post.home_feed_comments || [];
+  const liked = likes.some(item => item.user_id === user.id);
+  const isOwner = post.user_id === user.id;
+  return `<article class="post-card" data-post="${escapeHTML(post.id)}">
+    <header class="post-head"><span class="avatar" aria-hidden="true">${escapeHTML((post.author_label || "N").slice(0, 1).toUpperCase())}</span>
+      <div><div class="post-author">${escapeHTML(post.author_label || "NEXTGEN Member")}</div>
+      <div class="post-meta"><time datetime="${escapeHTML(post.created_at)}">${escapeHTML(relativeDate(post.created_at))}</time> · ${escapeHTML(post.audience || "Public")}</div></div>
+    </header>
+    <p class="post-body">${escapeHTML(post.body)}</p>
+    <div class="post-actions">
+      <button type="button" data-like aria-pressed="${liked}" aria-label="${liked ? "Unlike" : "Like"} this post">${liked ? "Liked" : "Like"} · <span data-like-count>${likes.length}</span></button>
+      <button type="button" data-comment-toggle aria-expanded="false">Comment · ${comments.length}</button>
+      <a class="quiet-button" href="./post.html?id=${encodeURIComponent(post.id)}">View post</a>
+      <button type="button" data-share>Share</button>
+      ${isOwner ? '<button type="button" data-edit-post>Edit</button><button type="button" data-delete-post>Delete</button>' : ""}
+    </div>
+    <form data-comment-form hidden>
+      <label class="sr-only" for="comment-${escapeHTML(post.id)}">Write a comment</label>
+      <textarea id="comment-${escapeHTML(post.id)}" name="body" maxlength="1000" placeholder="Write a comment…" required></textarea>
+      <button class="secondary" type="submit">Comment</button>
+      <p class="status" data-comment-status role="status"></p>
+    </form>
+    <div class="comment-preview">${comments.map(comment => `<p class="post-meta"><strong>${escapeHTML(comment.author_label || "Member")}:</strong> ${escapeHTML(comment.body)}</p>`).join("")}</div>
+  </article>`;
+}
+
+function renderFeedError(message) {
+  feed.replaceChildren();
+  const box = document.createElement("div");
+  box.className = "empty";
+  const text = document.createElement("p");
+  text.textContent = message;
+  const retry = document.createElement("button");
+  retry.type = "button";
+  retry.className = "secondary";
+  retry.textContent = "Try again";
+  retry.addEventListener("click", () => loadFeed(true));
+  box.append(text, retry);
+  feed.append(box);
+}
+
+async function loadFeed(reset = false) {
+  if (loading) return;
+  loading = true;
+  if (reset) {
+    cursor = null;
+    loadMoreButton.hidden = true;
+    feed.innerHTML = '<div class="panel loading" role="status">Loading your feed…</div>';
+  } else {
+    loadMoreButton.disabled = true;
+    loadMoreButton.textContent = "Loading…";
+  }
+  try {
+    let query = db.from("home_feed_posts")
+      .select("id,user_id,author_label,body,audience,created_at,home_feed_likes(user_id),home_feed_comments(id,user_id,author_label,body,created_at)")
+      .order("created_at", { ascending: false })
+      .order("id", { ascending: false })
+      .limit(PAGE_SIZE);
+    if (cursor) {
+      query = query.or(`created_at.lt.${cursor.created_at},and(created_at.eq.${cursor.created_at},id.lt.${cursor.id})`);
+    }
+    const { data, error } = await query;
+    if (error) throw error;
+    if (reset) feed.replaceChildren();
+    if (!data?.length && reset) {
+      const empty = document.createElement("div");
+      empty.className = "empty";
+      empty.textContent = "No posts are available yet. Share an update to start the conversation.";
+      feed.append(empty);
+    } else {
+      for (const post of data || []) feed.insertAdjacentHTML("beforeend", renderPost(post));
+    }
+    cursor = data?.length ? { created_at: data[data.length - 1].created_at, id: data[data.length - 1].id } : cursor;
+    loadMoreButton.hidden = !data || data.length < PAGE_SIZE;
+  } catch (error) {
+    console.error("Home feed load failed", error);
+    if (reset) renderFeedError("Your feed could not be loaded. Your saved draft is safe; please try again.");
+    else showStatus("More posts could not be loaded. Please try again.");
+  } finally {
+    loading = false;
+    loadMoreButton.disabled = false;
+    loadMoreButton.textContent = "Load more";
+  }
+}
+
+async function publishPost(event) {
+  event.preventDefault();
+  if (publishing) return;
+  const body = bodyInput.value.trim();
+  if (!body) {
+    showStatus("Write something before publishing.");
+    bodyInput.focus();
+    return;
+  }
+  publishing = true;
+  const button = form.querySelector('button[type="submit"]');
+  button.disabled = true;
+  showStatus("Publishing your post…");
+  try {
+    const { error } = await db.from("home_feed_posts").insert({
+      user_id: user.id,
+      body,
+      audience: audienceInput.value
+    });
+    if (error) throw error;
+    bodyInput.value = "";
+    localStorage.removeItem(DRAFT_KEY);
+    updateComposerCount();
+    showStatus("Your post has been published.", true);
+    await loadFeed(true);
+  } catch (error) {
+    console.error("Post publish failed", error);
+    showStatus(error.message || "Your post could not be published. Your draft has been kept.");
+  } finally {
+    publishing = false;
+    button.disabled = false;
+  }
+}
+
+function updateComposerCount() {
+  const counter = $("#post-character-count");
+  if (counter) counter.textContent = `${bodyInput.value.length}/3000`;
+}
+
+function bindFeedActions() {
+  feed.addEventListener("click", async event => {
+    const card = event.target.closest("[data-post]");
+    if (!card) return;
+    const id = card.dataset.post;
+    const commentToggle = event.target.closest("[data-comment-toggle]");
+    if (commentToggle) {
+      const commentForm = card.querySelector("[data-comment-form]");
+      commentForm.hidden = !commentForm.hidden;
+      commentToggle.setAttribute("aria-expanded", String(!commentForm.hidden));
+      if (!commentForm.hidden) commentForm.querySelector("textarea")?.focus();
+      return;
+    }
+    if (event.target.closest("[data-share]")) {
+      try {
+        if (navigator.share) await navigator.share({ title: "NEXTGEN post", url: postUrl(id) });
+        else {
+          await navigator.clipboard.writeText(postUrl(id));
+          showStatus("Post link copied. The post's original audience settings are unchanged.", true);
+        }
+      } catch (error) {
+        if (error.name !== "AbortError") showStatus("Sharing is unavailable in this browser. Open View post to copy its address.");
+      }
+      return;
+    }
+    if (event.target.closest("[data-edit-post]")) {
+      const previous = card.querySelector(".post-body").textContent;
+      const next = prompt("Edit your post", previous);
+      if (next === null) return;
+      if (!next.trim()) { showStatus("A post cannot be empty."); return; }
+      const button = event.target.closest("[data-edit-post]");
+      button.disabled = true;
+      try {
+        const { error } = await db.from("home_feed_posts").update({ body: next.trim() }).eq("id", id).eq("user_id", user.id);
+        if (error) throw error;
+        await loadFeed(true);
+        showStatus("Your post was updated.", true);
+      } catch (error) {
+        showStatus(error.message || "Your post could not be updated.");
+      } finally { button.disabled = false; }
+      return;
+    }
+    if (event.target.closest("[data-delete-post]")) {
+      if (!confirm("Delete this post? This action cannot be undone.")) return;
+      const button = event.target.closest("[data-delete-post]");
+      button.disabled = true;
+      try {
+        const { error } = await db.from("home_feed_posts").delete().eq("id", id).eq("user_id", user.id);
+        if (error) throw error;
+        await loadFeed(true);
+        showStatus("Your post was deleted.", true);
+      } catch (error) {
+        showStatus(error.message || "Your post could not be deleted.");
+      } finally { button.disabled = false; }
+      return;
+    }
+    if (event.target.closest("[data-like]")) {
+      const button = event.target.closest("[data-like]");
+      button.disabled = true;
+      try {
+        const { data: existing, error: findError } = await db.from("home_feed_likes")
+          .select("post_id").eq("post_id", id).eq("user_id", user.id).maybeSingle();
+        if (findError) throw findError;
+        const result = existing
+          ? await db.from("home_feed_likes").delete().eq("post_id", id).eq("user_id", user.id)
+          : await db.from("home_feed_likes").insert({ post_id: id, user_id: user.id });
+        if (result.error) throw result.error;
+        await loadFeed(true);
+      } catch (error) {
+        showStatus(error.message || "Your reaction could not be updated.");
+      } finally { button.disabled = false; }
+    }
+  });
+
+  feed.addEventListener("submit", async event => {
+    const commentForm = event.target.closest("[data-comment-form]");
+    if (!commentForm) return;
+    event.preventDefault();
+    const commentBody = new FormData(commentForm).get("body")?.toString().trim();
+    if (!commentBody) return;
+    const postId = commentForm.closest("[data-post]").dataset.post;
+    const button = commentForm.querySelector('button[type="submit"]');
+    button.disabled = true;
+    try {
+      const { error } = await db.from("home_feed_comments").insert({ post_id: postId, user_id: user.id, body: commentBody });
+      if (error) throw error;
+      await loadFeed(true);
+      showStatus("Your comment was added.", true);
+    } catch (error) {
+      const message = commentForm.querySelector("[data-comment-status]");
+      message.textContent = error.message || "Your comment could not be sent.";
+    } finally { button.disabled = false; }
+  });
+}
+
+async function init() {
+  if (!config.supabaseUrl || !config.supabasePublishableKey) throw new Error("NEXTGEN public configuration is missing.");
+  db = createClient(config.supabaseUrl, config.supabasePublishableKey, {
+    auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true }
+  });
+  const { data, error } = await db.auth.getSession();
+  if (error) throw error;
+  if (!data.session) { location.replace("./auth.html"); return; }
+  user = data.session.user;
+  $("#welcome-name").textContent = "Welcome to NEXTGEN";
+  const savedDraft = localStorage.getItem(DRAFT_KEY);
+  if (savedDraft) bodyInput.value = savedDraft;
+  bodyInput.addEventListener("input", () => {
+    localStorage.setItem(DRAFT_KEY, bodyInput.value);
+    updateComposerCount();
+  });
+  updateComposerCount();
+  form.addEventListener("submit", publishPost);
+  $("#refresh-feed").addEventListener("click", () => loadFeed(true));
+  loadMoreButton.addEventListener("click", () => loadFeed(false));
+  bindFeedActions();
+  await loadFeed(true);
+  feedChannel = db.channel("home-feed-" + user.id)
+    .on("postgres_changes", { event: "*", schema: "public", table: "home_feed_posts" }, () => loadFeed(true))
+    .subscribe();
+  window.addEventListener("pagehide", () => {
+    if (feedChannel) db.removeChannel(feedChannel);
+  }, { once: true });
+}
+
+init().catch(error => {
+  console.error("NEXTGEN Home initialization failed", error);
+  renderFeedError("NEXTGEN could not start. Please refresh or sign in again. If the problem continues, check your account configuration.");
+});
