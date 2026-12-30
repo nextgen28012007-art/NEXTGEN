@@ -48,13 +48,13 @@ Base commit reviewed: `5e4dd63e423208dbb1223fcf1c0149e7c843c402`
 3. Designer 48-hour automatic deletion job covering project records, related assets and caches.
 4. Dedicated business invoice header/line-item schema and authorized issue workflow.
 5. Trusted subscription receiver-number source and verified payment confirmation workflow. Never use an unverified number or treat TxID as proof.
-6. Full MFA/session management requires supported Supabase Auth flows and careful verification; no database or auth configuration changes have been made.
+6. Full MFA/session management requires supported Supabase Auth flows and careful verification; no database or auth configuration changes have been made.\n7. Profile completion migration `20261230120000_profile_completion.sql` must be reviewed and explicitly applied to the intended Supabase environment before profile media/privacy features can work at runtime.
 
 ## Release status
 - Branch remains isolated: `build/new-user-panel-from-architecture`.
 - PR #45 remains unmerged.
 - No production deployment.
-- No Supabase schema/settings changes.
+- No Supabase schema/settings changes. Profile migration file exists in the development branch only and has not been applied.
 - No legacy/old code intentionally modified.
 - No Admin/Owner work added.
 - No tests/CI run during this build-first phase.
@@ -84,3 +84,11 @@ Base commit reviewed: `5e4dd63e423208dbb1223fcf1c0149e7c843c402`
 - No database migrations or live Supabase settings were changed. No tests/CI or browser runtime verification were run in this build-first phase.
 - Remaining profile work is limited to avatar/cover upload, dedicated public profile tabs and field-level privacy controls, which require verified storage and visibility contracts. Friends still needs pagination beyond the existing 50-row RPC window and owner-led runtime verification.
 - Updated implementation estimates: Profile 80%, Friends 95%. These are implementation estimates, not test pass rates.
+
+
+## Profile completion update — 2026-12-30
+- Added migration `supabase/migrations/20261230120000_profile_completion.sql` for a private 5 MiB profile-media bucket, owner-scoped upload/delete, visibility-aware signed reads, per-field privacy preferences, public member profile lookup, and restrictive visibility enforcement for profile posts/photos.
+- My Profile now includes avatar and cover uploads, signed media previews, Posts and Photos tabs, and visibility controls for profile, bio, avatar, cover, posts and photos.
+- Public member profile now uses `get_member_profile` and renders only fields allowed by profile privacy, with Posts/Photos tabs and signed media.
+- The migration is committed to the development branch only. It has NOT been applied to live Supabase. No merge or production deployment.
+- Runtime/browser tests and CI have not been run. Therefore 100% refers to code implementation only; the feature still needs migration approval/application and owner-led runtime verification.
