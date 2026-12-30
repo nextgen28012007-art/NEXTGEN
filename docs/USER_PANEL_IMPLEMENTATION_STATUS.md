@@ -14,7 +14,7 @@ This document tracks code added on the implementation branch. It is not a test r
 - Dedicated payment-instructions page is present, but checkout is intentionally blocked because no trusted receiver-number configuration was found in the verified public schema. TxID is not treated as payment proof.
 - More menu links to the account pages.
 - Business workspace router for Overview, Store Profile, Products, Inventory, Orders, Customers, Invoices, Services, Team & Access, Reports and Settings.
-- Business workspace uses verified workspace and business RPCs/tables. Order creation uses the transactional `create_business_order` RPC; status changes use `update_business_order_status`. Team changes call the MFA-gated `manage_business_workspace_member` RPC.
+- Business workspace uses verified workspace and business RPCs/tables. Order creation uses the transactional `create_business_order` RPC; status changes use `update_business_order_status`. Team changes call the MFA-gated `manage_business_workspace_member` RPC. Services now supports one service profile per workspace with manager-only database policy enforcement. Invoices now supports printable order-record previews from existing orders/items/customers; these are clearly labeled as previews, not issued tax invoices.
 - Community workspace routes are now present for Feed, Topics & Q&A, Discover, My Activity and Groups. Feed/Topics/Activity support discussions, questions, comments, reactions and own-content deletion using verified community tables. Groups are explicitly unavailable because no group/membership tables were found; Discover currently shares the available public community feed rather than inventing a group directory.
 - Design Editor supports local SVG editing/export, starter templates and local-only asset preview. Exports download in the browser and are not uploaded.
 - Design project persistence is intentionally paused because automatic 48-hour deletion of project records/assets/caches has not been verified.
@@ -33,7 +33,7 @@ This document tracks code added on the implementation branch. It is not a test r
 - Education AI generation and actual assessment/test creation are blocked by missing approved backend capability/schema.
 - Community groups, memberships, group moderation and discovery are blocked by missing group tables.
 - Design project persistence is blocked until the 48-hour automatic cleanup job covers project records and related assets/caches.
-- Business invoice tables are absent; invoice creation/issuance is not implemented.
+- Dedicated business invoice header/line-item tables are absent; the current invoice feature prints order records only and does not create or issue tax invoices.
 - Business service profiles are currently read-only in this UI; a safe create/edit workflow needs verified permission and schema details.
 - Public member profile is minimal; profile tabs/field-level privacy need a dedicated approved read API before more details can be displayed.
 - Search currently covers People and Posts only; other result scopes need approved, privacy-filtered data sources.
