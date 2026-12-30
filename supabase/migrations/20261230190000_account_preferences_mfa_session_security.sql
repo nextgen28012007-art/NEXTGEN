@@ -234,7 +234,7 @@ begin
   end if;
   return v_conversation_id;
 end;
-$;
+$$;
 
 create or replace function public.get_social_counts()
 returns table(friends bigint,incoming_requests bigint,followers bigint,following bigint,blocked bigint)
@@ -421,7 +421,7 @@ begin
   limit least(greatest(coalesce(p_limit,20),1),50)
   offset greatest(coalesce(p_offset,0),0);
 end;
-$;
+$$;
 
 create or replace function public.get_member_profile(p_username text)
 returns table(
@@ -456,6 +456,6 @@ begin
       (b.blocker_id=auth.uid() and b.blocked_id=p.id) or (b.blocker_id=p.id and b.blocked_id=auth.uid()))
     and private.can_view_profile_field(p.id,'profile');
 end;
-$;
+$$;
 
 commit;
