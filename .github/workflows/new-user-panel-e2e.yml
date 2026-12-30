@@ -19,6 +19,14 @@ jobs:
         with:
           node-version: 22
       - run: npm install
+      - name: Check User Panel JavaScript syntax
+        run: |
+          node --check user-panel/account/account-page.js
+          node --check user-panel/business/workspace/workspace.js
+          node --check user-panel/design/workspace/design.js
+          node --check user-panel/education/workspace/education.js
+          node --check user-panel/community/workspace/workspace.js
+          node --check user-panel/profile/member.js
       - run: npx playwright install --with-deps chromium
       - name: Start static site
         run: |
