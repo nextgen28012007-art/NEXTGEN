@@ -105,3 +105,10 @@ This document tracks code added on the implementation branch. It is not a test r
 - Education: added track metadata/filtering, personal practice-test builder, private answer-key storage, database-scored attempts/results and dedicated Education AI Edge Function source with review/save flow. Migration `20261230230000_education_tracks_practice_assessments.sql` remains unapplied. Edge Function deployment requires the `OPENAI_API_KEY` secret and explicit approval.
 - All 18 active modules are marked 100% for scoped implementation in the development branch. This does not mean migrations have been applied, functions deployed, CI passed, runtime verified or production-ready.
 - No Live Supabase changes, PR merge or production deployment were performed.
+
+
+## Final implementation pass — 2026-12-30
+- Designer editor now supports add/delete text and rectangle elements, position/style editing, undo/redo, project persistence, temporary asset management and local export history. Starter-template selection now persists into the editor.
+- Education practice attempts now have a database-authoritative expiry timestamp, one active attempt per test, session-only answer autosave/recovery, unanswered-option handling and server-side scoring. Answer keys remain inaccessible to the client.
+- User Panel CI workflow now checks JavaScript syntax for the updated account, Business, Designer, Education, Community and member-profile scripts. Playwright includes migration boundary checks and feature coverage.
+- All changes remain isolated to the development branch. No Supabase migrations were applied, no Edge Function deployed, no PR merged and no production deployment.
