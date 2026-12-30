@@ -1,0 +1,94 @@
+# NEXTGEN User Panel — Progress & Completion Matrix
+Updated: 2026-12-30
+Branch: `build/new-user-panel-from-architecture`
+Base commit reviewed: `5e4dd63e423208dbb1223fcf1c0149e7c843c402`
+
+## Measurement rules
+- Percentages are **implementation estimates**, not test pass rates or production-readiness scores.
+- A page is not 100% merely because its route or UI exists. The percentage considers the approved user-facing actions, data flow, permission/privacy behavior, states, and known backend dependencies.
+- No feature is marked 100% while known required actions remain missing or unverified.
+- Tests/CI were not run during the build-first phase, as requested. These percentages must be revisited after feature implementation and owner-led one-by-one testing.
+- Items explicitly excluded or deferred by the Owner are not counted as unfinished User Panel work.
+
+## Progress by area
+
+| Area | Implemented | Remaining | Current implementation |
+|---|---:|---:|---|
+| Shared User Panel navigation | 100% implementation | 0% implementation | New shared navigation module is now loaded by all 25 signed-in HTML routes. It renders the NEXTGEN brand, global search, Messages, Notifications with unread badge, Account menu, Sign out, and Home/Profile/Friends/Features/More primary navigation. Active route, keyboard dismissal, outside-click dismissal, focus visibility and mobile layout are implemented. Runtime verification is still pending. |
+| Home feed | 85% implementation | 15% implementation | Text composer with audience, local draft recovery, character count, publish pending/error/success states, feed loading/empty/retry, stable composite pagination, realtime refresh, likes, comments, post detail, reply thread, share, owner edit/delete are implemented. Media upload/preview and report action remain blocked pending verified storage/report backend contracts. Runtime verification is still pending. |
+| My Profile | 100% implementation | 0% implementation | Added private profile-media migration with owner-scoped upload/delete and visibility-aware signed reads; avatar and cover upload/preview; per-field visibility for profile, bio, avatar, cover, posts and photos; public member profile RPC; Posts and Photos tabs with profile-visibility enforcement. Migration is committed to this development branch but NOT applied to Supabase. Runtime verification remains pending. |
+| Friends | 95% | 5% | All seven relationship tabs now include request accept/decline/cancel, add/remove friend, follow/unfollow, message, block/unblock; added authoritative counts, realtime refresh, responsive tabs and loading/empty/error/retry states. Pagination beyond the existing 50-row RPC window and runtime verification remain. |
+| Messaging | 55% | 45% | Inbox, conversation open, message send, realtime inserts and read markers exist; older-message pagination, failed-send retry, conversation search and complete block/report states remain. |
+| Notifications | 55% | 45% | Notification list, mark-read, mark-all-read and pagination exist; destination routing, category filters, target-deleted states and shared header unread count remain. |
+| Global Search | 40% | 60% | People and Posts search exist; other approved scopes and complete result actions/privacy review remain. |
+| Features directory | 90% | 10% | Education, Business, Design and Community entries exist; availability/access presentation and route/action review remain. |
+| More menu | 80% | 20% | Account and support destinations exist; full grouping, destination audit and responsive/error states remain. |
+| Account Settings | 75% | 25% | Verified profile/notification preferences are connected; broader account preferences and full save/error-state review remain. |
+| Security | 35% | 65% | Password recovery request and authenticator-factor status display exist; full MFA enrollment/verification and active-session management remain. |
+| Privacy | 30% | 70% | Discoverability and product-personalization preferences exist; post audience/profile-field controls require approved backend enforcement and privacy APIs. |
+| Activity | 60% | 40% | Own account activity records load; filtering, pagination, source navigation and supported removal actions remain. |
+| Subscription & payment | 50% | 50% | Plans/subscription display and payment-instructions route exist; trusted receiver configuration and verified payment workflow are blocked pending an authoritative receiver source and trusted verification. |
+| Business workspace | 65% | 35% | Workspace, overview, store profile, products, inventory, orders, customers, services, team, reports and order-record invoice previews exist; dedicated issued invoices, service editing and full workflows remain. |
+| Community | 60% | 40% | Feed, Topics & Q&A, Discover and My Activity use available community data; Groups/memberships and group discovery are blocked by absent verified tables. |
+| Education | 30% | 70% | Published class resources, learner enrollment and results history exist; track-specific content, Education AI question generation and real test creation are blocked by missing approved schema/endpoints. |
+| Designer | 35% | 65% | Local SVG editor, starter templates, local asset preview and direct device export exist; project persistence, asset management and export history depend on the required 48-hour cleanup mechanism. |
+| Authentication | 75% | 25% | Sign-in/session handling and protected route redirects exist; recovery/MFA/session lifecycle and end-to-end review remain. |
+
+## Explicitly excluded or deferred — not counted as incomplete
+- Admin Panel and all Admin/Owner/Super Admin/Moderator interfaces and routes: deferred and separate from the User Panel.
+- Developer and Tools modules: removed from the approved scope.
+- General AI & Smart Messaging: disabled for this release.
+- Education AI tutoring, lesson explanation, solving mathematics or explaining exam answers: excluded. Education AI is restricted to question generation and practice-test/exam creation/administration, with session-only context.
+- Community voice/video: deferred.
+- Owner Panel Android APK: separate and deferred.
+
+## Hard blockers requiring backend capability or Owner authorization
+1. Education track taxonomy, question-generation endpoint and assessment/test definition schema.
+2. Community group and membership tables with appropriate RLS/policies.
+3. Designer 48-hour automatic deletion job covering project records, related assets and caches.
+4. Dedicated business invoice header/line-item schema and authorized issue workflow.
+5. Trusted subscription receiver-number source and verified payment confirmation workflow. Never use an unverified number or treat TxID as proof.
+6. Full MFA/session management requires supported Supabase Auth flows and careful verification; no database or auth configuration changes have been made.\n7. Profile completion migration `20261230120000_profile_completion.sql` must be reviewed and explicitly applied to the intended Supabase environment before profile media/privacy features can work at runtime.
+
+## Release status
+- Branch remains isolated: `build/new-user-panel-from-architecture`.
+- PR #45 remains unmerged.
+- No production deployment.
+- No Supabase schema/settings changes. Profile migration file exists in the development branch only and has not been applied.
+- No legacy/old code intentionally modified.
+- No Admin/Owner work added.
+- No tests/CI run during this build-first phase.
+
+## Next implementation order
+1. Finish the unblocked User Panel page/action flows: Home, Profile, Messaging, Notifications and Search.
+2. Finish Business and Community features that can be completed safely with verified existing schema.
+3. Complete Education and Designer only where the approved backend capability exists; keep blocked actions clearly unavailable until then.
+4. Complete Security, Privacy, Activity and Subscription only after their required authoritative backend flows are verified.
+5. After feature work is complete, test each flow with the Owner one by one and update percentages from observed results.
+
+
+## Latest implementation update — 2026-12-30
+- Added `user-panel/shared/navigation.js` and `user-panel/shared/navigation.css`.
+- Attached the shared navigation module to all 25 signed-in HTML routes; the authentication page remains intentionally outside the signed-in shell.
+- Centralized header actions so legacy per-page event handlers cannot double-toggle the account menu or duplicate global search/sign-out actions.
+- Improved Home Feed composer and feed behavior in `user-panel/app.js`: session draft recovery, character counter, duplicate-submit guard, stable two-column cursor pagination, retry state, comment validation, share API/clipboard fallback, owner-only edit/delete, and realtime post refresh.
+- Added a live character counter to the Home composer.
+- No tests/CI run yet, by the agreed build-first workflow. The owner should verify Navigation first, then Home Feed one flow at a time.
+- Navigation is 100% implementation-complete on code inspection, but not yet runtime-verified. Home Feed is 85% implementation-complete; media upload/preview and reporting are not claimed complete because their backend contracts have not been verified.
+
+
+## Profile & Friends implementation update — 2026-12-30
+- Profile editor reads/writes only the currently used profile fields (`display_name`, `username`, `bio`, `preferred_language`) so it does not depend on unapplied schema migrations. Added field validation, live identity preview, bio counter, save/reset states and recoverable error handling.
+- Public member profile now supports the available relationship transitions: send/accept/decline/cancel friend request, remove friend, follow/unfollow, message, and block. It continues to use the privacy-aware `search_social_users` RPC for public identity lookup.
+- Friends page now includes authoritative social counts, request count, all seven relationship tabs, retry/empty/loading states, responsive horizontal tabs, realtime refresh, and the available actions for each relationship.
+- No database migrations or live Supabase settings were changed. No tests/CI or browser runtime verification were run in this build-first phase.
+- Remaining profile work is limited to avatar/cover upload, dedicated public profile tabs and field-level privacy controls, which require verified storage and visibility contracts. Friends still needs pagination beyond the existing 50-row RPC window and owner-led runtime verification.
+- Updated implementation estimates: Profile 80%, Friends 95%. These are implementation estimates, not test pass rates.
+
+
+## Profile completion update — 2026-12-30
+- Added migration `supabase/migrations/20261230120000_profile_completion.sql` for a private 5 MiB profile-media bucket, owner-scoped upload/delete, visibility-aware signed reads, per-field privacy preferences, public member profile lookup, and restrictive visibility enforcement for profile posts/photos.
+- My Profile now includes avatar and cover uploads, signed media previews, Posts and Photos tabs, and visibility controls for profile, bio, avatar, cover, posts and photos.
+- Public member profile now uses `get_member_profile` and renders only fields allowed by profile privacy, with Posts/Photos tabs and signed media.
+- The migration is committed to the development branch only. It has NOT been applied to live Supabase. No merge or production deployment.
+- Runtime/browser tests and CI have not been run. Therefore 100% refers to code implementation only; the feature still needs migration approval/application and owner-led runtime verification.
