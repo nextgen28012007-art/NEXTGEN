@@ -184,13 +184,50 @@ end;
 $$;
 
 create or replace function public.create_direct_conversation(p_target_user_id uuid)
-returns uuid language plpgsql set search_path = ''
-as $$
+returns uuid
+language plpgsql
+security definer
+set search_path = ''
+as $
+declare
+  v_me uuid := auth.uid();
+  v_conversation_id uuid;
+  v_pair_key text;
 begin
   perform private.require_aal2_if_enrolled();
-  return private.create_direct_conversation_impl(p_target_user_id);
+  if v_me is null then raise exception 'Authentication required'; end if;
+  if p_target_user_id is null or p_target_user_id = v_me then
+    raise exception 'Choose another NEXTGEN user';
+  end if;
+  if not exists (select 1 from public.user_profiles p where p.id = p_target_user_id) then
+    raise exception 'NEXTGEN user not found';
+  end if;
+  if private.has_social_block(v_me, p_target_user_id) then
+    raise exception 'This conversation is not available';
+  end if;
+
+  v_pair_key := least(v_me::text, p_target_user_id::text) || ':' ||
+                greatest(v_me::text, p_target_user_id::text);
+  perform pg_catalog.pg_advisory_xact_lock(pg_catalog.hashtextextended(v_pair_key, 0));
+
+  select m1.conversation_id into v_conversation_id
+    from public.direct_conversation_members m1
+    join public.direct_conversation_members m2
+      on m2.conversation_id = m1.conversation_id
+   where m1.user_id = v_me and m2.user_id = p_target_user_id
+     and (select count(*) from public.direct_conversation_members mx
+           where mx.conversation_id = m1.conversation_id) = 2
+   limit 1;
+
+  if v_conversation_id is null then
+    insert into public.direct_conversations default values
+      returning id into v_conversation_id;
+    insert into public.direct_conversation_members(conversation_id, user_id)
+    values (v_conversation_id, v_me), (v_conversation_id, p_target_user_id);
+  end if;
+  return v_conversation_id;
 end;
-$$;
+$;
 
 create or replace function public.get_social_counts()
 returns table(friends bigint,incoming_requests bigint,followers bigint,following bigint,blocked bigint)
@@ -336,5 +373,82 @@ begin
   perform private.update_business_order_status(p_order_id,p_new_status);
 end;
 $$;
+
+
+-- Branch-only profile and paginated-search SECURITY DEFINER RPCs also need
+-- explicit AAL checks because their internal queries bypass ordinary table RLS.
+create or replace function public.search_social_users_page(
+  p_query text,p_limit integer default 20,p_offset integer default 0
+)
+returns table(
+  user_id uuid,display_name text,username text,avatar_path text,
+  friendship_status text,is_following boolean,is_followed_by boolean
+)
+language plpgsql
+stable
+security definer
+set search_path = ''
+as $
+begin
+  perform private.require_aal2_if_enrolled();
+  return query
+  select p.id,
+    coalesce(nullif(p.display_name,''),nullif(p.username,''),'NEXTGEN Member'),
+    p.username,p.avatar_path,
+    case
+      when exists(select 1 from public.social_friend_requests fr where fr.status='accepted'
+        and ((fr.requester_id=auth.uid() and fr.recipient_id=p.id) or (fr.requester_id=p.id and fr.recipient_id=auth.uid()))) then 'friends'
+      when exists(select 1 from public.social_friend_requests fr where fr.status='pending' and fr.requester_id=auth.uid() and fr.recipient_id=p.id) then 'request_sent'
+      when exists(select 1 from public.social_friend_requests fr where fr.status='pending' and fr.requester_id=p.id and fr.recipient_id=auth.uid()) then 'request_received'
+      else 'none' end,
+    exists(select 1 from public.user_follows f where f.follower_id=auth.uid() and f.following_id=p.id),
+    exists(select 1 from public.user_follows f where f.follower_id=p.id and f.following_id=auth.uid())
+  from public.user_profiles p
+  where auth.uid() is not null and p.id<>auth.uid()
+    and length(pg_catalog.ltrim(pg_catalog.btrim(coalesce(p_query,'')),'@')) between 2 and 40
+    and (pg_catalog.strpos(pg_catalog.lower(coalesce(p.display_name,'')),pg_catalog.lower(pg_catalog.ltrim(pg_catalog.btrim(p_query),'@')))>0
+      or pg_catalog.strpos(pg_catalog.lower(coalesce(p.username,'')),pg_catalog.lower(pg_catalog.ltrim(pg_catalog.btrim(p_query),'@')))>0)
+    and not private.has_social_block(auth.uid(),p.id)
+    and private.can_view_profile_field(p.id,'profile')
+  order by pg_catalog.lower(coalesce(p.display_name,p.username,'')),p.id
+  limit least(greatest(coalesce(p_limit,20),1),50)
+  offset greatest(coalesce(p_offset,0),0);
+end;
+$;
+
+create or replace function public.get_member_profile(p_username text)
+returns table(
+  user_id uuid,display_name text,username text,bio text,avatar_path text,cover_path text,
+  friendship_status text,is_following boolean,can_view_posts boolean,can_view_photos boolean
+)
+language plpgsql
+stable
+security definer
+set search_path = ''
+as $
+begin
+  perform private.require_aal2_if_enrolled();
+  return query
+  select p.id,p.display_name,p.username,
+    case when private.can_view_profile_field(p.id,'bio') then p.bio else null end,
+    case when private.can_view_profile_field(p.id,'avatar') then p.avatar_path else null end,
+    case when private.can_view_profile_field(p.id,'cover') then p.cover_path else null end,
+    case when exists(select 1 from public.social_friend_requests f where f.status='accepted'
+      and ((f.requester_id=auth.uid() and f.recipient_id=p.id) or (f.requester_id=p.id and f.recipient_id=auth.uid()))) then 'friends'
+      when exists(select 1 from public.social_friend_requests f where f.status='pending' and f.requester_id=auth.uid() and f.recipient_id=p.id) then 'request_sent'
+      when exists(select 1 from public.social_friend_requests f where f.status='pending' and f.requester_id=p.id and f.recipient_id=auth.uid()) then 'request_received'
+      else 'none' end,
+    exists(select 1 from public.user_follows f where f.follower_id=auth.uid() and f.following_id=p.id),
+    private.can_view_profile_field(p.id,'posts'),
+    private.can_view_profile_field(p.id,'photos')
+  from public.user_profiles p
+  where auth.uid() is not null
+    and lower(p.username)=lower(trim(leading '@' from btrim(p_username)))
+    and p.id<>auth.uid()
+    and not exists(select 1 from public.user_blocks b where
+      (b.blocker_id=auth.uid() and b.blocked_id=p.id) or (b.blocker_id=p.id and b.blocked_id=auth.uid()))
+    and private.can_view_profile_field(p.id,'profile');
+end;
+$;
 
 commit;
