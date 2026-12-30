@@ -289,27 +289,41 @@ async function privacy(){
 }
 async function activity(){
  const pageSize=25;let offset=0,filter="all",busy=false;
- const list=$("#activity-list"),summary=$("#activity-summary"),prev=$("#activity-prev"),next=$("#activity-next");
+ const list=$("#activity-list"),summary=$("#activity-summary"),prev=$("#activity-prev"),next=$("#activity-next"),filterControl=$("#activity-filter");
  const groups={account:["account.signup","account.signin","account.signout"],profile:["profile.updated"],settings:["settings.updated"],security:["password.reset_requested"]};
  const destinations={"account.signup":"../settings/","account.signin":"../security/","account.signout":"../security/","profile.updated":"../profile/","settings.updated":"../settings/","password.reset_requested":"../security/"};
+ const labels={"account.signup":"Account created","account.signin":"Signed in","account.signout":"Signed out","profile.updated":"Profile updated","settings.updated":"Settings updated","password.reset_requested":"Password recovery requested"};
  async function load(reset=false){
-  if(busy)return;busy=true;if(reset)offset=0;list.textContent="Loading activity…";prev.disabled=true;next.disabled=true;
+  if(busy)return;busy=true;if(reset)offset=0;
+  list.textContent="Loading activity…";summary.textContent="";prev.disabled=true;next.disabled=true;filterControl.disabled=true;
   try{
-   let q=db.from("account_activity").select("id,action_code,details,created_at",{count:"exact"}).eq("user_id",user.id).order("created_at",{ascending:false}).range(offset,offset+pageSize);
+   let q=db.from("account_activity").select("id,action_code,details,created_at",{count:"exact"}).eq("user_id",user.id).order("created_at",{ascending:false}).order("id",{ascending:false}).range(offset,offset+pageSize-1);
    if(filter!=="all")q=q.in("action_code",groups[filter]||[]);
    const{data,error,count}=await q;if(error)throw error;
-   const rows=data||[],hasNext=rows.length>pageSize,visible=rows.slice(0,pageSize);
-   summary.textContent=count?("Showing "+(offset+1)+"–"+(offset+visible.length)+" of "+count+" recorded events"):"No events match this filter.";
-   list.innerHTML=visible.length?visible.map(x=>{const label=x.action_code.split(".").map(s=>s.replace(/_/g," ")).join(" · ");const target=destinations[x.action_code];return '<article class="account-item"><div><h3>'+esc(label)+'</h3><p class="account-muted">'+esc(date(x.created_at))+'</p></div>'+(target?'<a href="'+target+'">View related page</a>':'')+'<button type="button" class="secondary" data-activity-delete="'+x.id+'">Remove from my activity</button></article>';}).join(""):'<div class="account-item">No account activity has been recorded yet.</div>';
-   prev.disabled=offset===0;next.disabled=!hasNext&&offset+visible.length>=Number(count||0);
-  }catch(err){list.textContent=err.message||"Activity could not be loaded.";summary.textContent="";say("Could not load account activity.");}
-  finally{busy=false;}
+   const rows=data||[],total=Number(count||0);
+   if(rows.length===0&&offset>0&&offset>=total){offset=Math.max(0,Math.floor(Math.max(0,total-1)/pageSize)*pageSize);busy=false;return load();}
+   summary.textContent=total?("Showing "+(offset+1)+"–"+(offset+rows.length)+" of "+total+" recorded events"):"No events match this filter.";
+   list.innerHTML=rows.length?rows.map(x=>{
+    const code=String(x.action_code||"unknown"),label=labels[code]||code.split(".").map(s=>s.replace(/_/g," ")).join(" · "),target=destinations[code];
+    return '<article class="account-item"><div><h3>'+esc(label)+'</h3><p class="account-muted">'+esc(date(x.created_at))+'</p></div>'+(target?'<a href="'+target+'">View related page</a>':'')+'<button type="button" class="secondary" data-activity-delete="'+esc(x.id)+'">Remove from my activity</button></article>';
+   }).join(""):'<div class="account-item">No account activity has been recorded yet.</div>';
+   prev.disabled=offset===0;next.disabled=offset+rows.length>=total;
+  }catch(err){list.textContent=err.message||"Activity could not be loaded.";summary.textContent="Activity could not be loaded. Use Refresh to try again.";say("Could not load account activity.");}
+  finally{busy=false;filterControl.disabled=false;}
  }
- list.onclick=async e=>{const b=e.target.closest("[data-activity-delete]");if(!b)return;if(!confirm("Remove this activity entry from your visible history? This does not delete private security audit records."))return;b.disabled=true;try{const{error}=await db.from("account_activity").delete().eq("id",b.dataset.activityDelete).eq("user_id",user.id);if(error)throw error;say("Activity entry removed.",true);await load();}catch(err){say(err.message||"Activity entry could not be removed.");b.disabled=false;}};
- $("#activity-filter").onchange=e=>{filter=e.target.value;load(true);};
- $("#activity-refresh").onclick=()=>load(true);
- prev.onclick=()=>{offset=Math.max(0,offset-pageSize);load();};
- next.onclick=()=>{offset+=pageSize;load();};
+ list.onclick=async e=>{
+  const b=e.target.closest("[data-activity-delete]");if(!b)return;
+  if(!confirm("Remove this activity entry from your visible history? Private security audit records are not affected."))return;
+  b.disabled=true;try{
+   const{error}=await db.from("account_activity").delete().eq("id",b.dataset.activityDelete).eq("user_id",user.id);
+   if(error)throw error;
+   say("Activity entry removed from your history.",true);await load();
+  }catch(err){say(err.message||"Activity entry could not be removed.");b.disabled=false;}
+ };
+ filterControl.onchange=e=>{filter=e.target.value;load(true);};
+ $("#activity-refresh").onclick=()=>load();
+ prev.onclick=()=>{if(busy||offset===0)return;offset=Math.max(0,offset-pageSize);load();};
+ next.onclick=()=>{if(busy||next.disabled)return;offset+=pageSize;load();};
  await load(true);
 }
 async function subscription(){const [{data:plans,error:pe},{data:subs,error:se}]=await Promise.all([db.from("payment_plans").select("plan_code,display_name,description,price_amount,currency,billing_interval").eq("is_active",true).order("price_amount"),db.from("user_subscriptions").select("plan_code,amount,currency,status,starts_at,ends_at").eq("user_id",user.id).order("created_at",{ascending:false}).limit(5)]);if(pe||se)throw pe||se;$("#plan-list").innerHTML=(plans||[]).map(p=>'<article class="plan-card"><h3>'+esc(p.display_name)+'</h3><div class="plan-price">'+(Number(p.price_amount)===0?"Free":money(p.price_amount))+'</div><p class="account-muted">'+esc(p.description||p.billing_interval)+'</p><button type="button" class="secondary" data-plan="'+esc(p.plan_code)+'" '+(Number(p.price_amount)===0?"disabled":"")+'>'+(Number(p.price_amount)===0?"Current base plan":"Choose plan")+'</button></article>').join("");$("#plan-list").onclick=e=>{const b=e.target.closest("[data-plan]");if(!b)return;location.href="./payment.html?plan="+encodeURIComponent(b.dataset.plan);};$("#subscription-history").innerHTML=subs?.length?subs.map(s=>'<article class="account-item"><strong>'+esc(s.plan_code)+'</strong><p class="account-muted">'+esc(s.status)+' · '+esc(date(s.starts_at))+' – '+esc(date(s.ends_at))+'</p></article>').join(""):'<p class="account-muted">No paid subscription history found.</p>';}
