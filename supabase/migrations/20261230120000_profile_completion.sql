@@ -19,6 +19,8 @@ create table if not exists public.user_profile_privacy (
     check (posts_visibility in ('public','friends','private')),
   photos_visibility text not null default 'public'
     check (photos_visibility in ('public','friends','private')),
+  friends_list_visibility text not null default 'public'
+    check (friends_list_visibility in ('public','friends','private')),
   default_post_audience text not null default 'public'
     check (default_post_audience in ('public','friends','only_me')),
   updated_at timestamptz not null default now()
@@ -65,6 +67,7 @@ begin
    when 'cover' then coalesce(cover_visibility,'public')
    when 'posts' then coalesce(posts_visibility,'public')
    when 'photos' then coalesce(photos_visibility,'public')
+   when 'friends' then coalesce(friends_list_visibility,'public')
    else 'private' end
  into v_profile,v_field
  from public.user_profile_privacy where user_id=p_owner;
@@ -97,9 +100,10 @@ using (bucket_id='profile-media' and private.can_view_profile_field(
  case (storage.foldername(name))[2] when 'avatar' then 'avatar' when 'cover' then 'cover' else 'private' end
 ));
 
-create or replace function public.get_member_profile(p_username text)
+drop function if exists public.get_member_profile(text);
+create function public.get_member_profile(p_username text)
 returns table(user_id uuid,display_name text,username text,bio text,avatar_path text,cover_path text,
- friendship_status text,is_following boolean,can_view_posts boolean,can_view_photos boolean)
+ friendship_status text,is_following boolean,can_view_posts boolean,can_view_photos boolean,can_view_friends boolean)
 language sql stable security definer set search_path=''
 as $$
  select p.id,p.display_name,p.username,
@@ -113,7 +117,8 @@ as $$
    else 'none' end,
   exists(select 1 from public.user_follows f where f.follower_id=auth.uid() and f.following_id=p.id),
   private.can_view_profile_field(p.id,'posts'),
-  private.can_view_profile_field(p.id,'photos')
+  private.can_view_profile_field(p.id,'photos'),
+  private.can_view_profile_field(p.id,'friends')
  from public.user_profiles p
  where auth.uid() is not null and lower(p.username)=lower(trim(leading '@' from btrim(p_username)))
  and p.id<>auth.uid()
@@ -124,6 +129,34 @@ $$;
 revoke all on function public.get_member_profile(text) from public,anon;
 grant execute on function public.get_member_profile(text) to authenticated;
 
+create or replace function private.get_member_friends_impl(p_username text)
+returns table(user_id uuid,display_name text,username text,avatar_path text,connected_at timestamptz)
+language sql stable security definer set search_path=''
+as $
+ select p.id,p.display_name,p.username,p.avatar_path,fr.created_at
+ from public.user_profiles owner_profile
+ join public.social_friend_requests fr on fr.status='accepted'
+   and (fr.requester_id=owner_profile.id or fr.recipient_id=owner_profile.id)
+ join public.user_profiles p on p.id=case when fr.requester_id=owner_profile.id then fr.recipient_id else fr.requester_id end
+ where auth.uid() is not null
+   and lower(owner_profile.username)=lower(trim(leading '@' from btrim(p_username)))
+   and private.can_view_profile_field(owner_profile.id,'friends')
+   and private.can_view_profile_field(p.id,'profile')
+   and not exists(select 1 from public.user_blocks b where
+     (b.blocker_id=auth.uid() and b.blocked_id=p.id) or
+     (b.blocker_id=p.id and b.blocked_id=auth.uid()))
+ order by fr.created_at desc
+ limit 100;
+$;
+revoke all on function private.get_member_friends_impl(text) from public,anon,authenticated;
+grant execute on function private.get_member_friends_impl(text) to authenticated;
+
+create or replace function public.get_member_friends(p_username text)
+returns table(user_id uuid,display_name text,username text,avatar_path text,connected_at timestamptz)
+language sql stable security invoker set search_path=''
+as $ select * from private.get_member_friends_impl(p_username); $;
+revoke all on function public.get_member_friends(text) from public,anon;
+grant execute on function public.get_member_friends(text) to authenticated;
 
 -- Enforce profile-level post and photo visibility in addition to feed audience rules.
 drop policy if exists home_feed_profile_posts_restrictive on public.home_feed_posts;
