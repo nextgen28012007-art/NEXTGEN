@@ -1,1 +1,10 @@
 .community-wrap{max-width:900px;margin:26px auto;padding:0 16px}.community-nav{display:flex;gap:8px;overflow:auto;margin:14px 0}.community-nav a{white-space:nowrap;padding:8px 12px;background:#eaf5ff;border-radius:9px;color:#0868bd;font-weight:700}.community-nav a.active{background:#0878df;color:#fff}.community-card{background:#fff;border:1px solid #d9e8f6;border-radius:16px;padding:18px;margin:12px 0;box-shadow:0 8px 24px rgba(27,78,125,.06)}.community-form{display:grid;gap:10px}.community-form textarea,.community-form select{width:100%;padding:11px;border:1px solid #d4e4f3;border-radius:10px;color:#142b43}.community-post{border:1px solid #e1edf7;border-radius:13px;padding:15px;margin:12px 0}.community-meta{color:#6b8297;font-size:12px}.community-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}.community-actions button{border:0;border-radius:9px;padding:8px 12px;background:#eaf5ff;color:#0868bd;font-weight:700}.community-comments{margin:10px 0 0;padding-left:14px;border-left:2px solid #e2eff9}.community-status{min-height:22px;color:#a43b30}.community-status.ok{color:#137b4a}.community-empty{padding:20px;text-align:center;color:#62788e;border:1px dashed #cbdff1;border-radius:12px}
+.community-filters{display:flex;flex-wrap:wrap;align-items:end;gap:12px;margin:16px 0}
+.community-filters label{display:grid;gap:6px;flex:1 1 220px;font-weight:600}
+.community-filters input,.community-filters select{width:100%;min-height:42px;padding:9px 12px;border:1px solid #bfd8eb;border-radius:10px;background:#fff;color:#183247}
+.community-filters button{min-height:42px}
+.community-post [data-edit-box],.community-post [data-report-box]{margin-top:12px;padding:12px;border:1px solid #d7e7f4;border-radius:12px;background:#f7fbff}
+.community-post [data-edit-box] textarea,.community-post [data-report-box] textarea{width:100%;min-height:80px}
+.community-post [data-report-box] select{min-height:40px}
+#community-load-more{display:flex;justify-content:center;padding:16px}
+#community-load-more button{min-width:150px}
