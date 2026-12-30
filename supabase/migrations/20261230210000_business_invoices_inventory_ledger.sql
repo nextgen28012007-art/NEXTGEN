@@ -42,7 +42,7 @@ begin
  end if;
  return new;
 end;
-$;
+$$;
 revoke all on function private.log_business_inventory_change() from public,anon,authenticated;
 
 drop trigger if exists business_inventory_movement_log on public.business_products;
