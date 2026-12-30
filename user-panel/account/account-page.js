@@ -5,8 +5,167 @@ const money=v=>"৳"+Number(v||0).toLocaleString("en-BD",{maximumFractionDigits:
 function date(v){return v?new Date(v).toLocaleString():"—";}
 async function init(){if(!cfg.supabaseUrl||!cfg.supabasePublishableKey)throw new Error("NEXTGEN public configuration is missing.");const{createClient}=await import("https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.57.0/+esm");db=createClient(cfg.supabaseUrl,cfg.supabasePublishableKey,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}});const{data,error}=await db.auth.getSession();if(error)throw error;if(!data.session){location.replace("../auth.html");return;}user=data.session.user;const toggle=$("#account-toggle");if(toggle)toggle.onclick=()=>$("#account-menu").hidden=!$("#account-menu").hidden;const out=$("#sign-out");if(out)out.onclick=async()=>{const{error}=await db.auth.signOut();if(error)throw error;location.replace("../auth.html")};const search=$("#global-search");if(search)search.onsubmit=e=>{e.preventDefault();location.href="../search/?q="+encodeURIComponent(new FormData(e.currentTarget).get("q")||"")};await render();}
 async function render(){if(page==="settings")return settings();if(page==="security")return security();if(page==="privacy")return privacy();if(page==="activity")return activity();if(page==="subscription")return subscription();if(page==="payment")return payment();if(page==="help")return help();}
-async function settings(){const [{data:p,error:pe},{data:n,error:ne}]=await Promise.all([db.from("user_profiles").select("display_name,username,preferred_language").eq("id",user.id).maybeSingle(),db.from("user_notification_preferences").select("*").eq("user_id",user.id).maybeSingle()]);if(pe||ne)throw pe||ne;$("#settings-email").textContent=user.email||"Not available";const f=$("#settings-form"),dirty=$("#settings-dirty");const emailForm=$("#email-change-form");if(emailForm)emailForm.onsubmit=async e=>{e.preventDefault();if(!emailForm.reportValidity())return;const b=emailForm.querySelector("button"),next=emailForm.elements.new_email.value.trim().toLowerCase();if(!next||next===String(user.email||"").toLowerCase()){say("Enter a different email address.");return;}b.disabled=true;say("Requesting email change…");try{const{error}=await db.auth.updateUser({email:next},{emailRedirectTo:new URL("../auth.html",location.href).href});if(error)throw error;emailForm.reset();say("Confirmation instructions have been sent. The email changes only after the confirmation flow is completed.",true);}catch(err){say(err.message||"Could not request the email change.");}finally{b.disabled=false;}};const defaults={display_name:p?.display_name||"",username:p?.username||"",preferred_language:p?.preferred_language||"bn",email_product_updates:!!n?.email_product_updates,email_security_alerts:n?.email_security_alerts!==false,in_app_notifications:n?.in_app_notifications!==false};function values(){return{display_name:f.elements.display_name.value.trim(),username:f.elements.username.value.trim(),preferred_language:f.elements.preferred_language.value,email_product_updates:f.elements.email_product_updates.checked,email_security_alerts:f.elements.email_security_alerts.checked,in_app_notifications:f.elements.in_app_notifications.checked}}function fill(v){f.elements.display_name.value=v.display_name;f.elements.username.value=v.username;f.elements.preferred_language.value=v.preferred_language;f.elements.email_product_updates.checked=v.email_product_updates;f.elements.email_security_alerts.checked=v.email_security_alerts;f.elements.in_app_notifications.checked=v.in_app_notifications;dirty.textContent="";}function changed(){const v=values();const has=Object.keys(defaults).some(k=>v[k]!==defaults[k]);dirty.textContent=has?"You have unsaved changes.":"All changes are saved.";dirty.className="account-muted"+(has?" account-dirty":"");}fill(defaults);f.addEventListener("input",changed);f.addEventListener("change",changed);f.onreset=()=>setTimeout(()=>{fill(defaults);say("Changes discarded.",true)},0);f.onsubmit=async e=>{e.preventDefault();if(!f.reportValidity())return;const v=values();if(v.display_name.length<1||v.display_name.length>80){say("Display name must contain 1–80 characters.");return}if(v.username&&!/^[A-Za-z0-9_]{3,30}$/.test(v.username)){say("Username must be 3–30 letters, numbers or underscores.");return}const b=f.querySelector('button[type="submit"]');b.disabled=true;say("Saving settings…");try{const profile=await db.from("user_profiles").update({display_name:v.display_name,username:v.username||null,preferred_language:v.preferred_language,updated_at:new Date().toISOString()}).eq("id",user.id);if(profile.error)throw profile.error;const prefs=await db.from("user_notification_preferences").upsert({user_id:user.id,email_product_updates:v.email_product_updates,email_security_alerts:v.email_security_alerts,in_app_notifications:v.in_app_notifications,updated_at:new Date().toISOString()},{onConflict:"user_id"});if(prefs.error)throw prefs.error;Object.assign(defaults,v);dirty.textContent="All changes are saved.";dirty.className="account-muted";say("Settings saved successfully.",true)}catch(err){say(err.message||"Settings could not be saved. Your entered values are still here.")}finally{b.disabled=false}};}
-async function security(){const recovery=$("#recovery-form");recovery.elements.email.value=user.email||"";recovery.onsubmit=async e=>{e.preventDefault();const b=recovery.querySelector("button");b.disabled=true;say("Sending recovery email…");try{const redirectTo=new URL("../auth.html",location.href).href;const{error}=await db.auth.resetPasswordForEmail(user.email,{redirectTo});if(error)throw error;say("If the address is eligible, a password recovery email has been sent.",true)}catch(err){say(err.message||"Could not request password recovery.")}finally{b.disabled=false}};const panel=$("#mfa-enroll-panel"),enroll=$("#mfa-enroll"),verifyForm=$("#mfa-verify-form"),qr=$("#mfa-qr"),secret=$("#mfa-secret"),factorsBox=$("#mfa-factors");let pendingFactor=null,pendingChallenge=null,verifiedFactors=[];const mfa=db.auth.mfa;async function refreshFactors(){const{data,error}=await mfa.listFactors();if(error)throw error;verifiedFactors=(data?.totp||[]).filter(x=>x.status==="verified");const all=data?.all||[];$("#mfa-state").textContent=verifiedFactors.length?verifiedFactors.length+" verified authenticator factor(s) are active.":"No verified authenticator app is active.";factorsBox.innerHTML="";for(const factor of all){const row=document.createElement("div");row.className="account-item mfa-factor";const label=document.createElement("span");label.textContent=(factor.friendly_name||"Authenticator")+" · "+factor.status;row.append(label);if(factor.status==="verified"){const button=document.createElement("button");button.type="button";button.textContent="Remove";button.addEventListener("click",()=>removeFactor(factor.id));row.append(button)}factorsBox.append(row)}enroll.hidden=verifiedFactors.length>0;enroll.disabled=!!pendingFactor;}async function startEnroll(){enroll.disabled=true;say("Preparing authenticator setup…");try{const{data,error}=await mfa.enroll({factorType:"totp",friendlyName:"NEXTGEN Authenticator"});if(error)throw error;pendingFactor=data.id;const svg=data.totp?.qr_code||"";if(!svg.startsWith("<svg"))throw new Error("Authenticator QR code was not returned.");qr.src="data:image/svg+xml;charset=utf-8,"+encodeURIComponent(svg);secret.value=data.totp.secret;panel.hidden=false;const{data:challenge,error:ce}=await mfa.challenge({factorId:pendingFactor});if(ce)throw ce;pendingChallenge=challenge.id;say("Scan the QR code, then enter the current authenticator code.")}catch(err){say(err.message||"Could not start authenticator setup.");if(pendingFactor){try{await mfa.unenroll({factorId:pendingFactor})}catch{}pendingFactor=null;panel.hidden=true}enroll.disabled=false}}async function cancelEnroll(){if(pendingFactor){try{await mfa.unenroll({factorId:pendingFactor})}catch(err){say(err.message||"Could not cancel the pending factor.");return}}pendingFactor=null;pendingChallenge=null;panel.hidden=true;qr.removeAttribute("src");secret.value="";enroll.disabled=false;say("Authenticator setup cancelled.",true);await refreshFactors()}verifyForm.onsubmit=async e=>{e.preventDefault();if(!pendingFactor||!pendingChallenge)return;const code=verifyForm.elements.code.value.trim();if(!/^\d{6,8}$/.test(code)){say("Enter the current code shown by your authenticator app.");return}const b=verifyForm.querySelector('button[type="submit"]');b.disabled=true;say("Verifying authenticator…");try{const{error}=await mfa.verify({factorId:pendingFactor,challengeId:pendingChallenge,code});if(error)throw error;pendingFactor=null;pendingChallenge=null;panel.hidden=true;qr.removeAttribute("src");secret.value="";verifyForm.reset();say("Authenticator enabled and verified.",true);await refreshFactors()}catch(err){say(err.message||"Code verification failed. Try the current code again.")}finally{b.disabled=false}};async function removeFactor(id){if(!confirm("Remove this authenticator from your account? You may need to verify a current code."))return;say("Verifying before removal…");try{const{data:challenge,error:ce}=await mfa.challenge({factorId:id});if(ce)throw ce;const code=prompt("Enter the current code from this authenticator to confirm removal:");if(code===null)return;if(!/^\d{6,8}$/.test(code.trim()))throw new Error("A valid current authenticator code is required.");const{error:ve}=await mfa.verify({factorId:id,challengeId:challenge.id,code:code.trim()});if(ve)throw ve;const{error:ue}=await mfa.unenroll({factorId:id});if(ue)throw ue;say("Authenticator removed.",true);await refreshFactors()}catch(err){say(err.message||"Could not remove authenticator.")}}$("#mfa-enroll").onclick=startEnroll;$("#mfa-cancel").onclick=cancelEnroll;$("#signout-others").onclick=async()=>{if(!confirm("Sign out all other devices and browsers? This device will stay signed in."))return;const b=$("#signout-others");b.disabled=true;say("Ending other sessions…");try{const{error}=await db.auth.signOut({scope:"others"});if(error)throw error;say("Other refresh-token sessions were revoked. Existing access tokens may remain valid until they expire.",true)}catch(err){say(err.message||"Could not sign out other devices.")}finally{b.disabled=false}};const{data:sessionData,error:sessionError}=await db.auth.getSession();if(sessionError)throw sessionError;$("#current-session").textContent="Signed in as "+(user.email||"your NEXTGEN account")+". Last sign-in: "+(user.last_sign_in_at?new Date(user.last_sign_in_at).toLocaleString():"not provided by Auth")+". A full device/session inventory is not exposed to this browser client.";await refreshFactors();}
+async function settings(){
+ const [{data:p,error:pe},{data:n,error:ne}]=await Promise.all([
+  db.from("user_profiles").select("display_name,username,preferred_language").eq("id",user.id).maybeSingle(),
+  db.from("user_notification_preferences").select("*").eq("user_id",user.id).maybeSingle()
+ ]);
+ if(pe||ne)throw pe||ne;
+ const prefResult=await db.from("user_account_preferences").select("color_mode,high_contrast,reduced_motion,text_scale").eq("user_id",user.id).maybeSingle();
+ let preferencesReady=!prefResult.error;
+ if(prefResult.error&&prefResult.error.code!=="PGRST205"&&prefResult.error.code!=="42P01")throw prefResult.error;
+ $("#settings-email").textContent=user.email||"Not available";
+ const f=$("#settings-form"),dirty=$("#settings-dirty"),note=$("#appearance-schema-note");
+ if(!preferencesReady){
+  if(note){note.hidden=false;note.textContent="Appearance and accessibility settings will become available after the account-preferences migration is applied. Your other settings remain available.";}
+  ["color_mode","high_contrast","reduced_motion","text_scale"].forEach(k=>{if(f.elements[k])f.elements[k].disabled=true;});
+ }
+ const emailForm=$("#email-change-form");
+ if(emailForm)emailForm.onsubmit=async e=>{
+  e.preventDefault();if(!emailForm.reportValidity())return;
+  const b=emailForm.querySelector("button"),next=emailForm.elements.new_email.value.trim().toLowerCase();
+  if(!next||next===String(user.email||"").toLowerCase()){say("Enter a different email address.");return;}
+  b.disabled=true;say("Requesting email change…");
+  try{const{error}=await db.auth.updateUser({email:next},{emailRedirectTo:new URL("../auth.html",location.href).href});if(error)throw error;emailForm.reset();say("Confirmation instructions have been sent. The email changes only after confirmation.",true);}
+  catch(err){say(err.message||"Could not request the email change.");}
+  finally{b.disabled=false;}
+ };
+ const defaults={
+  display_name:p?.display_name||"",username:p?.username||"",preferred_language:p?.preferred_language||"bn",
+  email_product_updates:!!n?.email_product_updates,email_security_alerts:n?.email_security_alerts!==false,in_app_notifications:n?.in_app_notifications!==false,
+  color_mode:prefResult.data?.color_mode||"light",high_contrast:!!prefResult.data?.high_contrast,
+  reduced_motion:!!prefResult.data?.reduced_motion,text_scale:prefResult.data?.text_scale||"normal"
+ };
+ function values(){return{
+  display_name:f.elements.display_name.value.trim(),username:f.elements.username.value.trim(),preferred_language:f.elements.preferred_language.value,
+  email_product_updates:f.elements.email_product_updates.checked,email_security_alerts:f.elements.email_security_alerts.checked,in_app_notifications:f.elements.in_app_notifications.checked,
+  color_mode:f.elements.color_mode.value,high_contrast:f.elements.high_contrast.checked,reduced_motion:f.elements.reduced_motion.checked,text_scale:f.elements.text_scale.value
+ };}
+ function applyPreferences(v){
+  const root=document.documentElement;
+  root.dataset.ngColorMode=v.color_mode;
+  root.dataset.ngHighContrast=String(v.high_contrast);
+  root.dataset.ngReducedMotion=String(v.reduced_motion);
+  root.dataset.ngTextScale=v.text_scale;
+ }
+ function fill(v){
+  f.elements.display_name.value=v.display_name;f.elements.username.value=v.username;f.elements.preferred_language.value=v.preferred_language;
+  f.elements.email_product_updates.checked=v.email_product_updates;f.elements.email_security_alerts.checked=v.email_security_alerts;f.elements.in_app_notifications.checked=v.in_app_notifications;
+  f.elements.color_mode.value=v.color_mode;f.elements.high_contrast.checked=v.high_contrast;f.elements.reduced_motion.checked=v.reduced_motion;f.elements.text_scale.value=v.text_scale;
+  dirty.textContent="";
+ }
+ function changed(){const v=values();const has=Object.keys(defaults).some(k=>v[k]!==defaults[k]);dirty.textContent=has?"You have unsaved changes.":"All changes are saved.";dirty.className="account-muted"+(has?" account-dirty":"");}
+ fill(defaults);applyPreferences(defaults);
+ f.addEventListener("input",changed);f.addEventListener("change",changed);
+ f.onreset=()=>setTimeout(()=>{fill(defaults);applyPreferences(defaults);say("Changes discarded.",true)},0);
+ f.onsubmit=async e=>{
+  e.preventDefault();if(!f.reportValidity())return;const v=values();
+  if(v.display_name.length<1||v.display_name.length>80){say("Display name must contain 1–80 characters.");return;}
+  if(v.username&&!/^[A-Za-z0-9_]{3,30}$/.test(v.username)){say("Username must be 3–30 letters, numbers or underscores.");return;}
+  const b=f.querySelector('button[type="submit"]');b.disabled=true;say("Saving settings…");
+  try{
+   const profile=await db.from("user_profiles").update({display_name:v.display_name,username:v.username||null,preferred_language:v.preferred_language,updated_at:new Date().toISOString()}).eq("id",user.id);
+   if(profile.error)throw profile.error;
+   const prefs=await db.from("user_notification_preferences").upsert({user_id:user.id,email_product_updates:v.email_product_updates,email_security_alerts:v.email_security_alerts,in_app_notifications:v.in_app_notifications,updated_at:new Date().toISOString()},{onConflict:"user_id"});
+   if(prefs.error)throw prefs.error;
+   if(preferencesReady){
+    const appearance=await db.from("user_account_preferences").upsert({user_id:user.id,color_mode:v.color_mode,high_contrast:v.high_contrast,reduced_motion:v.reduced_motion,text_scale:v.text_scale,updated_at:new Date().toISOString()},{onConflict:"user_id"});
+    if(appearance.error)throw appearance.error;
+   }
+   Object.assign(defaults,v);dirty.textContent="All changes are saved.";dirty.className="account-muted";applyPreferences(v);say("Settings saved successfully.",true);
+  }catch(err){say(err.message||"Settings could not be saved. Your entered values are still here.");}
+  finally{b.disabled=false;}
+ };
+}
+async function security(){
+ const recovery=$("#recovery-form");recovery.elements.email.value=user.email||"";
+ recovery.onsubmit=async e=>{e.preventDefault();const b=recovery.querySelector("button");b.disabled=true;say("Sending recovery email…");try{const redirectTo=new URL("../auth.html",location.href).href;const{error}=await db.auth.resetPasswordForEmail(user.email,{redirectTo});if(error)throw error;say("If the address is eligible, a password recovery email has been sent.",true);}catch(err){say(err.message||"Could not request password recovery.");}finally{b.disabled=false;}};
+ const panel=$("#mfa-enroll-panel"),enroll=$("#mfa-enroll"),verifyForm=$("#mfa-verify-form"),qr=$("#mfa-qr"),secret=$("#mfa-secret"),factorsBox=$("#mfa-factors"),sessionList=$("#session-list");
+ let pendingFactor=null,pendingChallenge=null;
+ const mfa=db.auth.mfa;
+ async function refreshFactors(){
+  const{data,error}=await mfa.listFactors();if(error)throw error;
+  const verified=(data?.totp||[]).filter(x=>x.status==="verified"),all=data?.all||[];
+  $("#mfa-state").textContent=verified.length?verified.length+" verified authenticator factor(s) are active.":"No verified authenticator app is active.";
+  factorsBox.replaceChildren();
+  for(const factor of all){
+   const row=document.createElement("div");row.className="account-item mfa-factor";
+   const label=document.createElement("span");label.textContent=(factor.friendly_name||"Authenticator")+" · "+factor.status;row.append(label);
+   if(factor.status==="verified"){const button=document.createElement("button");button.type="button";button.textContent="Remove";button.addEventListener("click",()=>removeFactor(factor.id));row.append(button);}
+   factorsBox.append(row);
+  }
+  enroll.hidden=verified.length>0;enroll.disabled=!!pendingFactor;
+ }
+ function deviceName(ua){
+  const s=String(ua||"Unknown browser/device");
+  const os=/Android/i.test(s)?"Android":/iPhone|iPad|iPod/i.test(s)?"iOS":/Windows/i.test(s)?"Windows":/Mac OS/i.test(s)?"macOS":/Linux/i.test(s)?"Linux":"Unknown OS";
+  const browser=/Edg\//i.test(s)?"Edge":/Firefox\//i.test(s)?"Firefox":/Chrome\//i.test(s)?"Chrome":/Safari\//i.test(s)?"Safari":"Browser";
+  return os+" · "+browser;
+ }
+ async function refreshSessions(){
+  sessionList.replaceChildren();const loading=document.createElement("p");loading.className="account-muted";loading.textContent="Loading signed-in devices…";sessionList.append(loading);
+  const{data,error}=await db.rpc("get_my_auth_sessions");
+  sessionList.replaceChildren();
+  if(error){const msg=document.createElement("p");msg.className="account-muted";msg.textContent="Session inventory is unavailable until the account-security migration is applied. You can still sign out other devices.";sessionList.append(msg);return;}
+  if(!data?.length){const msg=document.createElement("p");msg.className="account-muted";msg.textContent="No active sessions were returned.";sessionList.append(msg);return;}
+  for(const session of data){
+   const row=document.createElement("article");row.className="account-item session-device"+(session.is_current?" session-current":"");
+   const info=document.createElement("div"),name=document.createElement("strong"),meta=document.createElement("small"),ip=document.createElement("small");
+   name.textContent=deviceName(session.user_agent)+(session.is_current?" · This device":"");
+   meta.textContent="Last activity: "+date(session.last_activity_at||session.refreshed_at||session.updated_at)+" · Assurance: "+String(session.assurance_level||"unknown").toUpperCase();
+   ip.textContent="IP: "+(session.ip_address||"Not reported");
+   info.append(name,meta,ip);row.append(info);
+   const tag=document.createElement("span");tag.className="account-muted";tag.textContent=session.is_current?"Current session":"Active";row.append(tag);sessionList.append(row);
+  }
+ }
+ async function startEnroll(){
+  enroll.disabled=true;say("Preparing authenticator setup…");
+  try{
+   const{data,error}=await mfa.enroll({factorType:"totp",friendlyName:"NEXTGEN Authenticator"});if(error)throw error;
+   pendingFactor=data.id;const svg=data.totp?.qr_code||"";if(!svg.startsWith("<svg"))throw new Error("Authenticator QR code was not returned.");
+   qr.src="data:image/svg+xml;charset=utf-8,"+encodeURIComponent(svg);secret.value=data.totp.secret;panel.hidden=false;
+   const{data:challenge,error:ce}=await mfa.challenge({factorId:pendingFactor});if(ce)throw ce;pendingChallenge=challenge.id;
+   say("Scan the QR code, then enter the current authenticator code.");
+  }catch(err){say(err.message||"Could not start authenticator setup.");if(pendingFactor){try{await mfa.unenroll({factorId:pendingFactor});}catch{}pendingFactor=null;panel.hidden=true;}enroll.disabled=false;}
+ }
+ async function cancelEnroll(){
+  if(pendingFactor){try{await mfa.unenroll({factorId:pendingFactor});}catch(err){say(err.message||"Could not cancel the pending factor.");return;}}
+  pendingFactor=null;pendingChallenge=null;panel.hidden=true;qr.removeAttribute("src");secret.value="";enroll.disabled=false;say("Authenticator setup cancelled.",true);await refreshFactors();
+ }
+ verifyForm.onsubmit=async e=>{
+  e.preventDefault();if(!pendingFactor||!pendingChallenge)return;
+  const code=verifyForm.elements.code.value.trim();if(!/^\d{6,8}$/.test(code)){say("Enter the current code shown by your authenticator app.");return;}
+  const b=verifyForm.querySelector('button[type="submit"]');b.disabled=true;say("Verifying authenticator…");
+  try{const{error}=await mfa.verify({factorId:pendingFactor,challengeId:pendingChallenge,code});if(error)throw error;pendingFactor=null;pendingChallenge=null;panel.hidden=true;qr.removeAttribute("src");secret.value="";verifyForm.reset();await db.auth.refreshSession();say("Authenticator enabled and verified. AAL2 protection is active for your session.",true);await refreshFactors();await refreshSessions();}
+  catch(err){say(err.message||"Code verification failed. Try the current code again.");}
+  finally{b.disabled=false;}
+ };
+ async function removeFactor(id){
+  if(!confirm("Remove this authenticator from your account? This lowers sign-in protection."))return;
+  say("Verifying before removal…");
+  try{
+   const{data:challenge,error:ce}=await mfa.challenge({factorId:id});if(ce)throw ce;
+   const code=prompt("Enter the current code from this authenticator to confirm removal:");if(code===null)return;
+   if(!/^\d{6,8}$/.test(code.trim()))throw new Error("A valid current authenticator code is required.");
+   const{error:ve}=await mfa.verify({factorId:id,challengeId:challenge.id,code:code.trim()});if(ve)throw ve;
+   const{error:ue}=await mfa.unenroll({factorId:id});if(ue)throw ue;
+   await db.auth.refreshSession();say("Authenticator removed.",true);await refreshFactors();await refreshSessions();
+  }catch(err){say(err.message||"Could not remove authenticator.");}
+ }
+ $("#mfa-enroll").onclick=startEnroll;$("#mfa-cancel").onclick=cancelEnroll;
+ $("#refresh-sessions").onclick=()=>refreshSessions().catch(err=>say(err.message||"Could not refresh sessions."));
+ $("#signout-others").onclick=async()=>{
+  if(!confirm("Sign out all other devices and browsers? This device will stay signed in."))return;
+  const b=$("#signout-others");b.disabled=true;say("Ending other sessions…");
+  try{const{error}=await db.auth.signOut({scope:"others"});if(error)throw error;say("Other refresh-token sessions were revoked. Their existing access tokens may remain valid until they expire.",true);await refreshSessions();}
+  catch(err){say(err.message||"Could not sign out other devices.");}
+  finally{b.disabled=false;}
+ };
+ const{data:sessionData,error:sessionError}=await db.auth.getSession();if(sessionError)throw sessionError;
+ const{data:assurance,error:assuranceError}=await db.auth.getAuthenticatorAssuranceLevel();if(assuranceError)throw assuranceError;
+ $("#current-session").textContent="Signed in as "+(user.email||"your NEXTGEN account")+". Last sign-in: "+(user.last_sign_in_at?new Date(user.last_sign_in_at).toLocaleString():"not provided by Auth")+". Current assurance: "+String(assurance.currentLevel||"unknown").toUpperCase()+".";
+ await Promise.all([refreshFactors(),refreshSessions()]);
+}
 async function privacy(){const{data,error}=await db.from("user_privacy_preferences").select("profile_discoverable,allow_product_personalization").eq("user_id",user.id).maybeSingle();if(error)throw error;const f=$("#privacy-form");f.elements.profile_discoverable.checked=!!data?.profile_discoverable;f.elements.allow_product_personalization.checked=!!data?.allow_product_personalization;f.onsubmit=async e=>{e.preventDefault();const b=f.querySelector("button");b.disabled=true;say("Saving…");try{const{error}=await db.from("user_privacy_preferences").upsert({user_id:user.id,profile_discoverable:f.elements.profile_discoverable.checked,allow_product_personalization:f.elements.allow_product_personalization.checked,updated_at:new Date().toISOString()},{onConflict:"user_id"});if(error)throw error;say("Privacy preferences saved. These settings only cover the controls shown here; they do not change post audience or profile-field policies.",true);}catch(err){say(err.message||"Could not save privacy preferences.");}finally{b.disabled=false;}};}
 async function activity(){const{data,error}=await db.from("account_activity").select("id,action_code,details,created_at").eq("user_id",user.id).order("created_at",{ascending:false}).limit(50);if(error)throw error;$("#activity-list").innerHTML=data?.length?data.map(x=>'<article class="account-item"><h3>'+esc(x.action_code.replaceAll("."," · "))+'</h3><p class="account-muted">'+esc(date(x.created_at))+'</p></article>').join(""):'<div class="account-item">No account activity has been recorded yet.</div>';}
 async function subscription(){const [{data:plans,error:pe},{data:subs,error:se}]=await Promise.all([db.from("payment_plans").select("plan_code,display_name,description,price_amount,currency,billing_interval").eq("is_active",true).order("price_amount"),db.from("user_subscriptions").select("plan_code,amount,currency,status,starts_at,ends_at").eq("user_id",user.id).order("created_at",{ascending:false}).limit(5)]);if(pe||se)throw pe||se;$("#plan-list").innerHTML=(plans||[]).map(p=>'<article class="plan-card"><h3>'+esc(p.display_name)+'</h3><div class="plan-price">'+(Number(p.price_amount)===0?"Free":money(p.price_amount))+'</div><p class="account-muted">'+esc(p.description||p.billing_interval)+'</p><button type="button" class="secondary" data-plan="'+esc(p.plan_code)+'" '+(Number(p.price_amount)===0?"disabled":"")+'>'+(Number(p.price_amount)===0?"Current base plan":"Choose plan")+'</button></article>').join("");$("#plan-list").onclick=e=>{const b=e.target.closest("[data-plan]");if(!b)return;location.href="./payment.html?plan="+encodeURIComponent(b.dataset.plan);};$("#subscription-history").innerHTML=subs?.length?subs.map(s=>'<article class="account-item"><strong>'+esc(s.plan_code)+'</strong><p class="account-muted">'+esc(s.status)+' · '+esc(date(s.starts_at))+' – '+esc(date(s.ends_at))+'</p></article>').join(""):'<p class="account-muted">No paid subscription history found.</p>';}
