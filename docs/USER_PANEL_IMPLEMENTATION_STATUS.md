@@ -8,7 +8,7 @@ This document tracks code added on the implementation branch. It is not a test r
 - Active account destinations: Settings, Security, Privacy, Activity and Help & Support. Subscription & Payment is deferred by the Owner and excluded from active User Panel scope.
 - Settings uses the verified `user_profiles` and `user_notification_preferences` tables, validates display name/username, shows signed-in email context, tracks unsaved changes, supports Cancel/reset, and reports pending/success/failure states. Confirmed email-change requests and persistent appearance/accessibility preferences (NEXTGEN Sky Blue/system mode, high contrast, reduced motion, large text) are implemented; the account-preferences migration is committed to this branch but not applied live.
 - Security page supports password recovery, Supabase Auth TOTP enrollment (QR/manual setup key), challenge/verification, verified-factor listing/removal with code confirmation, current sign-in summary, active session inventory via a self-only Auth sessions RPC, and signing out other sessions while preserving the current session. The branch migration adds opt-in AAL2 restrictive policies across RLS-enabled public tables and Storage objects, and explicit AAL checks to public RPC wrappers that invoke SECURITY DEFINER implementations; it is not applied to live Supabase yet.
-- Privacy page reads/writes only the two verified preferences: profile discoverability and product personalization. It explicitly does not claim to enforce post audience or profile-field visibility.
+- Privacy page reads/writes the two live-verified preferences (profile discoverability and product personalization), provides per-field profile visibility controls guarded until the branch migration is applied, exports available account data locally (including account status requests), and supports account deactivation/deletion request submission, history and cancellation. Post-audience and friends-list privacy controls remain incomplete.
 - Activity page reads the signed-in user's own `account_activity` records.
 - Subscription and payment routes remain deferred/inactive for the current scope; no further subscription or checkout work is authorized at this stage.
 - More menu groups account/connections, discovery and account/preferences destinations; Dashboard and Subscription Management are intentionally excluded from the general More menu.
@@ -30,11 +30,11 @@ This document tracks code added on the implementation branch. It is not a test r
 - Account, Security and Authentication implementation is complete in branch code. The account-preferences/session-inventory/AAL2 migration must be reviewed and applied before those database-backed additions can run; browser runtime and MFA end-to-end verification remain outstanding.
 - Education track taxonomy is absent from the current class schema; published resources are shown without inventing track classifications.
 - Education AI generation and actual assessment/test creation are blocked by missing approved backend capability/schema. Unsupported class-video URLs are now shown as unavailable rather than linked to a placeholder.
-- Community groups, memberships, group moderation and discovery are blocked by missing group tables.
+- Community Groups, memberships, group moderation and group discovery are blocked by missing group tables. Discover Posts now supports search/type filters and pagination using existing verified community posts.
 - Design project persistence is blocked until the 48-hour automatic cleanup job covers project records and related assets/caches.
 - Dedicated business invoice header/line-item tables are absent; the current invoice feature prints order records only and does not create or issue tax invoices.
 - Dedicated issued-invoice tables and issue workflow remain absent; the current invoice page is a clearly labelled printable order preview. Stock-adjustment history and some pagination/detail workflows remain.
-- Public member profile is minimal; profile tabs/field-level privacy need a dedicated approved read API before more details can be displayed.
+- Profile tabs and field-level visibility are implemented in branch code using the profile-completion migration contract; the migration is not applied to live Supabase, so live privacy enforcement remains pending.
 - Global Search includes People, Posts and Features. Additional Community/Business/Course scopes need approved, privacy-filtered data sources.
 
 - Notification destination routing/category filters need further completion.
