@@ -130,7 +130,7 @@ returns uuid
 language plpgsql
 security definer
 set search_path = ''
-as $
+as $$
 declare
   v_me uuid := auth.uid();
   v_conversation_id uuid;
