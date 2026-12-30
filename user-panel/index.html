@@ -24,10 +24,11 @@
     <div class="page-heading"><div><p class="eyebrow">YOUR COMMUNITY</p><h1>Home</h1><p class="muted">Share updates and connect with your network.</p></div></div>
     <section class="panel composer">
       <div class="panel-heading"><h2>Create a post</h2><span class="muted">Your voice, your choice</span></div>
-      <form id="post-form"><label class="sr-only" for="post-body">Write a post</label><textarea id="post-body" name="body" maxlength="3000" placeholder="What's on your mind?" required></textarea>
+      <form id="post-form"><label class="sr-only" for="post-body">Write a post</label><textarea id="post-body" name="body" maxlength="3000" placeholder="What's on your mind?"></textarea>
 <p class="post-meta" id="post-character-count" aria-live="polite">0/3000</p>
-        <div class="composer-actions"><label class="audience-label">Audience<select id="post-audience" name="audience"><option value="public">Public</option><option value="friends">Friends</option><option value="only_me">Only Me</option></select></label><button class="primary" type="submit">Publish post</button></div>
-      </form><p id="post-status" class="status" role="status" aria-live="polite"></p>
+<div class="post-photo-controls"><label class="secondary photo-picker" for="post-photo">Add photo</label><input id="post-photo" type="file" accept="image/jpeg,image/png,image/webp" hidden><span class="field-help">JPG, PNG or WebP · Maximum 1 MB</span></div><div id="photo-preview" class="photo-preview" aria-live="polite"></div>
+<div class="composer-actions"><label class="audience-label">Audience<select id="post-audience" name="audience"><option value="public">Public</option><option value="friends">Friends</option><option value="only_me">Only Me</option></select></label><button class="primary" type="submit">Publish post</button></div>
+</form><p id="post-status" class="status" role="status" aria-live="polite"></p>
     </section>
     <section class="feed-section"><div class="panel-heading"><h2>Latest posts</h2><button id="refresh-feed" class="quiet-button" type="button">Refresh</button></div><div id="feed-list" class="feed-list" aria-live="polite"><div class="panel loading">Loading your feed…</div></div><button id="load-more" class="secondary wide" type="button" hidden>Load more</button></section>
   </section>
