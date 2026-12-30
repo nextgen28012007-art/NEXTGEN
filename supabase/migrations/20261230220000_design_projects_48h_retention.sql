@@ -4,7 +4,8 @@ begin;
 
 alter table public.design_projects
  add column if not exists last_activity_at timestamptz not null default now(),
- add column if not exists expires_at timestamptz generated always as (updated_at + interval '48 hours') stored;
+ add column if not exists expires_at timestamptz not null default (now() + interval '48 hours');
+update public.design_projects set last_activity_at=updated_at,expires_at=updated_at+interval '48 hours';
 create index if not exists design_projects_expiry_idx on public.design_projects(expires_at);
 
 insert into storage.buckets(id,name,public,file_size_limit,allowed_mime_types)
@@ -47,6 +48,7 @@ as $
 begin
  new.updated_at:=now();
  new.last_activity_at:=now();
+ new.expires_at:=now()+interval '48 hours';
  return new;
 end;
 $;
