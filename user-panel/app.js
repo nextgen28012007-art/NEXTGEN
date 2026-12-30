@@ -9,6 +9,9 @@ const bodyInput = $("#post-body");
 const audienceInput = $("#post-audience");
 const loadMoreButton = $("#load-more");
 const PAGE_SIZE = 12;
+const MAX_IMAGE_BYTES = 1024 * 1024;
+const ALLOWED_IMAGE_TYPES = new Set(["image/jpeg", "image/png", "image/webp"]);
+let previewUrl = null;
 const DRAFT_KEY = "nextgen.home-feed.draft.v1";
 let db, user, cursor = null, loading = false, publishing = false, feedChannel = null;
 
@@ -38,12 +41,13 @@ function renderPost(post) {
       <div class="post-meta"><time datetime="${escapeHTML(post.created_at)}">${escapeHTML(relativeDate(post.created_at))}</time> · ${escapeHTML(post.audience || "Public")}</div></div>
     </header>
     <p class="post-body">${escapeHTML(post.body)}</p>
+    ${post.image_url ? `<img class="feed-post-image" src="${escapeHTML(post.image_url)}" alt="Photo shared in this post" loading="lazy">` : ""}
     <div class="post-actions">
       <button type="button" data-like aria-pressed="${liked}" aria-label="${liked ? "Unlike" : "Like"} this post">${liked ? "Liked" : "Like"} · <span data-like-count>${likes.length}</span></button>
       <button type="button" data-comment-toggle aria-expanded="false">Comment · ${comments.length}</button>
       <a class="quiet-button" href="./post.html?id=${encodeURIComponent(post.id)}">View post</a>
       <button type="button" data-share>Share</button>
-      ${isOwner ? '<button type="button" data-edit-post>Edit</button><button type="button" data-delete-post>Delete</button>' : ""}
+      ${isOwner ? '<button type="button" data-edit-post>Edit</button><button type="button" data-delete-post>Delete</button>' : '<button type="button" data-report-post>Report</button>'}
     </div>
     <form data-comment-form hidden>
       <label class="sr-only" for="comment-${escapeHTML(post.id)}">Write a comment</label>
@@ -83,7 +87,7 @@ async function loadFeed(reset = false) {
   }
   try {
     let query = db.from("home_feed_posts")
-      .select("id,user_id,author_label,body,audience,created_at,home_feed_likes(user_id),home_feed_comments(id,user_id,author_label,body,created_at)")
+      .select("id,user_id,author_label,body,image_path,audience,created_at,home_feed_likes(user_id),home_feed_comments(id,user_id,author_label,body,created_at)")
       .order("created_at", { ascending: false })
       .order("id", { ascending: false })
       .limit(PAGE_SIZE);
@@ -99,7 +103,7 @@ async function loadFeed(reset = false) {
       empty.textContent = "No posts are available yet. Share an update to start the conversation.";
       feed.append(empty);
     } else {
-      for (const post of data || []) feed.insertAdjacentHTML("beforeend", renderPost(post));
+      for (const post of data || []) { post.image_url = await getPostImageUrl(post.image_path); feed.insertAdjacentHTML("beforeend", renderPost(post)); }
     }
     cursor = data?.length ? { created_at: data[data.length - 1].created_at, id: data[data.length - 1].id } : cursor;
     loadMoreButton.hidden = !data || data.length < PAGE_SIZE;
@@ -118,28 +122,32 @@ async function publishPost(event) {
   event.preventDefault();
   if (publishing) return;
   const body = bodyInput.value.trim();
-  if (!body) {
-    showStatus("Write something before publishing.");
-    bodyInput.focus();
-    return;
-  }
+  const file = $("#post-photo")?.files?.[0] || null;
+  if (!body && !file) { showStatus("Write something or attach a photo before publishing."); bodyInput.focus(); return; }
+  if (file && (!ALLOWED_IMAGE_TYPES.has(file.type) || file.size > MAX_IMAGE_BYTES)) { showStatus("Choose a JPG, PNG or WebP image up to 1 MB."); return; }
   publishing = true;
   const button = form.querySelector('button[type="submit"]');
   button.disabled = true;
-  showStatus("Publishing your post…");
+  showStatus(file ? "Uploading photo and publishing…" : "Publishing your post…");
+  let imagePath = null;
   try {
-    const { error } = await db.from("home_feed_posts").insert({
-      user_id: user.id,
-      body,
-      audience: audienceInput.value
-    });
+    if (file) {
+      const extension = file.type === "image/jpeg" ? "jpg" : file.type === "image/png" ? "png" : "webp";
+      imagePath = user.id + "/" + crypto.randomUUID() + "." + extension;
+      const { error: uploadError } = await db.storage.from("home-feed").upload(imagePath, file, { contentType: file.type, cacheControl: "3600", upsert: false });
+      if (uploadError) throw uploadError;
+    }
+    const { error } = await db.from("home_feed_posts").insert({ user_id: user.id, body, image_path: imagePath, audience: audienceInput.value });
     if (error) throw error;
     bodyInput.value = "";
+    const photoInput = $("#post-photo"); if (photoInput) photoInput.value = "";
+    clearPhotoPreview();
     localStorage.removeItem(DRAFT_KEY);
     updateComposerCount();
     showStatus("Your post has been published.", true);
     await loadFeed(true);
   } catch (error) {
+    if (imagePath) await db.storage.from("home-feed").remove([imagePath]);
     console.error("Post publish failed", error);
     showStatus(error.message || "Your post could not be published. Your draft has been kept.");
   } finally {
@@ -195,6 +203,20 @@ function bindFeedActions() {
       } finally { button.disabled = false; }
       return;
     }
+    if (event.target.closest("[data-report-post]")) {
+      if (card.dataset.reportBusy === "true") return;
+      const reason = prompt("Report reason: spam, harassment, hate, misinformation, or other", "spam");
+      if (reason === null) return;
+      const normalized = reason.trim().toLowerCase();
+      if (!["spam", "harassment", "hate", "misinformation", "other"].includes(normalized)) { showStatus("Choose a valid report reason."); return; }
+      const details = (prompt("Optional details (up to 1,000 characters)", "") || "").trim();
+      if (details.length > 1000) { showStatus("Report details are limited to 1,000 characters."); return; }
+      card.dataset.reportBusy = "true";
+      try { const { error } = await db.from("home_feed_reports").insert({ post_id: id, reporter_id: user.id, reason: normalized, details }); if (error) throw error; showStatus("Report submitted for review.", true); }
+      catch (error) { showStatus(error.code === "23505" ? "You have already reported this post." : (error.message || "Your report could not be submitted.")); }
+      finally { delete card.dataset.reportBusy; }
+      return;
+    }
     if (event.target.closest("[data-delete-post]")) {
       if (!confirm("Delete this post? This action cannot be undone.")) return;
       const button = event.target.closest("[data-delete-post]");
@@ -248,6 +270,25 @@ function bindFeedActions() {
   });
 }
 
+async function getPostImageUrl(path) {
+  if (!path) return "";
+  const { data, error } = await db.storage.from("home-feed").createSignedUrl(path, 3600);
+  if (error) { console.warn("Home Feed image could not be signed", error); return ""; }
+  return data?.signedUrl || "";
+}
+function clearPhotoPreview() {
+  const preview = $("#photo-preview"); if (preview) preview.replaceChildren();
+  if (previewUrl) URL.revokeObjectURL(previewUrl); previewUrl = null;
+}
+function bindPhotoPicker() {
+  const input = $("#post-photo"); if (!input) return;
+  input.addEventListener("change", () => {
+    clearPhotoPreview(); const file = input.files?.[0]; if (!file) return;
+    if (!ALLOWED_IMAGE_TYPES.has(file.type) || file.size > MAX_IMAGE_BYTES) { input.value = ""; showStatus("Choose a JPG, PNG or WebP image up to 1 MB."); return; }
+    previewUrl = URL.createObjectURL(file); const image = document.createElement("img"); image.src = previewUrl; image.alt = "Selected post photo preview"; $("#photo-preview").append(image);
+    showStatus("Photo ready. It will upload securely when you publish.");
+  });
+}
 async function init() {
   if (!config.supabaseUrl || !config.supabasePublishableKey) throw new Error("NEXTGEN public configuration is missing.");
   db = createClient(config.supabaseUrl, config.supabasePublishableKey, {
@@ -266,6 +307,7 @@ async function init() {
   });
   updateComposerCount();
   form.addEventListener("submit", publishPost);
+  bindPhotoPicker();
   $("#refresh-feed").addEventListener("click", () => loadFeed(true));
   loadMoreButton.addEventListener("click", () => loadFeed(false));
   bindFeedActions();
