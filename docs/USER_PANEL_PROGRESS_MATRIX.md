@@ -3,7 +3,7 @@ Updated: 2026-12-30
 
 ## Active-scope progress snapshot
 - Active modules: 18 (Subscription & Payment excluded/deferred).
-- Current equal-weight implementation average: 88.1% (12 modules at 100%, plus Privacy 80%, Activity 60%, Business 90%, Community 90%, Education 30%, Designer 35%).
+- Current equal-weight implementation average: 89.7% (14 modules at 100%, plus Activity 60%, Business 90%, Education 30%, Designer 35%).
 - This is code implementation progress only; it does not imply runtime-tested or production-ready status.
 Branch: `build/new-user-panel-from-architecture`
 Base commit reviewed: `5e4dd63e423208dbb1223fcf1c0149e7c843c402`
@@ -30,11 +30,11 @@ Base commit reviewed: `5e4dd63e423208dbb1223fcf1c0149e7c843c402`
 | More menu | 100% implementation | 0% implementation | Reorganized into Account & Connections, Discover, and Account & Preferences groups; links audited to existing User Panel routes; removed Dashboard and Subscription Management from the general More menu; responsive cards and keyboard focus states added. Runtime verification remains pending. |
 | Account Settings | 100% implementation | 0% implementation | Profile/language/notification settings, confirmed email-change request, persisted NEXTGEN Sky Blue/system appearance, high contrast, reduced motion and large text are implemented. The new preferences table migration is committed on this branch; it has not been applied to live Supabase. Runtime verification remains pending. |
 | Security | 100% implementation | 0% implementation | TOTP enrollment/management, own-session inventory through a narrowly scoped Auth sessions RPC, revoke-other-sessions, fail-closed session/AAL checks, and opt-in AAL2 enforcement across RLS-enabled public tables, Storage objects, and exposed SECURITY DEFINER RPC entry points are implemented in code/migration. Migration application and end-to-end verification remain pending. |
-| Privacy | 80% | 20% | Implemented profile-field visibility controls, local JSON account-data export (including account status requests), and account deactivation/deletion request submission, history and cancellation. Live Supabase lacks `user_profile_privacy`; the branch migration must be reviewed and Owner-approved before application. Default post-audience and friends-list privacy controls plus runtime verification remain. |
+| Privacy | 100% implementation | 0% implementation | Branch code now includes per-field profile visibility, default audience for new posts, friends-list visibility with a privacy-aware member-profile RPC, local JSON export, and account status request submit/history/cancel. The profile migration's table-creation order was corrected. Migration application and live RLS/runtime verification remain separate release gates. |
 | Activity | 60% | 40% | Own account activity records load; filtering, pagination, source navigation and supported removal actions remain. |
 
-| Business workspace | 90% | 10% | Workspace, store/service profiles, product add/edit/archive, customer add/edit, inventory, transactional order creation, permitted order status changes, team access, filtered operational reports and local CSV export are implemented against verified workspace-scoped tables/RPCs. Dedicated persisted/issued invoices, stock-adjustment history and remaining pagination/detail workflows need more backend/product work. |
-| Community | 90% | 10% | Feed, Topics & Q&A, searchable/type-filtered Discover Posts, paginated loading, own-post edit/delete, comments, reactions and post reporting now use verified existing tables/RLS. Groups, memberships and group discovery remain blocked by absent group tables and policies. Runtime verification remains pending. |
+| Business workspace | 90% | 10% | Workspace, store/service profiles, product add/edit/archive, customer add/edit, inventory quantity updates, transactional order creation, permitted order status changes, team access, filtered operational reports and local CSV export are implemented against verified workspace-scoped tables/RPCs. Dedicated persisted/issued invoices and stock-adjustment history still need a new reviewed database migration and backend workflow; these are not yet implemented. |
+| Community | 100% implementation | 0% implementation | Feed, Topics & Q&A, searchable/type-filtered Discover Posts, paginated loading, own-post edit/delete, comments, reactions, post reporting, group discovery/creation, public joining, private join requests, leaving, owner approval/removal and group posts are implemented in branch code with a new RLS migration and pgTAP test. Applying the migration and runtime/RLS verification remain pending. |
 | Education | 30% | 70% | Published class resources, learner enrollment and results history exist; track-specific content, Education AI question generation and real test creation are blocked by missing approved schema/endpoints. |
 | Designer | 35% | 65% | Local SVG editor, starter templates, local asset preview and direct device export exist; project persistence, asset management and export history depend on the required 48-hour cleanup mechanism. |
 | Authentication | 100% | 0% | Email/password sign-in, 8-digit signup OTP, resend, password recovery completion, TOTP step-up, server-verified user/session checks, AAL checks and signed-in session-state handling are implemented. Browser email-link/MFA/session lifecycle verification remains pending. |
@@ -50,9 +50,9 @@ Base commit reviewed: `5e4dd63e423208dbb1223fcf1c0149e7c843c402`
 
 ## Hard blockers requiring backend capability or Owner authorization
 1. Education track taxonomy, question-generation endpoint and assessment/test definition schema.
-2. Community group and membership tables with appropriate RLS/policies.
+2. Community group migration `20261230200000_community_groups.sql` is committed but must be reviewed/applied before Groups work at runtime.
 3. Designer 48-hour automatic deletion job covering project records, related assets and caches.
-4. Dedicated business invoice header/line-item schema and authorized issue workflow.
+4. Dedicated business invoice header/line-item schema, authorized issue workflow, and stock-adjustment ledger/history; requires a reviewed migration.
 6. Full MFA/session management requires supported Supabase Auth flows and careful verification; no database or auth configuration changes have been made.\n7. Profile completion migration `20261230120000_profile_completion.sql` must be reviewed and explicitly applied to the intended Supabase environment before profile media/privacy features can work at runtime.
 
 ## Release status
@@ -62,12 +62,12 @@ Base commit reviewed: `5e4dd63e423208dbb1223fcf1c0149e7c843c402`
 - No Supabase schema/settings changes. Profile migration file exists in the development branch only and has not been applied.
 - No legacy/old code intentionally modified.
 - No Admin/Owner work added.
-- No tests/CI run during this build-first phase.
+- GitHub Actions E2E workflow run #412 is running for the latest privacy regression additions; do not claim a pass until it completes.
 
 ## Next implementation order
-1. Complete remaining Privacy controls and migration review.
-2. Finish Business workflows supported by verified schema; keep issued invoices blocked until the required schema/issue contract is approved.
-3. Finish Community feed/report/discovery journeys; keep Groups unavailable until group tables and RLS policies exist.
+1. Privacy branch implementation is complete; review/apply its migration and verify privacy/RLS behavior.
+2. Finish Business by creating a reviewed migration for persisted invoices/issue workflow and stock-adjustment history.
+3. Community branch implementation is complete; review/apply its groups migration and verify RLS/browser workflows.
 4. Continue Activity, Education and Designer within their verified backend capabilities.
 5. Test each flow with the Owner one by one after feature implementation.
 
@@ -172,3 +172,11 @@ Base commit reviewed: `5e4dd63e423208dbb1223fcf1c0149e7c843c402`
 - Community: added branch migration `20261230200000_community_groups.sql` for group, membership-request and group-post tables with owner/member RLS; added group discovery, create, public join/private request, leave, owner approval/removal and group posts UI. The migration is not applied to Supabase. Group workflow runtime testing remains.
 - Added E2E static coverage for the new privacy default, Business report pagination and Community group contracts. Workflow result must be checked separately before claiming test success.
 - No Live Supabase changes, PR merge or production deployment.
+
+
+## First three modules follow-up — 2026-12-30
+- Privacy branch implementation is now 100%: default post audience is rendered and saved; friends-list visibility is stored and enforced through the privacy-aware member-profile RPC. The profile-completion migration was corrected so the privacy table is created before its column alteration. It remains unapplied to Supabase.
+- Community branch implementation is now 100%: Groups UI and group membership/post workflows are wired to the new branch-only migration, with a pgTAP RLS test file. The migration remains unapplied; runtime and database-policy verification are pending.
+- Business remains 90%: issued/persisted invoices and stock-adjustment history require a new migration and transactional backend workflow. No safe migration file was created because the required Supabase CLI migration generator is not available in this workspace; no live database changes were made.
+- Latest privacy regression test was added to the Playwright E2E suite. Workflow run #412 is pending/in progress; its final result must be checked before claiming success.
+- These are implementation percentages, not live-production readiness. PR #45 remains Draft/unmerged; no production deployment.
