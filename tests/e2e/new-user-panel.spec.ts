@@ -177,4 +177,24 @@ test.describe("Fresh NEXTGEN User Panel", () => {
     expect(fn).toContain("auth.getUser()");
     expect(fn).toContain("Do not tutor");
   });
+
+  test("Designer editing includes add/delete elements and undo/redo", async ({ request }) => {
+    const script = await (await request.get("/user-panel/design/workspace/design.js")).text();
+    expect(script).toContain("function addElement(type)");
+    expect(script).toContain("data-delete-el");
+    expect(script).toContain("d-undo");
+    expect(script).toContain("d-redo");
+  });
+
+  test("Education practice attempts use a server deadline and session-only answer recovery", async ({ request }) => {
+    const script = await (await request.get("/user-panel/education/workspace/education.js")).text();
+    expect(script).toContain('db.rpc("start_education_practice_attempt"');
+    expect(script).toContain('db.rpc("submit_education_practice_attempt"');
+    expect(script).toContain("attempt-timer");
+    expect(script).toContain("sessionStorage.setItem(draftKey");
+    const migration = await (await request.get("/supabase/migrations/20261230230000_education_tracks_practice_assessments.sql")).text();
+    expect(migration).toContain("start_education_practice_attempt");
+    expect(migration).toContain("expires_at timestamptz not null");
+    expect(migration).toContain("education_practice_answer_keys");
+  });
 });
