@@ -112,3 +112,11 @@ This document tracks code added on the implementation branch. It is not a test r
 - Education practice attempts now have a database-authoritative expiry timestamp, one active attempt per test, session-only answer autosave/recovery, unanswered-option handling and server-side scoring. Answer keys remain inaccessible to the client.
 - User Panel CI workflow now checks JavaScript syntax for the updated account, Business, Designer, Education, Community and member-profile scripts. Playwright includes migration boundary checks and feature coverage.
 - All changes remain isolated to the development branch. No Supabase migrations were applied, no Edge Function deployed, no PR merged and no production deployment.
+
+
+## Activity completion hardening — 2026-12-30
+- Activity history uses an exact 25-row inclusive range, stable timestamp/ID ordering, exact-count page boundaries, and automatically recovers to the last valid page if records are removed between page loads.
+- Added readable labels for known account/profile/settings/security events, retained category filtering and related-page links, and kept refresh on the current page.
+- Own-history removal is constrained by both the row ID and authenticated user ID. The branch-only RLS migration grants DELETE only through an owner-scoped policy; private audit_logs are explicitly unaffected.
+- Added regression assertions for pagination boundaries, event labels, owner-scoped deletion and the RLS migration policy.
+- Code implementation: 100%. This does not mean the Activity migration has been applied to Live Supabase or that authenticated browser/production behavior has been verified.
