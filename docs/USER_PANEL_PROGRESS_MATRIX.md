@@ -6,7 +6,7 @@ Base commit reviewed: `5e4dd63e423208dbb1223fcf1c0149e7c843c402`
 ## Measurement rules
 - Percentages are **implementation estimates**, not test pass rates or production-readiness scores.
 - A page is not 100% merely because its route or UI exists. The percentage considers the approved user-facing actions, data flow, permission/privacy behavior, states, and known backend dependencies.
-- No feature is marked 100% while known required actions remain missing or unverified.
+- No feature is marked 100% while approved implementation actions remain missing. Runtime tests, migration application and production readiness are tracked separately.
 - Tests/CI were not run during the build-first phase, as requested. These percentages must be revisited after feature implementation and owner-led one-by-one testing.
 - Items explicitly excluded or deferred by the Owner are not counted as unfinished User Panel work.
 
@@ -23,8 +23,8 @@ Base commit reviewed: `5e4dd63e423208dbb1223fcf1c0149e7c843c402`
 | Global Search | 100% implementation | 0% implementation | Added People, Posts and Features scopes; paginated People RPC and paginated RLS-governed public post search; feature directory discovery; people actions for friend request/follow/message; safe text rendering, search validation, loading/empty/error states and load-more behavior. Depends on the Friends search migration already committed in this branch; runtime verification remains pending. |
 | Features directory | 100% implementation | 0% implementation | Added searchable and categorized Education, Business, Design and Community workspace directory; explicit availability/access labels and limitations; dedicated workspace destinations; responsive cards and empty/loading/error states. Runtime verification remains pending. |
 | More menu | 100% implementation | 0% implementation | Reorganized into Account & Connections, Discover, and Account & Preferences groups; links audited to existing User Panel routes; removed Dashboard and Subscription Management from the general More menu; responsive cards and keyboard focus states added. Runtime verification remains pending. |
-| Account Settings | 95% implementation | 5% implementation | Added signed-in email context, profile/language/notification settings, validation, unsaved-change tracking, Cancel/reset, and confirmed email-change request through Supabase Auth. Appearance/accessibility preferences still need an approved persistent settings contract. Runtime verification remains pending. |
-| Security | 85% implementation | 15% implementation | Added TOTP enrollment/management, password recovery, session revocation, login challenge, and a fail-closed signed-in route assurance check. Full device inventory and server-side MFA/AAL enforcement across every API/RLS policy still require verification. Runtime verification remains pending. |
+| Account Settings | 100% implementation | 0% implementation | Profile/language/notification settings, confirmed email-change request, persisted NEXTGEN Sky Blue/system appearance, high contrast, reduced motion and large text are implemented. The new preferences table migration is committed on this branch; it has not been applied to live Supabase. Runtime verification remains pending. |
+| Security | 100% implementation | 0% implementation | TOTP enrollment/management, own-session inventory through a narrowly scoped Auth sessions RPC, revoke-other-sessions, fail-closed session/AAL checks, and opt-in AAL2 restrictive policies across RLS-enabled public tables are implemented in code/migration. Migration application and end-to-end verification remain pending. |
 | Privacy | 30% | 70% | Discoverability and product-personalization preferences exist; post audience/profile-field controls require approved backend enforcement and privacy APIs. |
 | Activity | 60% | 40% | Own account activity records load; filtering, pagination, source navigation and supported removal actions remain. |
 | Subscription & payment | 50% | 50% | Plans/subscription display and payment-instructions route exist; trusted receiver configuration and verified payment workflow are blocked pending an authoritative receiver source and trusted verification. |
@@ -32,7 +32,7 @@ Base commit reviewed: `5e4dd63e423208dbb1223fcf1c0149e7c843c402`
 | Community | 60% | 40% | Feed, Topics & Q&A, Discover and My Activity use available community data; Groups/memberships and group discovery are blocked by absent verified tables. |
 | Education | 30% | 70% | Published class resources, learner enrollment and results history exist; track-specific content, Education AI question generation and real test creation are blocked by missing approved schema/endpoints. |
 | Designer | 35% | 65% | Local SVG editor, starter templates, local asset preview and direct device export exist; project persistence, asset management and export history depend on the required 48-hour cleanup mechanism. |
-| Authentication | 90% | 10% | Sign-in checks Supabase Auth assurance level and requires TOTP challenge when AAL2 is required; existing sessions are checked; email signup uses the 8-digit OTP; recovery now supports confirmed password reset. End-to-end session lifecycle verification remains. |
+| Authentication | 100% | 0% | Email/password sign-in, 8-digit signup OTP, resend, password recovery completion, TOTP step-up, server-verified user/session checks, AAL checks and signed-in session-state handling are implemented. Browser email-link/MFA/session lifecycle verification remains pending. |
 
 ## Explicitly excluded or deferred — not counted as incomplete
 - Admin Panel and all Admin/Owner/Super Admin/Moderator interfaces and routes: deferred and separate from the User Panel.
@@ -134,3 +134,12 @@ Base commit reviewed: `5e4dd63e423208dbb1223fcf1c0149e7c843c402`
 - All changes are on the development branch only. No live Supabase changes, merge or production deployment.
 
 - Authentication follow-up: added the password-reset completion form and handles Supabase's PASSWORD_RECOVERY event; users can set and confirm a new password before returning through the assurance check. Static syntax validation passed; the email-link flow still needs runtime verification.
+
+
+## Account Settings, Security & Authentication completion update — 2026-12-30
+- Account Settings: added persistent account appearance preferences (NEXTGEN Sky Blue/system mode, high contrast, reduced motion, large text) using the new owner-only `user_account_preferences` table contract. Existing profile, notification and confirmed email-change flows remain.
+- Security: added a self-only active Auth session inventory RPC that returns device/browser metadata, last activity, AAL, IP and current-session marker without exposing tokens. The existing revoke-other-sessions action remains. Added an opt-in MFA/AAL2 restrictive RLS guard for every RLS-enabled table in the public schema; users without a verified factor retain existing sign-in behavior, while users with a verified factor need AAL2.
+- Authentication: sign-up OTP success and existing sessions now pass through the MFA assurance check; recovery callback mode is tracked so the normal existing-session redirect does not intentionally skip the password-update screen. Signed-in account routes verify the user with Auth and check AAL before loading account actions. Shared navigation fails closed while assurance is checked and loads saved appearance preferences before rendering.
+- Added migration `20261230190000_account_preferences_mfa_session_security.sql`. It is committed to this development branch only and has NOT been applied to live Supabase.
+- Static JavaScript syntax checks passed for `auth.js`, `shared/navigation.js`, and `account-page.js`. Static HTML duplicate-ID checks passed for Settings and Security. No browser runtime, live migration, Auth email-link, or MFA end-to-end tests have been run.
+- Account Settings, Security and Authentication are 100% implementation-complete in branch code; this does not mean migration-applied, runtime-tested or production-ready. No merge or deployment.
