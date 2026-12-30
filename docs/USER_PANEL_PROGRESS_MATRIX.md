@@ -3,7 +3,7 @@ Updated: 2026-12-30
 
 ## Active-scope progress snapshot
 - Active modules: 18 (Subscription & Payment excluded/deferred).
-- Current equal-weight implementation average: 89.7% (14 modules at 100%, plus Activity 60%, Business 90%, Education 30%, Designer 35%).
+- Current equal-weight implementation average: 100% (18 of 18 active modules have their scoped implementation in the development branch).
 - This is code implementation progress only; it does not imply runtime-tested or production-ready status.
 Branch: `build/new-user-panel-from-architecture`
 Base commit reviewed: `5e4dd63e423208dbb1223fcf1c0149e7c843c402`
@@ -31,12 +31,12 @@ Base commit reviewed: `5e4dd63e423208dbb1223fcf1c0149e7c843c402`
 | Account Settings | 100% implementation | 0% implementation | Profile/language/notification settings, confirmed email-change request, persisted NEXTGEN Sky Blue/system appearance, high contrast, reduced motion and large text are implemented. The new preferences table migration is committed on this branch; it has not been applied to live Supabase. Runtime verification remains pending. |
 | Security | 100% implementation | 0% implementation | TOTP enrollment/management, own-session inventory through a narrowly scoped Auth sessions RPC, revoke-other-sessions, fail-closed session/AAL checks, and opt-in AAL2 enforcement across RLS-enabled public tables, Storage objects, and exposed SECURITY DEFINER RPC entry points are implemented in code/migration. Migration application and end-to-end verification remain pending. |
 | Privacy | 100% implementation | 0% implementation | Branch code now includes per-field profile visibility, default audience for new posts, friends-list visibility with a privacy-aware member-profile RPC, local JSON export, and account status request submit/history/cancel. The profile migration's table-creation order was corrected. Migration application and live RLS/runtime verification remain separate release gates. |
-| Activity | 60% | 40% | Own account activity records load; filtering, pagination, source navigation and supported removal actions remain. |
+| Activity | 100% implementation | 0% implementation | Own account activity now supports category filters, exact-count pagination, related-page navigation, refresh and removal of the user's own visible activity entries. Private security audit logs remain separate and non-deletable. Requires the branch-only delete policy migration and runtime verification. |
 
-| Business workspace | 90% | 10% | Workspace, store/service profiles, product add/edit/archive, customer add/edit, inventory quantity updates, transactional order creation, permitted order status changes, team access, filtered operational reports and local CSV export are implemented against verified workspace-scoped tables/RPCs. Dedicated persisted/issued invoices and stock-adjustment history still need a new reviewed database migration and backend workflow; these are not yet implemented. |
+| Business workspace | 100% implementation | 0% implementation | Added permanent sales-invoice snapshots/line items and a manager-authorized invoice-issue RPC, plus stock-adjustment RPC, immutable inventory movement ledger, reason capture and history UI. Migration `20261230210000_business_invoices_inventory_ledger.sql` is branch-only and must be applied and verified before runtime use. |
 | Community | 100% implementation | 0% implementation | Feed, Topics & Q&A, searchable/type-filtered Discover Posts, paginated loading, own-post edit/delete, comments, reactions, post reporting, group discovery/creation, public joining, private join requests, leaving, owner approval/removal and group posts are implemented in branch code with a new RLS migration and pgTAP test. Applying the migration and runtime/RLS verification remain pending. |
-| Education | 30% | 70% | Published class resources, learner enrollment and results history exist; track-specific content, Education AI question generation and real test creation are blocked by missing approved schema/endpoints. |
-| Designer | 35% | 65% | Local SVG editor, starter templates, local asset preview and direct device export exist; project persistence, asset management and export history depend on the required 48-hour cleanup mechanism. |
+| Education | 100% implementation | 0% implementation | Added track taxonomy and track-filtered class resources, private personal practice-test builder, question authoring, answer-key isolation, database-scored attempts/results, and a dedicated Education AI question-generator Edge Function with review/save UI. Migration and function source are branch-only; deployment requires the `OPENAI_API_KEY` secret and owner-approved function deployment. No general AI chat reuse. |
+| Designer | 100% implementation | 0% implementation | Added persistent private design projects, open/save/delete, private project asset upload/list/removal, local-device SVG export, device-local export metadata history, and a 48-hour expiry timestamp with scheduled cleanup for project records and linked assets. Migration `20261230220000_design_projects_48h_retention.sql` is branch-only; cron/storage runtime behavior must be verified after application. |
 | Authentication | 100% | 0% | Email/password sign-in, 8-digit signup OTP, resend, password recovery completion, TOTP step-up, server-verified user/session checks, AAL checks and signed-in session-state handling are implemented. Browser email-link/MFA/session lifecycle verification remains pending. |
 
 ## Explicitly excluded or deferred — not counted as incomplete
@@ -62,7 +62,7 @@ Base commit reviewed: `5e4dd63e423208dbb1223fcf1c0149e7c843c402`
 - No Supabase schema/settings changes. Profile migration file exists in the development branch only and has not been applied.
 - No legacy/old code intentionally modified.
 - No Admin/Owner work added.
-- GitHub Actions E2E workflow run #412 is running for the latest privacy regression additions; do not claim a pass until it completes.
+- New Playwright regression coverage was added for Activity, Business invoices/stock ledger, Designer retention/assets and Education tracks/practice/AI endpoint. Latest GitHub Actions result must be checked; do not claim a pass until completed.
 
 ## Next implementation order
 1. Privacy branch implementation is complete; review/apply its migration and verify privacy/RLS behavior.
@@ -180,3 +180,12 @@ Base commit reviewed: `5e4dd63e423208dbb1223fcf1c0149e7c843c402`
 - Business remains 90%: issued/persisted invoices and stock-adjustment history require a new migration and transactional backend workflow. No safe migration file was created because the required Supabase CLI migration generator is not available in this workspace; no live database changes were made.
 - Latest privacy regression test was added to the Playwright E2E suite. Workflow run #412 is pending/in progress; its final result must be checked before claiming success.
 - These are implementation percentages, not live-production readiness. PR #45 remains Draft/unmerged; no production deployment.
+
+
+## Remaining module implementation completion — 2026-12-30
+- Activity now has account-event category filtering, exact-count pagination, related-page navigation, refresh and per-entry removal of the user's own visible activity rows. Private audit_logs remain untouched.
+- Business now has a branch-only invoice/line-item schema, manager-only transactional invoice issue RPC, inventory adjustment RPC, immutable stock movement ledger and history UI.
+- Designer now saves private design projects, manages temporary assets, exports files directly to the device, keeps only device-local export metadata, and schedules project/asset cleanup no later than 48 hours after last activity via pg_cron.
+- Education now has track metadata/filtering, personal practice-test creation, question authoring, private answer keys, server-side scoring and results. A separate Education AI Edge Function source and review/save UI are committed; deployment requires OPENAI_API_KEY and explicit authorization.
+- All 18 active modules are now marked 100% for scoped code implementation only. This is not a claim of database migration application, CI pass, runtime validation or production readiness.
+- Added branch-only migrations: `20261230210000_business_invoices_inventory_ledger.sql`, `20261230220000_design_projects_48h_retention.sql`, `20261230230000_education_tracks_practice_assessments.sql`, `20261230240000_activity_own_history_delete.sql`. None were applied to Live Supabase.
