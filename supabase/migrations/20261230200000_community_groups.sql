@@ -3,7 +3,6 @@
 begin;
 
 create schema if not exists private;
-revoke all on schema private from public, anon, authenticated;
 grant usage on schema private to authenticated;
 
 create table if not exists public.community_groups (
@@ -78,9 +77,12 @@ alter table public.community_groups enable row level security;
 alter table public.community_group_members enable row level security;
 alter table public.community_group_posts enable row level security;
 revoke all on public.community_groups,public.community_group_members,public.community_group_posts from anon,authenticated;
-grant select,insert,update,delete on public.community_groups to authenticated;
-grant select,insert,update,delete on public.community_group_members to authenticated;
-grant select,insert,update,delete on public.community_group_posts to authenticated;
+grant select,insert,delete on public.community_groups to authenticated;
+grant update(name,slug,description,visibility,updated_at) on public.community_groups to authenticated;
+grant select,insert,delete on public.community_group_members to authenticated;
+grant update(role,status) on public.community_group_members to authenticated;
+grant select,insert,delete on public.community_group_posts to authenticated;
+grant update(body,updated_at) on public.community_group_posts to authenticated;
 
 drop policy if exists community_groups_read on public.community_groups;
 create policy community_groups_read on public.community_groups for select to authenticated
