@@ -7,6 +7,10 @@ alter table public.design_projects
  add column if not exists expires_at timestamptz not null default (now() + interval '48 hours');
 update public.design_projects set last_activity_at=updated_at,expires_at=updated_at+interval '48 hours';
 create index if not exists design_projects_expiry_idx on public.design_projects(expires_at);
+drop policy if exists "Users manage own design projects" on public.design_projects;
+create policy "Users manage own unexpired design projects" on public.design_projects for all to authenticated
+ using(user_id=(select auth.uid()) and expires_at>now())
+ with check(user_id=(select auth.uid()) and expires_at>now());
 
 insert into storage.buckets(id,name,public,file_size_limit,allowed_mime_types)
 values('design-temp','design-temp',false,10485760,array['image/jpeg','image/png','image/webp','image/svg+xml'])
@@ -29,15 +33,15 @@ revoke all on public.design_project_assets from anon,authenticated;
 grant select,insert,delete on public.design_project_assets to authenticated;
 drop policy if exists design_project_assets_owner_all on public.design_project_assets;
 create policy design_project_assets_owner_all on public.design_project_assets for all to authenticated
- using(user_id=(select auth.uid()) and exists(select 1 from public.design_projects p where p.id=project_id and p.user_id=(select auth.uid())))
+ using(user_id=(select auth.uid()) and exists(select 1 from public.design_projects p where p.id=project_id and p.user_id=(select auth.uid()) and p.expires_at>now()))
  with check(user_id=(select auth.uid()) and exists(select 1 from public.design_projects p where p.id=project_id and p.user_id=(select auth.uid())));
 
 drop policy if exists design_temp_owner_upload on storage.objects;
 create policy design_temp_owner_upload on storage.objects for insert to authenticated
- with check(bucket_id='design-temp' and (storage.foldername(name))[1]=(select auth.uid())::text);
+ with check(bucket_id='design-temp' and (storage.foldername(name))[1]=(select auth.uid())::text and exists(select 1 from public.design_projects p where p.id=(storage.foldername(name))[2]::uuid and p.user_id=(select auth.uid()) and p.expires_at>now()));
 drop policy if exists design_temp_owner_read on storage.objects;
 create policy design_temp_owner_read on storage.objects for select to authenticated
- using(bucket_id='design-temp' and (storage.foldername(name))[1]=(select auth.uid())::text);
+ using(bucket_id='design-temp' and (storage.foldername(name))[1]=(select auth.uid())::text and exists(select 1 from public.design_project_assets a join public.design_projects p on p.id=a.project_id where a.object_path=name and p.user_id=(select auth.uid()) and p.expires_at>now()));
 drop policy if exists design_temp_owner_delete on storage.objects;
 create policy design_temp_owner_delete on storage.objects for delete to authenticated
  using(bucket_id='design-temp' and (storage.foldername(name))[1]=(select auth.uid())::text);
@@ -94,7 +98,7 @@ create extension if not exists pg_cron with schema pg_catalog;
 do $schedule$
 begin
  if not exists(select 1 from cron.job where jobname='nextgen-design-project-expiry') then
-  perform cron.schedule('nextgen-design-project-expiry','*/15 * * * *',
+  perform cron.schedule('nextgen-design-project-expiry','*/1 * * * *',
    'select private.cleanup_expired_design_projects();');
  end if;
 end;
