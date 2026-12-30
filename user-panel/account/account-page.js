@@ -287,7 +287,30 @@ async function privacy(){
   await loadAccountRequests();
  }
 }
-async function activity(){const{data,error}=await db.from("account_activity").select("id,action_code,details,created_at").eq("user_id",user.id).order("created_at",{ascending:false}).limit(50);if(error)throw error;$("#activity-list").innerHTML=data?.length?data.map(x=>'<article class="account-item"><h3>'+esc(x.action_code.replaceAll("."," · "))+'</h3><p class="account-muted">'+esc(date(x.created_at))+'</p></article>').join(""):'<div class="account-item">No account activity has been recorded yet.</div>';}
+async function activity(){
+ const pageSize=25;let offset=0,filter="all",busy=false;
+ const list=$("#activity-list"),summary=$("#activity-summary"),prev=$("#activity-prev"),next=$("#activity-next");
+ const groups={account:["account.signup","account.signin","account.signout"],profile:["profile.updated"],settings:["settings.updated"],security:["password.reset_requested"]};
+ const destinations={"account.signup":"../settings/","account.signin":"../security/","account.signout":"../security/","profile.updated":"../profile/","settings.updated":"../settings/","password.reset_requested":"../security/"};
+ async function load(reset=false){
+  if(busy)return;busy=true;if(reset)offset=0;list.textContent="Loading activity…";prev.disabled=true;next.disabled=true;
+  try{
+   let q=db.from("account_activity").select("id,action_code,details,created_at",{count:"exact"}).eq("user_id",user.id).order("created_at",{ascending:false}).range(offset,offset+pageSize);
+   if(filter!=="all")q=q.in("action_code",groups[filter]||[]);
+   const{data,error,count}=await q;if(error)throw error;
+   const rows=data||[],hasNext=rows.length>pageSize,visible=rows.slice(0,pageSize);
+   summary.textContent=count?("Showing "+(offset+1)+"–"+(offset+visible.length)+" of "+count+" recorded events"):"No events match this filter.";
+   list.innerHTML=visible.length?visible.map(x=>{const label=x.action_code.split(".").map(s=>s.replace(/_/g," ")).join(" · ");const target=destinations[x.action_code];return '<article class="account-item"><div><h3>'+esc(label)+'</h3><p class="account-muted">'+esc(date(x.created_at))+'</p></div>'+(target?'<a href="'+target+'">View related page</a>':'')+'</article>';}).join(""):'<div class="account-item">No account activity has been recorded yet.</div>';
+   prev.disabled=offset===0;next.disabled=!hasNext&&offset+visible.length>=Number(count||0);
+  }catch(err){list.textContent=err.message||"Activity could not be loaded.";summary.textContent="";say("Could not load account activity.");}
+  finally{busy=false;}
+ }
+ $("#activity-filter").onchange=e=>{filter=e.target.value;load(true);};
+ $("#activity-refresh").onclick=()=>load(true);
+ prev.onclick=()=>{offset=Math.max(0,offset-pageSize);load();};
+ next.onclick=()=>{offset+=pageSize;load();};
+ await load(true);
+}
 async function subscription(){const [{data:plans,error:pe},{data:subs,error:se}]=await Promise.all([db.from("payment_plans").select("plan_code,display_name,description,price_amount,currency,billing_interval").eq("is_active",true).order("price_amount"),db.from("user_subscriptions").select("plan_code,amount,currency,status,starts_at,ends_at").eq("user_id",user.id).order("created_at",{ascending:false}).limit(5)]);if(pe||se)throw pe||se;$("#plan-list").innerHTML=(plans||[]).map(p=>'<article class="plan-card"><h3>'+esc(p.display_name)+'</h3><div class="plan-price">'+(Number(p.price_amount)===0?"Free":money(p.price_amount))+'</div><p class="account-muted">'+esc(p.description||p.billing_interval)+'</p><button type="button" class="secondary" data-plan="'+esc(p.plan_code)+'" '+(Number(p.price_amount)===0?"disabled":"")+'>'+(Number(p.price_amount)===0?"Current base plan":"Choose plan")+'</button></article>').join("");$("#plan-list").onclick=e=>{const b=e.target.closest("[data-plan]");if(!b)return;location.href="./payment.html?plan="+encodeURIComponent(b.dataset.plan);};$("#subscription-history").innerHTML=subs?.length?subs.map(s=>'<article class="account-item"><strong>'+esc(s.plan_code)+'</strong><p class="account-muted">'+esc(s.status)+' · '+esc(date(s.starts_at))+' – '+esc(date(s.ends_at))+'</p></article>').join(""):'<p class="account-muted">No paid subscription history found.</p>';}
 async function payment(){const planCode=new URLSearchParams(location.search).get("plan");if(!planCode){say("Choose a plan first.");return;}const{data:plan,error}=await db.from("payment_plans").select("plan_code,display_name,price_amount,currency,billing_interval").eq("plan_code",planCode).eq("is_active",true).maybeSingle();if(error)throw error;if(!plan){say("This plan is not available.");return;}$("#payment-plan").textContent=plan.display_name+" · "+money(plan.price_amount);$("#payment-amount").textContent=money(plan.price_amount);const{data:requests,error:re}=await db.from("payment_requests").select("id,provider,status,customer_reference,created_at").eq("user_id",user.id).order("created_at",{ascending:false}).limit(10);if(re)throw re;$("#payment-history").innerHTML=requests?.length?requests.map(x=>'<article class="account-item"><strong>'+esc(x.provider)+'</strong><p class="account-muted">'+esc(x.status)+' · '+esc(x.customer_reference||"TxID not submitted")+' · '+esc(date(x.created_at))+'</p></article>').join(""):'<p class="account-muted">No payment requests yet.</p>';say("Payment receiver details are not configured in the currently verified public schema. Checkout is safely paused; do not send money to an unverified number.");$("#payment-submit").disabled=true;$("#receiver-unavailable").hidden=false;}
 function help(){const f=$("#help-form");f.onsubmit=async e=>{e.preventDefault();const textBody="NEXTGEN Support Request\nTopic: "+f.elements.topic.value+"\n\n"+f.elements.message.value;try{await navigator.clipboard.writeText(textBody);say("Support request copied. Send it only through NEXTGEN's official support channel.",true);}catch{say("Clipboard access is unavailable. Select and copy your message manually.");}};}
