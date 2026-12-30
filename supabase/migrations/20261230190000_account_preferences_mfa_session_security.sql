@@ -433,7 +433,7 @@ language plpgsql
 stable
 security definer
 set search_path = ''
-as $
+as $$
 begin
   perform private.require_aal2_if_enrolled();
   return query
