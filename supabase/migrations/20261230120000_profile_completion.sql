@@ -130,7 +130,7 @@ drop policy if exists home_feed_profile_photos_restrictive on storage.objects;
 create policy home_feed_profile_photos_restrictive on storage.objects
 as restrictive for select to authenticated
 using (
- bucket_id='home-feed' and exists (
+ bucket_id<>'home-feed' or exists (
   select 1 from public.home_feed_posts p
   where p.image_path=storage.objects.name
    and (p.user_id=(select auth.uid()) or private.can_view_profile_field(p.user_id,'photos'))
