@@ -6,8 +6,8 @@ This document tracks code added on the implementation branch. It is not a test r
 
 ## Implemented in this work session
 - Account destinations: Settings, Security, Privacy, Activity, Subscription Management, Payment Instructions, Help & Support.
-- Settings uses the verified `user_profiles` and `user_notification_preferences` tables, validates display name/username, shows signed-in email context, tracks unsaved changes, supports Cancel/reset, and reports pending/success/failure states. Appearance/accessibility preferences and email-change confirmation workflow remain out of scope pending approved backend contracts.
-- Security page supports password recovery, Supabase Auth TOTP enrollment (QR/manual setup key), challenge/verification, verified-factor listing/removal with code confirmation, current sign-in summary, and signing out other sessions while preserving the current session. A full per-device session inventory is not available through this browser client; end-to-end MFA enforcement across every sign-in/API/RLS path remains pending.
+- Settings uses the verified `user_profiles` and `user_notification_preferences` tables, validates display name/username, shows signed-in email context, tracks unsaved changes, supports Cancel/reset, and reports pending/success/failure states. Confirmed email-change requests and persistent appearance/accessibility preferences (NEXTGEN Sky Blue/system mode, high contrast, reduced motion, large text) are implemented; the account-preferences migration is committed to this branch but not applied live.
+- Security page supports password recovery, Supabase Auth TOTP enrollment (QR/manual setup key), challenge/verification, verified-factor listing/removal with code confirmation, current sign-in summary, active session inventory via a self-only Auth sessions RPC, and signing out other sessions while preserving the current session. The branch migration adds opt-in AAL2 restrictive policies across RLS-enabled public tables; it is not applied to live Supabase yet.
 - Privacy page reads/writes only the two verified preferences: profile discoverability and product personalization. It explicitly does not claim to enforce post audience or profile-field visibility.
 - Activity page reads the signed-in user's own `account_activity` records.
 - Subscription page reads active `payment_plans` and the signed-in user's `user_subscriptions`.
@@ -28,7 +28,7 @@ This document tracks code added on the implementation branch. It is not a test r
 ## Known gaps before calling the User Panel complete
 - No tests or CI were run during this implementation phase, per the requested build-first workflow. The Education video-link rendering issue was corrected so unsupported/non-YouTube URLs show an unavailable state instead of opening a placeholder link.
 - Payment receiver configuration is missing; paid checkout must remain disabled until a trusted receiver source is supplied and verified.
-- Full MFA enrollment/verification and active-session management are not implemented.
+- Account, Security and Authentication implementation is complete in branch code. The account-preferences/session-inventory/AAL2 migration must be reviewed and applied before those database-backed additions can run; browser runtime and MFA end-to-end verification remain outstanding.
 - Education track taxonomy is absent from the current class schema; published resources are shown without inventing track classifications.
 - Education AI generation and actual assessment/test creation are blocked by missing approved backend capability/schema. Unsupported class-video URLs are now shown as unavailable rather than linked to a placeholder.
 - Community groups, memberships, group moderation and discovery are blocked by missing group tables.
@@ -44,7 +44,7 @@ This document tracks code added on the implementation branch. It is not a test r
 - No Admin, Owner, Super Admin or Moderator panel/routes were added.
 - Developer and Tools modules were not reintroduced.
 - Legacy/old source files were not intentionally edited; only the new `user-panel` implementation files and this status document were changed.
-- No Supabase schema changes, Cloudflare changes, merge or production deployment were performed.
+- No live Supabase schema changes, Cloudflare changes, merge or production deployment were performed. The new account/security migration exists on the development branch only.
 - Do not mark this branch complete until the remaining gaps are resolved and the Owner tests features one by one.
 
 
@@ -64,3 +64,13 @@ This document tracks code added on the implementation branch. It is not a test r
 - Changes remain on the development branch only; no live Supabase mutation, PR merge or production deployment.
 
 - Authentication follow-up: implemented the password recovery completion screen. Supabase PASSWORD_RECOVERY now opens a new-password/confirmation form; successful update passes through the MFA assurance check. Static JavaScript syntax check passed; live email recovery flow remains unverified.
+
+
+## Account Settings, Security & Authentication completion — 2026-12-30
+- Account Settings now persists appearance and accessibility choices through `user_account_preferences`: NEXTGEN Sky Blue/system color mode, high contrast, reduced motion and large text. Preferences are loaded before the shared navigation renders and applied across User Panel pages. If the migration is not present, the UI clearly disables those controls while keeping existing profile and notification settings available.
+- Security now lists the signed-in user's active Auth sessions using `get_my_auth_sessions()`. The RPC returns only the caller's session metadata (device/browser, IP, AAL, last activity, current-session flag), never refresh tokens. Revoke-other-sessions remains available; the UI warns that already-issued access tokens may remain valid until expiry.
+- The migration adds a self-only session inventory RPC and an opt-in MFA/AAL2 restrictive RLS policy. A verified MFA factor requires AAL2 on RLS-enabled public tables; accounts without a verified factor retain their existing flow. The function is in the non-exposed private schema, and only the public self-session RPC is executable by authenticated users.
+- Authentication now routes signup verification and existing sessions through the assurance check, verifies the user with Auth on account routes, handles signed-out/token-refreshed state, and guards password recovery so the recovery screen is not intentionally skipped by the ordinary signed-in redirect.
+- Migration: `supabase/migrations/20261230190000_account_preferences_mfa_session_security.sql` — committed to the development branch only; not applied to live Supabase.
+- Static checks: JavaScript syntax passed for auth.js, shared/navigation.js and account-page.js; Settings/Security HTML duplicate-ID checks passed. Browser runtime, migration application, email recovery callback and TOTP/AAL2 end-to-end tests remain pending.
+- These three modules are 100% implementation-complete in branch code, not yet runtime-verified or production-ready. No live Supabase changes, merge or deployment.
