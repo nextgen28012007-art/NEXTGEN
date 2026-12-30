@@ -112,8 +112,8 @@ begin
  if p_position is null or p_position not between 0 and 500 then
   raise exception 'Question position is invalid';
  end if;
- if exists(select 1 from jsonb_array_elements_text(p_options) x
-  where char_length(btrim(x)) not between 1 and 300) then
+ if exists(select 1 from jsonb_array_elements_text(p_options) as opt(value)
+  where char_length(btrim(opt.value)) not between 1 and 300) then
   raise exception 'Each option must contain 1–300 characters';
  end if;
  insert into public.education_practice_questions(test_id,user_id,prompt,options,position)
