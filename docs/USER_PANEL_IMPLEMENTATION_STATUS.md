@@ -14,23 +14,23 @@ This document tracks code added on the implementation branch. It is not a test r
 - Dedicated payment-instructions page is present, but checkout is intentionally blocked because no trusted receiver-number configuration was found in the verified public schema. TxID is not treated as payment proof.
 - More menu links to the account pages.
 - Business workspace router for Overview, Store Profile, Products, Inventory, Orders, Customers, Invoices, Services, Team & Access, Reports and Settings.
-- Business workspace uses verified workspace and business RPCs/tables. Order creation uses the transactional `create_business_order` RPC; status changes use `update_business_order_status`. Team changes call the MFA-gated `manage_business_workspace_member` RPC. Services now supports one service profile per workspace with manager-only database policy enforcement. Invoices now supports printable order-record previews from existing orders/items/customers; these are clearly labeled as previews, not issued tax invoices.
+- Business workspace uses verified workspace and business RPCs/tables. Order creation uses the transactional `create_business_order` RPC; status changes use `update_business_order_status`. Team changes call the MFA-gated `manage_business_workspace_member` RPC. Services supports one service profile per workspace with manager-only database policy enforcement. Invoices supports printable order-record previews from existing orders/items/customers; these are clearly labeled as previews, not issued tax invoices.
 - Community workspace routes are now present for Feed, Topics & Q&A, Discover, My Activity and Groups. Feed/Topics/Activity support discussions, questions, comments, reactions and own-content deletion using verified community tables. Groups are explicitly unavailable because no group/membership tables were found; Discover currently shares the available public community feed rather than inventing a group directory.
 - Design Editor supports local SVG editing/export, starter templates and local-only asset preview. Exports download in the browser and are not uploaded.
 - Design project persistence is intentionally paused because automatic 48-hour deletion of project records/assets/caches has not been verified.
 - Education workspace lists published Owner-curated class resources and supports learner enrollment; results read the signed-in user's quiz-attempt records.
 - Education AI and new practice-test creation remain unavailable because a dedicated question-generation endpoint and test/question definition schema were not found. The Education AI page preserves the restricted scope and does not use the disabled general AI chat.
-- Friends workspace now includes Find People, Followers, Following and Blocked tabs via privacy-aware RPCs. The database enforces the 16-hour re-block cooldown after unblock.
+- Friends workspace now includes Find People, Followers, Following and Blocked tabs via privacy-aware RPCs. Find People and relationship lists link to public member profiles. The database enforces the 16-hour re-block cooldown after unblock.
 - Search for people uses `search_social_users` rather than querying profile rows directly; people results now link to the minimal public member profile. Friends/Find People rows also link to that profile; posts remain subject to the post table's RLS.
 - Added a post detail page with comments/replies, own-post edit/delete and copy-link sharing. Copy-link does not widen the post audience.
-- Added a minimal public member profile that only displays fields returned by the privacy-aware search RPC.
+- Added a minimal public member profile that only displays fields returned by the privacy-aware search RPC; it resolves by username or exact display name when username is not set.
 
 ## Known gaps before calling the User Panel complete
 - No tests or CI were run during this implementation phase, per the requested build-first workflow. The Education video-link rendering issue was corrected so unsupported/non-YouTube URLs show an unavailable state instead of opening a placeholder link.
 - Payment receiver configuration is missing; paid checkout must remain disabled until a trusted receiver source is supplied and verified.
 - Full MFA enrollment/verification and active-session management are not implemented.
 - Education track taxonomy is absent from the current class schema; published resources are shown without inventing track classifications.
-- Education AI generation and actual assessment/test creation are blocked by missing approved backend capability/schema.
+- Education AI generation and actual assessment/test creation are blocked by missing approved backend capability/schema. Unsupported class-video URLs are now shown as unavailable rather than linked to a placeholder.
 - Community groups, memberships, group moderation and discovery are blocked by missing group tables.
 - Design project persistence is blocked until the 48-hour automatic cleanup job covers project records and related assets/caches.
 - Dedicated business invoice header/line-item tables are absent; the current invoice feature prints order records only and does not create or issue tax invoices.
