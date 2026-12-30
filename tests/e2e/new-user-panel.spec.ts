@@ -107,4 +107,23 @@ test.describe("Fresh NEXTGEN User Panel", () => {
     expect(script).toContain("community_group_posts");
   });
 
+
+  test("Privacy migration and member profile enforce friends-list visibility", async ({ request }) => {
+    const migrationResponse = await request.get("/supabase/migrations/20261230120000_profile_completion.sql");
+    expect(migrationResponse.status()).toBeLessThan(400);
+    const sql = await migrationResponse.text();
+    expect(sql).toContain("friends_list_visibility");
+    expect(sql).toContain("get_member_friends");
+    expect(sql.indexOf("create table if not exists public.user_profile_privacy")).toBeLessThan(
+      sql.indexOf("alter table public.user_profile_privacy")
+    );
+    const accountResponse = await request.get("/user-panel/account/account-page.js");
+    const accountScript = await accountResponse.text();
+    expect(accountScript).toContain("friends_list_visibility");
+    expect(accountScript).toContain("default_post_audience");
+    const memberResponse = await request.get("/user-panel/profile/member.js");
+    const memberScript = await memberResponse.text();
+    expect(memberScript).toContain('db.rpc("get_member_friends"');
+    expect(memberScript).toContain("member.can_view_friends");
+  });
 });
