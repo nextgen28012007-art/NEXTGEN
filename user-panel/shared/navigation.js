@@ -67,7 +67,7 @@ function buildNavigation() {
     event.stopImmediatePropagation();
     const q = new FormData(search).get("q")?.toString().trim();
     if (q) location.assign(route("search/") + "?q=" + encodeURIComponent(q));
-  });
+  }, true);
   signout.addEventListener("click", async event => {
     event.stopImmediatePropagation();
     signout.disabled = true;
