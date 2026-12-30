@@ -5,3 +5,19 @@
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{scroll-behavior:auto!important;animation:none!important;transition:none!important}}
 
 .post-photo-controls{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin:10px 0}.photo-picker{display:inline-flex;align-items:center;cursor:pointer}.field-help{font-size:12px;color:var(--muted)}.photo-preview{margin:10px 0}.photo-preview:empty{display:none}.photo-preview img{display:block;max-width:100%;max-height:280px;object-fit:contain;border:1px solid var(--line);border-radius:12px}.feed-post-image{display:block;width:auto;max-width:100%;max-height:560px;object-fit:contain;border-radius:13px;margin:10px 0 14px;background:#f2f7fc}.post-actions button[data-report-post]{color:#9b4a40}.post-actions button:disabled{opacity:.55;cursor:wait}
+
+html[data-ng-color-mode="system"]{color-scheme:light dark}
+@media(prefers-color-scheme:dark){
+ html[data-ng-color-mode="system"] body{background:#101b28;color:#e8f2fb}
+ html[data-ng-color-mode="system"] .topbar,html[data-ng-color-mode="system"] .primary-nav{background:#172638;border-color:#38516a}
+ html[data-ng-color-mode="system"] .panel,html[data-ng-color-mode="system"] .post-card,html[data-ng-color-mode="system"] .loading,html[data-ng-color-mode="system"] .empty{background:#172638;border-color:#38516a;color:#e8f2fb}
+ html[data-ng-color-mode="system"] .brand,html[data-ng-color-mode="system"] .header-actions a,html[data-ng-color-mode="system"] .primary-nav a{color:#b8dcff}
+ html[data-ng-color-mode="system"] .search,html[data-ng-color-mode="system"] .search input,html[data-ng-color-mode="system"] .search button,html[data-ng-color-mode="system"] .account-toggle{background:#102033;color:#e8f2fb;border-color:#49647d}
+ html[data-ng-color-mode="system"] .account-menu{background:#172638;border-color:#38516a}
+ html[data-ng-color-mode="system"] .account-menu a,html[data-ng-color-mode="system"] .account-menu button{color:#e8f2fb}
+ html[data-ng-color-mode="system"] .muted,html[data-ng-color-mode="system"] .post-meta,html[data-ng-color-mode="system"] .fine-print{color:#b2c6d8}
+}
+html[data-ng-high-contrast="true"] body{color:#071a2c}
+html[data-ng-high-contrast="true"] a,html[data-ng-high-contrast="true"] button{outline-offset:3px}
+html[data-ng-reduced-motion="true"] *,html[data-ng-reduced-motion="true"] *::before,html[data-ng-reduced-motion="true"] *::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}
+html[data-ng-text-scale="large"] body{font-size:18px}
