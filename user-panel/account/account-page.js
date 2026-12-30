@@ -229,7 +229,7 @@ async function privacy(){
  if(exportButton)exportButton.onclick=async()=>{
   exportButton.disabled=true;say("Preparing your account export…");
   try{
-   const tables=["user_profiles","user_notification_preferences","user_privacy_preferences","user_profile_privacy","account_activity"];
+   const tables=["user_profiles","user_notification_preferences","user_privacy_preferences","user_profile_privacy","user_account_requests","account_activity"];
    const entries=await Promise.all(tables.map(async table=>{
     const result=await db.from(table).select("*").eq(table==="user_profiles"?"id":"user_id",user.id).limit(1000);
     if(result.error&&(result.error.code==="PGRST205"||result.error.code==="42P01"))return [table,{available:false,reason:"Table is not available in the connected schema."}];
