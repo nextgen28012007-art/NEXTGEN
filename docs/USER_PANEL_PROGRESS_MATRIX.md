@@ -25,7 +25,7 @@ Base commit reviewed: `5e4dd63e423208dbb1223fcf1c0149e7c843c402`
 | More menu | 100% implementation | 0% implementation | Reorganized into Account & Connections, Discover, and Account & Preferences groups; links audited to existing User Panel routes; removed Dashboard and Subscription Management from the general More menu; responsive cards and keyboard focus states added. Runtime verification remains pending. |
 | Account Settings | 100% implementation | 0% implementation | Profile/language/notification settings, confirmed email-change request, persisted NEXTGEN Sky Blue/system appearance, high contrast, reduced motion and large text are implemented. The new preferences table migration is committed on this branch; it has not been applied to live Supabase. Runtime verification remains pending. |
 | Security | 100% implementation | 0% implementation | TOTP enrollment/management, own-session inventory through a narrowly scoped Auth sessions RPC, revoke-other-sessions, fail-closed session/AAL checks, and opt-in AAL2 enforcement across RLS-enabled public tables, Storage objects, and exposed SECURITY DEFINER RPC entry points are implemented in code/migration. Migration application and end-to-end verification remain pending. |
-| Privacy | 30% | 70% | Discoverability and product-personalization preferences exist; post audience/profile-field controls require approved backend enforcement and privacy APIs. |
+| Privacy | 45% | 55% | Added per-field visibility controls for profile, bio, avatar, cover, posts and photos, plus a local JSON account-data export. The controls remain safely disabled until the existing profile-completion migration is approved and applied; account deactivation/deletion requests remain disabled because no verified request workflow/table exists. Runtime verification is pending. |
 | Activity | 60% | 40% | Own account activity records load; filtering, pagination, source navigation and supported removal actions remain. |
 | Subscription & payment | 50% | 50% | Plans/subscription display and payment-instructions route exist; trusted receiver configuration and verified payment workflow are blocked pending an authoritative receiver source and trusted verification. |
 | Business workspace | 70% | 30% | Workspace, overview, store profile, products, inventory, orders, customers, editable service profile, team, reports and order-record invoice previews exist. Business section deep links are corrected. Dedicated issued-invoice workflow and additional list/edit/report workflows remain. |
@@ -143,3 +143,11 @@ Base commit reviewed: `5e4dd63e423208dbb1223fcf1c0149e7c843c402`
 - Added migration `20261230190000_account_preferences_mfa_session_security.sql`. It is committed to this development branch only and has NOT been applied to live Supabase.
 - Static JavaScript syntax checks passed for `auth.js`, `shared/navigation.js`, and `account-page.js`. Static HTML duplicate-ID checks passed for Settings and Security. No browser runtime, live migration, Auth email-link, or MFA end-to-end tests have been run.
 - Account Settings, Security and Authentication are 100% implementation-complete in branch code; this does not mean migration-applied, runtime-tested or production-ready. No merge or deployment.
+
+
+## Privacy implementation update — 2026-12-30
+- Added owner-facing visibility controls for profile, bio, avatar, cover, posts and photos using the existing `user_profile_privacy` migration contract.
+- Controls detect an unavailable schema and remain disabled with a clear explanation rather than pretending preferences were saved.
+- Implemented a local JSON export of the signed-in user's available profile, notification, privacy and activity records. Export is generated in the browser and is not uploaded.
+- Deactivation/deletion request UI is explicitly disabled until a verified request/review backend exists; no false submission is shown.
+- Static JavaScript syntax check passed. Browser runtime verification, migration approval/application and end-to-end privacy enforcement remain pending.
