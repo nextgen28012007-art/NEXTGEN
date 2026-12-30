@@ -29,6 +29,10 @@ create table if not exists public.design_project_assets(
 );
 create index if not exists design_project_assets_project_idx on public.design_project_assets(project_id,created_at desc);
 alter table public.design_project_assets enable row level security;
+create policy user_mfa_aal2_guard on public.design_project_assets
+  as restrictive for all to authenticated
+  using ((select private.user_mfa_access_allowed()))
+  with check ((select private.user_mfa_access_allowed()));
 revoke all on public.design_project_assets from anon,authenticated;
 grant select,insert,delete on public.design_project_assets to authenticated;
 drop policy if exists design_project_assets_owner_all on public.design_project_assets;
