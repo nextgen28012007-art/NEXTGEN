@@ -14,7 +14,7 @@ async function init(){
  savedValues={display_name:data?.display_name||user.user_metadata?.display_name||"",username:data?.username||"",bio:data?.bio||"",preferred_language:data?.preferred_language||"bn"};setFormValues(savedValues);
  form.addEventListener("input",e=>{if(e.target.matches("input,textarea,select")){updateCounters();renderPreview(valuesFromForm());}});
  form.addEventListener("reset",()=>setTimeout(()=>{setFormValues(savedValues);say("Unsaved changes discarded.");},0));
- form.addEventListener("submit",async e=>{e.preventDefault();if(!form.reportValidity())return;const button=form.querySelector('[type="submit"]'),v=valuesFromForm();v.display_name=v.display_name.trim();v.username=v.username.trim().replace(/^@/,"");for(const key of ["bio","interests_lifestyle","personal_background"])v[key]=v[key].trim();
+ form.addEventListener("submit",async e=>{e.preventDefault();if(!form.reportValidity())return;const button=form.querySelector('[type="submit"]'),v=valuesFromForm();v.display_name=v.display_name.trim();v.username=v.username.trim().replace(/^@/,"");v.bio=v.bio.trim();
  if(v.username&&!/^[A-Za-z0-9_]{3,30}$/.test(v.username)){say("Username must contain 3–30 letters, numbers or underscores.");form.elements.username.focus();return;}
  button.disabled=true;say("Saving your profile…");try{const{error:saveError}=await db.from("user_profiles").upsert({id:user.id,...v},{onConflict:"id"});if(saveError)throw saveError;savedValues={...v};setFormValues(savedValues);say("Your profile has been saved.",true);}catch(err){console.error("Profile save failed",err);say(err.message||"Your profile could not be saved. Your edits are still here.");}finally{button.disabled=false;}
  });
