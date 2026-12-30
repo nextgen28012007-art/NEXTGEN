@@ -32,7 +32,7 @@ Base commit reviewed: `5e4dd63e423208dbb1223fcf1c0149e7c843c402`
 | Community | 60% | 40% | Feed, Topics & Q&A, Discover and My Activity use available community data; Groups/memberships and group discovery are blocked by absent verified tables. |
 | Education | 30% | 70% | Published class resources, learner enrollment and results history exist; track-specific content, Education AI question generation and real test creation are blocked by missing approved schema/endpoints. |
 | Designer | 35% | 65% | Local SVG editor, starter templates, local asset preview and direct device export exist; project persistence, asset management and export history depend on the required 48-hour cleanup mechanism. |
-| Authentication | 85% | 15% | Sign-in now checks Supabase Auth assurance level and requires TOTP challenge when AAL2 is the next level; existing signed-in sessions are checked before redirect. Eight-digit email OTP remains. Password-recovery completion/session lifecycle and end-to-end verification remain. |
+| Authentication | 90% | 10% | Sign-in checks Supabase Auth assurance level and requires TOTP challenge when AAL2 is required; existing sessions are checked; email signup uses the 8-digit OTP; recovery now supports confirmed password reset. End-to-end session lifecycle verification remains. |
 
 ## Explicitly excluded or deferred — not counted as incomplete
 - Admin Panel and all Admin/Owner/Super Admin/Moderator interfaces and routes: deferred and separate from the User Panel.
@@ -132,3 +132,5 @@ Base commit reviewed: `5e4dd63e423208dbb1223fcf1c0149e7c843c402`
 - Business: corrected all ten malformed section links so each card opens its intended workspace section. Existing service-profile editing is present in the workspace implementation; issued invoices and other deeper workflows remain incomplete.
 - JavaScript syntax checks passed for auth.js, shared/navigation.js (after resolving the module URL for static parsing), and account-page.js. Static HTML/link checks passed for the changed forms and Business section links. Browser runtime, Supabase live verification, CI and end-to-end MFA tests have not been run.
 - All changes are on the development branch only. No live Supabase changes, merge or production deployment.
+
+- Authentication follow-up: added the password-reset completion form and handles Supabase's PASSWORD_RECOVERY event; users can set and confirm a new password before returning through the assurance check. Static syntax validation passed; the email-link flow still needs runtime verification.
