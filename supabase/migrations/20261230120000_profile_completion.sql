@@ -19,6 +19,8 @@ create table if not exists public.user_profile_privacy (
     check (posts_visibility in ('public','friends','private')),
   photos_visibility text not null default 'public'
     check (photos_visibility in ('public','friends','private')),
+  default_post_audience text not null default 'public'
+    check (default_post_audience in ('public','friends','only_me')),
   updated_at timestamptz not null default now()
 );
 alter table public.user_profile_privacy enable row level security;
