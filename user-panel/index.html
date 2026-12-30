@@ -25,6 +25,7 @@
     <section class="panel composer">
       <div class="panel-heading"><h2>Create a post</h2><span class="muted">Your voice, your choice</span></div>
       <form id="post-form"><label class="sr-only" for="post-body">Write a post</label><textarea id="post-body" name="body" maxlength="3000" placeholder="What's on your mind?" required></textarea>
+<p class="post-meta" id="post-character-count" aria-live="polite">0/3000</p>
         <div class="composer-actions"><label class="audience-label">Audience<select id="post-audience" name="audience"><option value="public">Public</option><option value="friends">Friends</option><option value="only_me">Only Me</option></select></label><button class="primary" type="submit">Publish post</button></div>
       </form><p id="post-status" class="status" role="status" aria-live="polite"></p>
     </section>
