@@ -74,7 +74,8 @@ test.describe("Fresh NEXTGEN User Panel", () => {
     expect(script).toContain("async function products()");
     expect(script).toContain("async function customers()");
     expect(script).toContain("async function reports()");
-    expect(script).toContain("nextgen-business-orders-report.csv");
+    expect(script).toContain("nextgen-business-orders-page-");
+    expect(script).toContain("report-pagination");
   });
 
   test("Privacy page includes account export and account request controls", async ({ request }) => {
@@ -87,7 +88,23 @@ test.describe("Fresh NEXTGEN User Panel", () => {
     expect(scriptResponse.status()).toBeLessThan(400);
     const script = await scriptResponse.text();
     expect(script).toContain("user_profile_privacy");
+    expect(script).toContain("default_post_audience");
     expect(script).toContain("user_account_requests");
+  });
+
+  test("Community Groups have a branch migration and membership workflows", async ({ request }) => {
+    const migration = await request.get("/supabase/migrations/20261230200000_community_groups.sql");
+    expect(migration.status()).toBeLessThan(400);
+    const sql = await migration.text();
+    expect(sql).toContain("community_groups");
+    expect(sql).toContain("community_group_members");
+    expect(sql).toContain("community_group_posts");
+    const scriptResponse = await request.get("/user-panel/community/workspace/workspace.js");
+    const script = await scriptResponse.text();
+    expect(script).toContain("async function groups()");
+    expect(script).toContain("data-group-join");
+    expect(script).toContain("data-group-approve");
+    expect(script).toContain("community_group_posts");
   });
 
 });
