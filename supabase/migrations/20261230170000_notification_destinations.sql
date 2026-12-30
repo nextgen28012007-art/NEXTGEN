@@ -44,7 +44,7 @@ begin
  and not exists(select 1 from pg_catalog.pg_publication_tables where pubname='supabase_realtime' and schemaname='public' and tablename='user_notifications') then
   alter publication supabase_realtime add table public.user_notifications;
  end if;
-end $;
+end $$;
 
 alter table public.user_notifications
   add column if not exists target_type text,
