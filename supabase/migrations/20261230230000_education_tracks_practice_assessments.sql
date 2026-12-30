@@ -76,7 +76,7 @@ begin
  end if;
  if char_length(btrim(coalesce(p_prompt,''))) not between 5 and 1500
   or case when jsonb_typeof(p_options)='array' then jsonb_array_length(p_options) between 2 and 6 else false end is not true
-  or p_correct_option<0 or p_correct_option>=jsonb_array_length(p_options)
+  or case when jsonb_typeof(p_options)='array' then p_correct_option between 0 and jsonb_array_length(p_options)-1 else false end is not true
   or p_position<0 or p_position>500 then raise exception 'Invalid question details'; end if;
  if exists(select 1 from jsonb_array_elements_text(p_options) x where char_length(btrim(x)) not between 1 and 300) then
   raise exception 'Each option must contain 1–300 characters';
