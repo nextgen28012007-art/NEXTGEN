@@ -14,8 +14,8 @@ Base commit reviewed: `5e4dd63e423208dbb1223fcf1c0149e7c843c402`
 
 | Area | Implemented | Remaining | Current implementation |
 |---|---:|---:|---|
-| Shared User Panel shell and navigation | 70% | 30% | Header, primary nav and account menu exist across many routes; consistent shell, breadcrumbs, responsive states and notification badge integration need completion. |
-| Home feed | 65% | 35% | Text posts, audience selection, feed loading, pagination, likes, comments, own-post edit/delete and share link exist; media upload, replies, report flow and stronger retry/draft states remain. |
+| Shared User Panel navigation | 100% implementation | 0% implementation | New shared navigation module is now loaded by all 24 signed-in HTML routes. It renders the NEXTGEN brand, global search, Messages, Notifications with unread badge, Account menu, Sign out, and Home/Profile/Friends/Features/More primary navigation. Active route, keyboard dismissal, outside-click dismissal, focus visibility and mobile layout are implemented. Runtime verification is still pending. |
+| Home feed | 85% implementation | 15% implementation | Text composer with audience, local draft recovery, character count, publish pending/error/success states, feed loading/empty/retry, stable composite pagination, realtime refresh, likes, comments, post detail, reply thread, share, owner edit/delete are implemented. Media upload/preview and report action remain blocked pending verified storage/report backend contracts. Runtime verification is still pending. |
 | My Profile | 45% | 55% | Basic profile read/save and minimal public member profile exist; profile tabs, avatar/cover, field-level privacy and richer visitor actions remain. |
 | Friends | 75% | 25% | Requests, Find People, Friends, Followers, Following, Blocked, follow/unfollow, message entry and backend cooldown handling exist; remaining action/state and error-path review required. |
 | Messaging | 55% | 45% | Inbox, conversation open, message send, realtime inserts and read markers exist; older-message pagination, failed-send retry, conversation search and complete block/report states remain. |
@@ -65,3 +65,13 @@ Base commit reviewed: `5e4dd63e423208dbb1223fcf1c0149e7c843c402`
 3. Complete Education and Designer only where the approved backend capability exists; keep blocked actions clearly unavailable until then.
 4. Complete Security, Privacy, Activity and Subscription only after their required authoritative backend flows are verified.
 5. After feature work is complete, test each flow with the Owner one by one and update percentages from observed results.
+
+
+## Latest implementation update — 2026-12-30
+- Added `user-panel/shared/navigation.js` and `user-panel/shared/navigation.css`.
+- Attached the shared navigation module to all 24 signed-in HTML routes; the authentication page remains intentionally outside the signed-in shell.
+- Centralized header actions so legacy per-page event handlers cannot double-toggle the account menu or duplicate global search/sign-out actions.
+- Improved Home Feed composer and feed behavior in `user-panel/app.js`: session draft recovery, character counter, duplicate-submit guard, stable two-column cursor pagination, retry state, comment validation, share API/clipboard fallback, owner-only edit/delete, and realtime post refresh.
+- Added a live character counter to the Home composer.
+- No tests/CI run yet, by the agreed build-first workflow. The owner should verify Navigation first, then Home Feed one flow at a time.
+- Navigation is 100% implementation-complete on code inspection, but not yet runtime-verified. Home Feed is 85% implementation-complete; media upload/preview and reporting are not claimed complete because their backend contracts have not been verified.
