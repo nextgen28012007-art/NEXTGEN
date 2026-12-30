@@ -39,6 +39,11 @@
       <button class="primary wide" type="submit">Verify and sign in</button>
       <button class="text-button" type="button" id="cancel-mfa">Cancel sign in</button>
     </form>
+    <form id="password-update-form" hidden>
+      <label>New password<input name="password" type="password" autocomplete="new-password" minlength="8" required></label>
+      <label>Confirm new password<input name="confirm_password" type="password" autocomplete="new-password" minlength="8" required></label>
+      <button class="primary wide" type="submit">Update password</button>
+    </form>
     <form id="recovery-form" hidden>
       <label>Email<input name="email" type="email" autocomplete="email" required></label>
       <button class="primary wide" type="submit">Send recovery email</button>
