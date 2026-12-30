@@ -1,5 +1,10 @@
 # NEXTGEN User Panel — Progress & Completion Matrix
 Updated: 2026-12-30
+
+## Active-scope progress snapshot
+- Active modules: 18 (Subscription & Payment excluded/deferred).
+- Current equal-weight implementation average: 86.7% (12 modules at 100%, plus Privacy 70%, Activity 60%, Business 85%, Community 80%, Education 30%, Designer 35%).
+- This is code implementation progress only; it does not imply runtime-tested or production-ready status.
 Branch: `build/new-user-panel-from-architecture`
 Base commit reviewed: `5e4dd63e423208dbb1223fcf1c0149e7c843c402`
 
@@ -25,11 +30,11 @@ Base commit reviewed: `5e4dd63e423208dbb1223fcf1c0149e7c843c402`
 | More menu | 100% implementation | 0% implementation | Reorganized into Account & Connections, Discover, and Account & Preferences groups; links audited to existing User Panel routes; removed Dashboard and Subscription Management from the general More menu; responsive cards and keyboard focus states added. Runtime verification remains pending. |
 | Account Settings | 100% implementation | 0% implementation | Profile/language/notification settings, confirmed email-change request, persisted NEXTGEN Sky Blue/system appearance, high contrast, reduced motion and large text are implemented. The new preferences table migration is committed on this branch; it has not been applied to live Supabase. Runtime verification remains pending. |
 | Security | 100% implementation | 0% implementation | TOTP enrollment/management, own-session inventory through a narrowly scoped Auth sessions RPC, revoke-other-sessions, fail-closed session/AAL checks, and opt-in AAL2 enforcement across RLS-enabled public tables, Storage objects, and exposed SECURITY DEFINER RPC entry points are implemented in code/migration. Migration application and end-to-end verification remain pending. |
-| Privacy | 55% | 45% | Added per-field visibility controls for profile, bio, avatar, cover, posts and photos, plus a local JSON account-data export. The controls remain safely disabled until the existing profile-completion migration is approved and applied; account deactivation/deletion requests remain disabled because no verified request workflow/table exists. Runtime verification is pending. |
+| Privacy | 70% | 30% | Implemented profile-field visibility controls, local JSON account-data export (including account status requests), and account deactivation/deletion request submission, history and cancellation. Live Supabase lacks `user_profile_privacy`; the branch migration must be reviewed and Owner-approved before application. Default post-audience and friends-list privacy controls plus runtime verification remain. |
 | Activity | 60% | 40% | Own account activity records load; filtering, pagination, source navigation and supported removal actions remain. |
-| Subscription & payment | 50% | 50% | Plans/subscription display and payment-instructions route exist; trusted receiver configuration and verified payment workflow are blocked pending an authoritative receiver source and trusted verification. |
-| Business workspace | 70% | 30% | Workspace, overview, store profile, products, inventory, orders, customers, editable service profile, team, reports and order-record invoice previews exist. Business section deep links are corrected. Dedicated issued-invoice workflow and additional list/edit/report workflows remain. |
-| Community | 60% | 40% | Feed, Topics & Q&A, Discover and My Activity use available community data; Groups/memberships and group discovery are blocked by absent verified tables. |
+
+| Business workspace | 85% | 15% | Workspace, store/service profiles, product add/edit/archive, customer add/edit, inventory, transactional order creation, permitted order status changes, team access, filtered operational reports and local CSV export are implemented against verified workspace-scoped tables/RPCs. Dedicated persisted/issued invoices, stock-adjustment history and remaining pagination/detail workflows need more backend/product work. |
+| Community | 80% | 20% | Feed, Topics & Q&A, searchable/type-filtered Discover Posts, paginated loading, own-post edit/delete, comments, reactions and post reporting now use verified existing tables/RLS. Groups, memberships and group discovery remain blocked by absent group tables and policies. Runtime verification remains pending. |
 | Education | 30% | 70% | Published class resources, learner enrollment and results history exist; track-specific content, Education AI question generation and real test creation are blocked by missing approved schema/endpoints. |
 | Designer | 35% | 65% | Local SVG editor, starter templates, local asset preview and direct device export exist; project persistence, asset management and export history depend on the required 48-hour cleanup mechanism. |
 | Authentication | 100% | 0% | Email/password sign-in, 8-digit signup OTP, resend, password recovery completion, TOTP step-up, server-verified user/session checks, AAL checks and signed-in session-state handling are implemented. Browser email-link/MFA/session lifecycle verification remains pending. |
@@ -41,13 +46,13 @@ Base commit reviewed: `5e4dd63e423208dbb1223fcf1c0149e7c843c402`
 - Education AI tutoring, lesson explanation, solving mathematics or explaining exam answers: excluded. Education AI is restricted to question generation and practice-test/exam creation/administration, with session-only context.
 - Community voice/video: deferred.
 - Owner Panel Android APK: separate and deferred.
+- Subscription & Payment: deferred by the Owner and excluded from active User Panel scope and progress totals.
 
 ## Hard blockers requiring backend capability or Owner authorization
 1. Education track taxonomy, question-generation endpoint and assessment/test definition schema.
 2. Community group and membership tables with appropriate RLS/policies.
 3. Designer 48-hour automatic deletion job covering project records, related assets and caches.
 4. Dedicated business invoice header/line-item schema and authorized issue workflow.
-5. Trusted subscription receiver-number source and verified payment confirmation workflow. Never use an unverified number or treat TxID as proof.
 6. Full MFA/session management requires supported Supabase Auth flows and careful verification; no database or auth configuration changes have been made.\n7. Profile completion migration `20261230120000_profile_completion.sql` must be reviewed and explicitly applied to the intended Supabase environment before profile media/privacy features can work at runtime.
 
 ## Release status
@@ -60,11 +65,11 @@ Base commit reviewed: `5e4dd63e423208dbb1223fcf1c0149e7c843c402`
 - No tests/CI run during this build-first phase.
 
 ## Next implementation order
-1. Finish the unblocked User Panel page/action flows: Home, Profile, Messaging, Notifications and Search.
-2. Finish Business and Community features that can be completed safely with verified existing schema.
-3. Complete Education and Designer only where the approved backend capability exists; keep blocked actions clearly unavailable until then.
-4. Complete Security, Privacy, Activity and Subscription only after their required authoritative backend flows are verified.
-5. After feature work is complete, test each flow with the Owner one by one and update percentages from observed results.
+1. Complete remaining Privacy controls and migration review.
+2. Finish Business workflows supported by verified schema; keep issued invoices blocked until the required schema/issue contract is approved.
+3. Finish Community feed/report/discovery journeys; keep Groups unavailable until group tables and RLS policies exist.
+4. Continue Activity, Education and Designer within their verified backend capabilities.
+5. Test each flow with the Owner one by one after feature implementation.
 
 
 ## Latest implementation update — 2026-12-30
@@ -151,3 +156,11 @@ Base commit reviewed: `5e4dd63e423208dbb1223fcf1c0149e7c843c402`
 - Implemented a local JSON export of the signed-in user's available profile, notification, privacy and activity records. Export is generated in the browser and is not uploaded.
 - Implemented account deactivation/deletion request submission, status history and cancellation against the existing owner-scoped `user_account_requests` table; the live table and its RLS policies were read-only verified.
 - Static JavaScript syntax check passed after both updates. Browser runtime verification, profile-completion migration approval/application and end-to-end privacy enforcement remain pending.
+
+
+## Privacy, Business & Community implementation update — 2026-12-30
+- Privacy: account-data export now includes the signed-in user's account status requests. Profile visibility controls, export and account deactivation/deletion request workflow are implemented in branch code. The live schema still lacks `user_profile_privacy`; no live migration was applied.
+- Business: Products now support add/edit/archive/restore, Customers support add/edit, and Reports support date/status filters plus browser-local CSV export. These changes use existing verified tables and their workspace-scoped RLS policies.
+- Community: added 25-row pagination, searchable/type-filtered Discover Posts, own-post editing, report submission with the verified reason/detail constraints, duplicate-report checks, and comment/post length validation. The existing Groups unavailable state remains because no group/membership tables exist.
+- Static JavaScript syntax checks passed for the updated Privacy, Business and Community scripts. Browser runtime tests and CI have not been run.
+- Subscription & Payment is excluded/deferred by the Owner and is not included in the active module count or average. No live Supabase schema changes, PR merge or production deployment.
