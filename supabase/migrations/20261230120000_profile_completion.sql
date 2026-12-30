@@ -55,7 +55,7 @@ begin
  if auth.uid() is null then return false; end if;
  if auth.uid()=p_owner then return true; end if;
  select coalesce(profile_visibility,'public'),
-  case p_field when 'bio' then coalesce(bio_visibility,'public')
+  case p_field when 'profile' then 'public' when 'bio' then coalesce(bio_visibility,'public')
    when 'avatar' then coalesce(avatar_visibility,'public')
    when 'cover' then coalesce(cover_visibility,'public')
    when 'posts' then coalesce(posts_visibility,'public')
@@ -114,7 +114,7 @@ as $$
  and p.id<>auth.uid()
  and not exists(select 1 from public.user_blocks b where
   (b.blocker_id=auth.uid() and b.blocked_id=p.id) or (b.blocker_id=p.id and b.blocked_id=auth.uid()))
- and private.can_view_profile_field(p.id,'profile_visibility');
+ and private.can_view_profile_field(p.id,'profile');
 $$;
 revoke all on function public.get_member_profile(text) from public,anon;
 grant execute on function public.get_member_profile(text) to authenticated;
