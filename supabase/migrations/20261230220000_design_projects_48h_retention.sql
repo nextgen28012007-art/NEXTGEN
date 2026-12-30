@@ -81,31 +81,7 @@ drop trigger if exists design_project_asset_activity_touch on public.design_proj
 create trigger design_project_asset_activity_touch after insert or update or delete on public.design_project_assets
 for each row execute function private.touch_design_project_from_asset();
 
-create or replace function private.cleanup_expired_design_projects()
-returns bigint language plpgsql security definer set search_path=''
-as $$
-declare v_deleted bigint;
-begin
- delete from storage.objects o
- where o.bucket_id='design-temp'
- and exists(select 1 from public.design_project_assets a
-   join public.design_projects p on p.id=a.project_id
-   where a.object_path=o.name and p.expires_at<=now());
- delete from public.design_projects where expires_at<=now();
- get diagnostics v_deleted=row_count;
- return v_deleted;
-end;
-$$;
-revoke all on function private.cleanup_expired_design_projects() from public,anon,authenticated;
-
-create extension if not exists pg_cron with schema pg_catalog;
-do $schedule$
-begin
- if not exists(select 1 from cron.job where jobname='nextgen-design-project-expiry') then
-  perform cron.schedule('nextgen-design-project-expiry','*/1 * * * *',
-   'select private.cleanup_expired_design_projects();');
- end if;
-end;
-$schedule$;
+-- Expired Storage objects are removed by the authenticated design-project-cleanup Edge Function.
+-- SQL must not delete storage.objects directly; the Storage API maintains object metadata.
 
 commit;
