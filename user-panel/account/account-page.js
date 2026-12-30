@@ -194,8 +194,13 @@ async function privacy(){
   for(const [value,text] of Object.entries(visibilityLabels)){const option=document.createElement("option");option.value=value;option.textContent=text;select.append(option);}
   wrap.append(title,select);vf.append(wrap);
  }
+ const audienceWrap=document.createElement("label");audienceWrap.className="account-field";
+ const audienceTitle=document.createElement("span");audienceTitle.textContent="Default audience for new posts";
+ const audienceSelect=document.createElement("select");audienceSelect.name="default_post_audience";
+ for(const [value,text] of Object.entries({public:"Everyone",friends:"Friends only",only_me:"Only me"})){const option=document.createElement("option");option.value=value;option.textContent=text;audienceSelect.append(option);}
+ audienceWrap.append(audienceTitle,audienceSelect);vf.append(audienceWrap);
  const note=visibilitySection.querySelector("#profile-visibility-note");
- const {data:visibility,error:visibilityError}=await db.from("user_profile_privacy").select(visibilityFields.map(x=>x[0]).join(",")).eq("user_id",user.id).maybeSingle();
+ const {data:visibility,error:visibilityError}=await db.from("user_profile_privacy").select([...visibilityFields.map(x=>x[0]),"default_post_audience"].join(",")).eq("user_id",user.id).maybeSingle();
  const missingPrivacySchema=visibilityError&&(visibilityError.code==="PGRST205"||visibilityError.code==="42P01"||visibilityError.code==="PGRST204");
  if(visibilityError&&!missingPrivacySchema)throw visibilityError;
  if(missingPrivacySchema){
