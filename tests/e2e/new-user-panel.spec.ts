@@ -136,8 +136,16 @@ test.describe("Fresh NEXTGEN User Panel", () => {
     expect(html).toContain('id="activity-next"');
     const script = await (await request.get("/user-panel/account/account-page.js")).text();
     expect(script).toContain("async function activity()");
-    expect(script).toContain(".range(offset,offset+pageSize)");
+    expect(script).toContain(".range(offset,offset+pageSize-1)");
     expect(script).toContain("groups[filter]");
+    expect(script).toContain('db.from("account_activity").delete()');
+    expect(script).toContain('.eq("user_id",user.id)');
+    expect(script).toContain("Account created");
+    expect(script).toContain("offset+rows.length>=total");
+    const migration = await (await request.get("/supabase/migrations/20261230240000_activity_own_history_delete.sql")).text();
+    expect(migration).toContain("users_delete_own_account_activity");
+    expect(migration).toContain("using(user_id=(select auth.uid()))");
+    expect(migration).toContain("audit_logs remain untouched");
   });
 
   test("Business workspace supports issued invoices and auditable stock adjustments", async ({ request }) => {
