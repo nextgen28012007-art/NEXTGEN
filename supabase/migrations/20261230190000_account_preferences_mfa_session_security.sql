@@ -426,13 +426,14 @@ $$;
 create or replace function public.get_member_profile(p_username text)
 returns table(
   user_id uuid,display_name text,username text,bio text,avatar_path text,cover_path text,
-  friendship_status text,is_following boolean,can_view_posts boolean,can_view_photos boolean
+  friendship_status text,is_following boolean,can_view_posts boolean,can_view_photos boolean,
+  can_view_friends boolean
 )
 language plpgsql
 stable
 security definer
 set search_path = ''
-as $$
+as $
 begin
   perform private.require_aal2_if_enrolled();
   return query
@@ -447,7 +448,8 @@ begin
       else 'none' end,
     exists(select 1 from public.user_follows f where f.follower_id=auth.uid() and f.following_id=p.id),
     private.can_view_profile_field(p.id,'posts'),
-    private.can_view_profile_field(p.id,'photos')
+    private.can_view_profile_field(p.id,'photos'),
+    private.can_view_profile_field(p.id,'friends')
   from public.user_profiles p
   where auth.uid() is not null
     and lower(p.username)=lower(trim(leading '@' from btrim(p_username)))
