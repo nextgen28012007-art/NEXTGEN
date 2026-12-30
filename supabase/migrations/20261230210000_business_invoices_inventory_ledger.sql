@@ -57,7 +57,7 @@ begin
  if auth.uid() is null or not private.can_manage_business_workspace(p_workspace_id) then
   raise exception 'Workspace manager permission required';
  end if;
- if p_quantity_delta=0 or p_quantity_delta between -1000000 and 1000000 is not true then
+ if p_quantity_delta=0 or abs(p_quantity_delta)>1000000 then
   raise exception 'Invalid stock adjustment';
  end if;
  if char_length(btrim(coalesce(p_reason,''))) not between 3 and 300 then
@@ -121,7 +121,7 @@ create or replace function public.issue_business_invoice(p_workspace_id uuid,p_o
 returns uuid language plpgsql security definer set search_path=''
 as $$
 declare v_order public.business_orders%rowtype;v_customer public.business_customers%rowtype;
- v_invoice_id uuid;v_invoice_no bigint;v_currency text;
+ v_invoice_id uuid;v_invoice_no bigint;v_currency text:='BDT';
 begin
  if auth.uid() is null or not private.can_manage_business_workspace(p_workspace_id) then
   raise exception 'Workspace manager permission required';
@@ -138,8 +138,7 @@ begin
  select * into v_customer from public.business_customers
   where id=v_order.customer_id and workspace_id=p_workspace_id;
  if not found then raise exception 'Order customer not found'; end if;
- select coalesce(currency_code,'BDT') into v_currency from public.business_store_profiles
-  where workspace_id=p_workspace_id;
+ select coalesce((select currency_code from public.business_store_profiles where workspace_id=p_workspace_id),'BDT') into v_currency;
  select coalesce(max(invoice_number),0)+1 into v_invoice_no
   from public.business_invoices where workspace_id=p_workspace_id;
  insert into public.business_invoices(workspace_id,order_id,invoice_number,status,customer_name,
