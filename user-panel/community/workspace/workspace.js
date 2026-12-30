@@ -82,7 +82,61 @@ async function actions(e){
  const dc=e.target.closest("[data-delete-comment]");
  if(dc){const{error}=await db.from("community_comments").delete().eq("id",dc.dataset.deleteComment).eq("user_id",user.id);if(error){say(error.message);return;}say("Comment deleted.",true);await load(true);}
 }
-function groups(){
- $("#community-content").innerHTML='<div class="community-empty"><h2>Groups are not enabled yet</h2><p>The verified database currently has no group or membership tables. Group creation, joining and membership management remain unavailable until an approved backend schema and tenant-safe RLS policies exist.</p><p><a href="?section=discover">Explore community posts</a></p></div>';
+async function groups(){
+ const host=$("#community-content");
+ host.innerHTML='<div class="community-groups"><div class="community-group-create"><h2>Create a community group</h2><form id="group-create-form" class="community-form"><label>Group name<input name="name" maxlength="80" minlength="3" required></label><label>Unique URL slug<input name="slug" maxlength="50" pattern="[a-z0-9-]{3,50}" required placeholder="my-study-group"></label><label>Description<textarea name="description" maxlength="1000"></textarea></label><label>Visibility<select name="visibility"><option value="public">Public — anyone can join</option><option value="private">Private — owner approval required</option></select></label><div class="community-actions"><button>Create group</button></div></form></div><div id="group-list">Loading groups…</div></div>';
+ const list=$("#group-list");
+ async function loadGroups(){
+  list.textContent="Loading groups…";
+  const [{data:groupsData,error:ge},{data:mine,error:me}]=await Promise.all([
+   db.from("community_groups").select("id,owner_id,name,slug,description,visibility,created_at").order("created_at",{ascending:false}).limit(100),
+   db.from("community_group_members").select("group_id,status,role").eq("user_id",user.id)
+  ]);
+  if(ge||me)throw ge||me;
+  const memberships=new Map((mine||[]).map(m=>[m.group_id,m]));
+  if(!groupsData?.length){list.innerHTML='<div class="community-empty">No groups yet. Create the first group.</div>';return;}
+  list.innerHTML='<h2>Discover groups</h2><div class="community-group-grid">'+groupsData.map(g=>{
+   const m=memberships.get(g.id),owner=g.owner_id===user.id;
+   const action=owner?'<button type="button" data-group-open="'+esc(g.id)+'">Manage group</button>':m?.status==="active"?'<button type="button" class="soft" data-group-open="'+esc(g.id)+'">Open group</button><button type="button" class="soft" data-group-leave="'+esc(g.id)+'">Leave</button>':m?.status==="pending"?'<span class="community-meta">Approval pending</span>':'<button type="button" data-group-join="'+esc(g.id)+'">Join group</button>';
+   return '<article class="community-post"><div class="community-meta">'+esc(g.visibility==="private"?"Private group":"Public group")+' · '+new Date(g.created_at).toLocaleDateString()+'</div><h3>'+esc(g.name)+'</h3><p>'+esc(g.description||"No description yet.")+'</p><p class="community-meta">/'+esc(g.slug)+'</p><div class="community-actions">'+action+'</div></article>';
+  }).join("")+'</div>';
+ }
+ $("#group-create-form").onsubmit=async e=>{
+  e.preventDefault();const form=e.currentTarget,b=form.querySelector("button");if(!form.reportValidity())return;
+  const name=form.elements.name.value.trim(),slug=form.elements.slug.value.trim().toLowerCase();
+  if(!/^[a-z0-9-]{3,50}$/.test(slug)){say("Use 3–50 lowercase letters, numbers or hyphens for the group slug.");return;}
+  b.disabled=true;
+  try{const{error}=await db.from("community_groups").insert({owner_id:user.id,name,slug,description:form.elements.description.value.trim(),visibility:form.elements.visibility.value});if(error)throw error;form.reset();say("Group created. You are its owner.",true);await loadGroups();}
+  catch(err){say(err.message||"Group could not be created.");}
+  finally{b.disabled=false;}
+ };
+ host.onclick=async e=>{
+  const join=e.target.closest("[data-group-join]"),leave=e.target.closest("[data-group-leave]"),open=e.target.closest("[data-group-open]");
+  try{
+   if(join){join.disabled=true;const g=(await db.from("community_groups").select("id,visibility").eq("id",join.dataset.groupJoin).single());if(g.error)throw g.error;const{error}=await db.from("community_group_members").insert({group_id:g.data.id,user_id:user.id,role:"member",status:g.data.visibility==="public"?"active":"pending"});if(error)throw error;say(g.data.visibility==="public"?"You joined the group.":"Join request sent to the group owner.",true);await loadGroups();return;}
+   if(leave){if(!confirm("Leave this group?"))return;leave.disabled=true;const{error}=await db.from("community_group_members").delete().eq("group_id",leave.dataset.groupLeave).eq("user_id",user.id);if(error)throw error;say("You left the group.",true);await loadGroups();return;}
+   if(open){await openGroup(open.dataset.groupOpen);return;}
+  }catch(err){say(err.message||"Group action could not be completed.");if(join)join.disabled=false;if(leave)leave.disabled=false;}
+ };
+ async function openGroup(groupId){
+  const [{data:g,error:ge},{data:posts,error:pe},{data:members,error:me}]=await Promise.all([
+   db.from("community_groups").select("id,owner_id,name,description,visibility").eq("id",groupId).single(),
+   db.from("community_group_posts").select("id,user_id,body,created_at").eq("group_id",groupId).order("created_at",{ascending:false}).limit(50),
+   db.from("community_group_members").select("user_id,role,status,joined_at").eq("group_id",groupId).order("joined_at",{ascending:true}).limit(100)
+  ]);
+  if(ge||pe||me)throw ge||pe||me;
+  const isOwner=g.owner_id===user.id,active=members.some(m=>m.user_id===user.id&&m.status==="active");
+  host.innerHTML='<div class="community-group-detail"><button type="button" class="soft" id="groups-back">← All groups</button><h2>'+esc(g.name)+'</h2><p>'+esc(g.description||"")+'</p><p class="community-meta">'+esc(g.visibility)+' group · '+members.filter(m=>m.status==="active").length+' active members</p>'+(active?'<form id="group-post-form" class="community-form"><label>Share with this group<textarea name="body" maxlength="1200" required></textarea></label><div class="community-actions"><button>Publish to group</button></div></form>':"")+'<h3>Group posts</h3><div id="group-post-list">'+(posts.length?posts.map(p=>'<article class="community-post"><p>'+esc(p.body)+'</p><div class="community-meta">'+new Date(p.created_at).toLocaleString()+'</div></article>').join(""):'<div class="community-empty">No group posts yet.</div>')+'</div><h3>Members & requests</h3><div id="group-member-list">'+members.map(m=>'<div class="community-comment"><strong>'+esc(m.user_id===user.id?"You":m.user_id.slice(0,8))+'</strong> · '+esc(m.role)+' · '+esc(m.status)+(isOwner&&m.status==="pending"?'<button type="button" class="soft" data-group-approve="'+esc(m.user_id)+'">Approve</button>':"")+(isOwner&&m.role!=="owner"?'<button type="button" class="soft" data-group-remove="'+esc(m.user_id)+'">Remove</button>':"")+'</div>').join("")+'</div></div>';
+  $("#groups-back").onclick=loadGroups;
+  const postForm=$("#group-post-form");if(postForm)postForm.onsubmit=async e=>{e.preventDefault();const body=postForm.elements.body.value.trim(),b=postForm.querySelector("button");if(!body||body.length>1200){say("Group post must contain 1–1,200 characters.");return;}b.disabled=true;try{const{error}=await db.from("community_group_posts").insert({group_id:groupId,user_id:user.id,body});if(error)throw error;say("Group post published.",true);await openGroup(groupId);}catch(err){say(err.message||"Group post could not be published.");b.disabled=false;}};
+  host.onclick=async ev=>{
+   const approve=ev.target.closest("[data-group-approve]"),remove=ev.target.closest("[data-group-remove]");
+   if(!approve&&!remove)return;
+   const target=approve||remove;target.disabled=true;
+   try{const result=approve?await db.from("community_group_members").update({status:"active"}).eq("group_id",groupId).eq("user_id",target.dataset.groupApprove):await db.from("community_group_members").delete().eq("group_id",groupId).eq("user_id",target.dataset.groupRemove);if(result.error)throw result.error;say(approve?"Membership approved.":"Member removed.",true);await openGroup(groupId);}
+   catch(err){say(err.message||"Membership could not be updated.");target.disabled=false;}
+  };
+ }
+ try{await loadGroups();}catch(err){say(err.message||"Groups are not available. Apply the reviewed community-groups migration first.");list.innerHTML='<div class="community-empty">Groups need the new community-groups database migration before they can be used. Other Community features remain available.</div>';}
 }
 init().catch(e=>{console.error(e);say(e.message||"Community workspace could not load.");$("#community-content").innerHTML='<div class="community-empty">Community is temporarily unavailable. Please refresh.</div>';});
