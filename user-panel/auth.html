@@ -33,6 +33,12 @@
       <button class="primary wide" type="submit">Verify email</button>
       <button class="text-button" type="button" id="resend-code">Resend code</button>
     </form>
+    <form id="mfa-form" hidden>
+      <p class="muted">Enter the current code from your verified authenticator app to finish signing in.</p>
+      <label>Authenticator code<input name="code" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{6,8}" minlength="6" maxlength="8" required></label>
+      <button class="primary wide" type="submit">Verify and sign in</button>
+      <button class="text-button" type="button" id="cancel-mfa">Cancel sign in</button>
+    </form>
     <form id="recovery-form" hidden>
       <label>Email<input name="email" type="email" autocomplete="email" required></label>
       <button class="primary wide" type="submit">Send recovery email</button>
