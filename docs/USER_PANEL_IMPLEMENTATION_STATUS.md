@@ -62,3 +62,5 @@ This document tracks code added on the implementation branch. It is not a test r
 - Business landing-page links now correctly route to all ten intended sections. The workspace already supports service-profile editing; dedicated issued invoices and further workflow completion remain.
 - Static syntax checks passed for auth.js, shared/navigation.js and account-page.js. Browser runtime, Supabase live verification, CI and end-to-end MFA testing remain pending.
 - Changes remain on the development branch only; no live Supabase mutation, PR merge or production deployment.
+
+- Authentication follow-up: implemented the password recovery completion screen. Supabase PASSWORD_RECOVERY now opens a new-password/confirmation form; successful update passes through the MFA assurance check. Static JavaScript syntax check passed; live email recovery flow remains unverified.
