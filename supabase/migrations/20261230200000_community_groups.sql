@@ -84,7 +84,7 @@ grant select,insert,update,delete on public.community_group_posts to authenticat
 
 drop policy if exists community_groups_read on public.community_groups;
 create policy community_groups_read on public.community_groups for select to authenticated
-using(visibility='public' or owner_id=auth.uid() or private.is_community_group_member(id));
+using(true);
 drop policy if exists community_groups_create on public.community_groups;
 create policy community_groups_create on public.community_groups for insert to authenticated
 with check(owner_id=auth.uid());
