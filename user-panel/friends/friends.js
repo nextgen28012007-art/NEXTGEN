@@ -1,18 +1,42 @@
 import { createClient } from "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.57.0/+esm";
 const config=window.NEXTGEN_USER_PANEL_CONFIG||{},db=createClient(config.supabaseUrl,config.supabasePublishableKey),$=s=>document.querySelector(s),list=$("#friend-list");
-let me,tab="incoming",peopleQuery="";
+let me,tab="incoming",peopleQuery="",offset=0,hasMore=false,loading=false;
+const PAGE_SIZE=50;
 const esc=v=>String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const say=m=>{$("#friend-status").textContent=m;};
 function renderCounts(row={}){const values={friends:row.friends??0,incoming:row.incoming_requests??0,followers:row.followers??0,following:row.following??0,blocked:row.blocked??0};for(const[k,v]of Object.entries(values)){const node=$("#count-"+k);if(node)node.textContent=Number(v).toLocaleString();}const button=document.querySelector('[data-tab="incoming"]');if(button)button.textContent="Requests"+(values.incoming?" ("+values.incoming+")":"");}
 async function refreshCounts(){const{data,error}=await db.rpc("get_social_counts");if(error)throw error;renderCounts(Array.isArray(data)?data[0]||{}:data||{});}
-function setTab(next){tab=next;$("#friend-tabs").querySelectorAll("[data-tab]").forEach(b=>{const active=b.dataset.tab===tab;b.classList.toggle("selected",active);b.setAttribute("aria-selected",String(active));});}
+function setTab(next){tab=next;offset=0;hasMore=false;$("#friend-tabs").querySelectorAll("[data-tab]").forEach(b=>{const active=b.dataset.tab===tab;b.classList.toggle("selected",active);b.setAttribute("aria-selected",String(active));});}
 function renderError(message){list.innerHTML='<div class="empty"><p>'+esc(message)+'</p><button type="button" class="secondary" id="retry-friends">Try again</button></div>';$("#retry-friends").addEventListener("click",load);}
 function link(p){return "../profile/member.html?username="+encodeURIComponent(p.username||p.display_name||"");}
 function card(p,actions){return '<article class="post-card" data-user="'+esc(p.user_id)+'"><div class="post-head"><span class="avatar" aria-hidden="true">'+esc((p.display_name||"N").slice(0,1).toUpperCase())+'</span><div><a href="'+link(p)+'"><strong>'+esc(p.display_name||"NEXTGEN Member")+'</strong></a><div class="post-meta">'+(p.username?"@"+esc(p.username):"NEXTGEN member")+'</div></div></div><div class="friends-card-actions">'+actions+'</div></article>';}
-async function load(){list.innerHTML='<div class="loading" role="status">Loading…</div>';say("");try{if(tab==="find")return await findPeople();if(tab==="incoming"||tab==="sent")return await loadRequests();const{data,error}=await db.rpc("list_social_people",{p_list:tab,p_limit:50,p_offset:0});if(error)throw error;renderPeople(data||[]);}catch(err){console.error("Friends list load failed",err);renderError(err.message||"This list could not be loaded.");}}
-async function loadRequests(){const{data,error}=await db.rpc("list_social_requests",{p_direction:tab==="incoming"?"incoming":"outgoing",p_limit:50,p_offset:0});if(error)throw error;const rows=data||[];if(!rows.length){list.innerHTML='<div class="empty">'+(tab==="incoming"?"You have no pending friend requests.":"You have not sent any pending requests.")+'</div>';return;}list.innerHTML=rows.map(r=>card(r,tab==="incoming"?'<button class="primary" data-action="accept" data-request="'+esc(r.request_id)+'">Accept</button><button class="secondary" data-action="decline" data-request="'+esc(r.request_id)+'">Decline</button>':'<button class="secondary" data-action="cancel" data-request="'+esc(r.request_id)+'">Cancel request</button>')).join("");}
+async function load(append=false){
+ if(loading)return;loading=true;
+ if(!append){offset=0;hasMore=false;list.innerHTML='<div class="loading" role="status">Loading…</div>';}
+ say("");
+ try{
+  if(tab==="find")return await findPeople();
+  if(tab==="incoming"||tab==="sent")return await loadRequests(append);
+  const{data,error}=await db.rpc("list_social_people",{p_list:tab,p_limit:PAGE_SIZE,p_offset:offset});
+  if(error)throw error;
+  const rows=data||[];hasMore=rows.length===PAGE_SIZE;renderPeople(rows,append);
+ }catch(err){console.error("Friends list load failed",err);if(append)say(err.message||"More results could not be loaded.");else renderError(err.message||"This list could not be loaded.");}
+ finally{loading=false;renderLoadMore();}
+}
+function renderLoadMore(){
+ const old=$("#load-more-friends");if(old)old.remove();if(!hasMore)return;
+ const b=document.createElement("button");b.id="load-more-friends";b.type="button";b.className="secondary";b.textContent="Load more";
+ b.addEventListener("click",async()=>{b.disabled=true;b.textContent="Loading…";offset+=PAGE_SIZE;await load(true);});list.append(b);
+}
+async function loadRequests(append=false){
+ const{data,error}=await db.rpc("list_social_requests",{p_direction:tab==="incoming"?"incoming":"outgoing",p_limit:PAGE_SIZE,p_offset:offset});
+ if(error)throw error;const rows=data||[];hasMore=rows.length===PAGE_SIZE;
+ if(!rows.length&&!append){list.innerHTML='<div class="empty">'+(tab==="incoming"?"You have no pending friend requests.":"You have not sent any pending requests.")+'</div>';return;}
+ const html=rows.map(r=>card(r,tab==="incoming"?'<button class="primary" data-action="accept" data-request="'+esc(r.request_id)+'">Accept</button><button class="secondary" data-action="decline" data-request="'+esc(r.request_id)+'">Decline</button>':'<button class="secondary" data-action="cancel" data-request="'+esc(r.request_id)+'">Cancel request</button>')).join("");
+ if(append)list.insertAdjacentHTML("beforeend",html);else list.innerHTML=html;
+}
 async function findPeople(){list.innerHTML='<form id="find-people-form" class="friends-search"><input name="q" minlength="2" maxlength="40" required placeholder="Search by name or username" value="'+esc(peopleQuery)+'" aria-label="Search people"><button class="primary" type="submit">Search people</button></form><div id="people-results" class="friends-sublist"></div>';const results=$("#people-results");if(peopleQuery.length<2){results.innerHTML='<div class="empty">Enter at least 2 characters to find people.</div>';return;}results.innerHTML='<div class="loading">Searching people…</div>';const{data,error}=await db.rpc("search_social_users",{p_query:peopleQuery});if(error)throw error;const rows=data||[];results.innerHTML=rows.length?rows.map(p=>{let friend=p.friendship_status==="friends"?'<span class="post-meta">Friends</span>':p.friendship_status==="request_sent"?'<span class="post-meta">Request sent</span>':p.friendship_status==="request_received"?'<span class="post-meta">Request received</span>':'<button class="primary" data-action="add">Add Friend</button>';const follow='<button class="secondary" data-action="follow" data-following="'+String(!!p.is_following)+'">'+(p.is_following?"Unfollow":"Follow")+'</button>';return card(p,friend+follow+'<button class="secondary" data-action="message">Message</button><button class="secondary" data-action="block">Block</button>');}).join(""):'<div class="empty">No matching people found.</div>';}
-function renderPeople(rows){if(!rows.length){const empty={friends:"You have not added any friends yet.",followers:"You do not have followers yet.",following:"You are not following anyone yet.",blocked:"You have no blocked accounts."};list.innerHTML='<div class="empty">'+(empty[tab]||"Nothing to show here yet.")+'</div>';return;}list.innerHTML=rows.map(p=>{const actions=tab==="blocked"?'<button class="secondary" data-action="unblock">Unblock</button>':tab==="friends"?'<button class="secondary" data-action="message">Message</button><button class="secondary" data-action="remove">Remove friend</button>':tab==="following"?'<button class="secondary" data-action="unfollow">Unfollow</button>':'<span class="post-meta">Follows you</span>';return card(p,actions);}).join("");if(tab==="blocked")say("Unblocking does not restore a friendship. The database enforces a 16-hour re-block cooldown.");}
+function renderPeople(rows,append=false){if(!rows.length&&!append){const empty={friends:"You have not added any friends yet.",followers:"You do not have followers yet.",following:"You are not following anyone yet.",blocked:"You have no blocked accounts."};list.innerHTML='<div class="empty">'+(empty[tab]||"Nothing to show here yet.")+'</div>';return;}const html=rows.map(p=>{const actions=tab==="blocked"?'<button class="secondary" data-action="unblock">Unblock</button>':tab==="friends"?'<button class="secondary" data-action="message">Message</button><button class="secondary" data-action="remove">Remove friend</button>':tab==="following"?'<button class="secondary" data-action="unfollow">Unfollow</button>':'<span class="post-meta">Follows you</span>';return card(p,actions);}).join("");if(append)list.insertAdjacentHTML("beforeend",html);else list.innerHTML=html;if(tab==="blocked")say("Unblocking does not restore a friendship. The database enforces a 16-hour re-block cooldown.");}
 async function runAction(button){const cardNode=button.closest("[data-user]"),id=cardNode?.dataset.user,action=button.dataset.action,requestId=button.dataset.request;button.disabled=true;try{
  if(action==="accept"||action==="decline"){const{error}=await db.from("social_friend_requests").update({status:action==="accept"?"accepted":"rejected"}).eq("id",requestId);if(error)throw error;}
  else if(action==="cancel"){const{error}=await db.from("social_friend_requests").delete().eq("id",requestId);if(error)throw error;}
@@ -29,7 +53,7 @@ async function init(){if(!config.supabaseUrl||!config.supabasePublishableKey)thr
  list.addEventListener("submit",e=>{const f=e.target.closest("#find-people-form");if(!f)return;e.preventDefault();peopleQuery=f.elements.q.value.trim();load();});
  list.addEventListener("click",e=>{const b=e.target.closest("button[data-action]");if(b)runAction(b);});
  await refreshCounts();await load();
- const channel=db.channel("friends-network-"+me).on("postgres_changes",{event:"*",schema:"public",table:"social_friend_requests"},()=>{refreshCounts().catch(console.warn);if(tab!=="find")load();}).on("postgres_changes",{event:"*",schema:"public",table:"user_follows"},()=>{refreshCounts().catch(console.warn);if(tab!=="find")load();}).on("postgres_changes",{event:"*",schema:"public",table:"user_blocks"},()=>{refreshCounts().catch(console.warn);if(tab!=="find")load();}).subscribe();
+ const channel=db.channel("friends-network-"+me).on("postgres_changes",{event:"*",schema:"public",table:"social_friend_requests"},()=>{refreshCounts().catch(console.warn);if(tab!=="find"){offset=0;load();}}).on("postgres_changes",{event:"*",schema:"public",table:"user_follows"},()=>{refreshCounts().catch(console.warn);if(tab!=="find")load();}).on("postgres_changes",{event:"*",schema:"public",table:"user_blocks"},()=>{refreshCounts().catch(console.warn);if(tab!=="find")load();}).subscribe();
  window.addEventListener("pagehide",()=>db.removeChannel(channel),{once:true});
 }
 init().catch(err=>{console.error("Friends initialization failed",err);renderError(err.message||"Friends could not be loaded.");});
