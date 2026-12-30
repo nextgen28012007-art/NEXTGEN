@@ -1,5 +1,5 @@
 # NEXTGEN User Panel — Implementation Status
-Updated: 2026-12-29
+Updated: 2026-12-30
 Branch: `build/new-user-panel-from-architecture`
 
 This document tracks code added on the implementation branch. It is not a test report and does not claim that every feature is production-ready.
@@ -15,7 +15,7 @@ This document tracks code added on the implementation branch. It is not a test r
 - More menu links to the account pages.
 - Business workspace router for Overview, Store Profile, Products, Inventory, Orders, Customers, Invoices, Services, Team & Access, Reports and Settings.
 - Business workspace uses verified workspace and business RPCs/tables. Order creation uses the transactional `create_business_order` RPC; status changes use `update_business_order_status`. Team changes call the MFA-gated `manage_business_workspace_member` RPC.
-- Community Feed supports discussions/questions/study/project posts, comments and reactions using verified community tables. Groups view is explicitly unavailable because no group/membership tables were found.
+- Community workspace routes are now present for Feed, Topics & Q&A, Discover, My Activity and Groups. Feed/Topics/Activity support discussions, questions, comments, reactions and own-content deletion using verified community tables. Groups are explicitly unavailable because no group/membership tables were found; Discover currently shares the available public community feed rather than inventing a group directory.
 - Design Editor supports local SVG editing/export, starter templates and local-only asset preview. Exports download in the browser and are not uploaded.
 - Design project persistence is intentionally paused because automatic 48-hour deletion of project records/assets/caches has not been verified.
 - Education workspace lists published Owner-curated class resources and supports learner enrollment; results read the signed-in user's quiz-attempt records.
@@ -26,7 +26,7 @@ This document tracks code added on the implementation branch. It is not a test r
 - Added a minimal public member profile that only displays fields returned by the privacy-aware search RPC.
 
 ## Known gaps before calling the User Panel complete
-- No tests or CI were run during this implementation phase, per the requested build-first workflow.
+- No tests or CI were run during this implementation phase, per the requested build-first workflow. The Education video-link rendering issue was corrected so unsupported/non-YouTube URLs show an unavailable state instead of opening a placeholder link.
 - Payment receiver configuration is missing; paid checkout must remain disabled until a trusted receiver source is supplied and verified.
 - Full MFA enrollment/verification and active-session management are not implemented.
 - Education track taxonomy is absent from the current class schema; published resources are shown without inventing track classifications.
