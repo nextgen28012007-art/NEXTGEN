@@ -75,7 +75,7 @@ begin
   raise exception 'Practice test not found';
  end if;
  if char_length(btrim(coalesce(p_prompt,''))) not between 5 and 1500
-  or jsonb_typeof(p_options)<>'array' or jsonb_array_length(p_options) not between 2 and 6
+  or case when jsonb_typeof(p_options)='array' then jsonb_array_length(p_options) between 2 and 6 else false end is not true
   or p_correct_option<0 or p_correct_option>=jsonb_array_length(p_options)
   or p_position<0 or p_position>500 then raise exception 'Invalid question details'; end if;
  if exists(select 1 from jsonb_array_elements_text(p_options) x where char_length(btrim(x)) not between 1 and 300) then
@@ -107,7 +107,41 @@ begin
  if v_total=0 or jsonb_array_length(p_answers)<>v_total then raise exception 'Submit one answer for every question'; end if;
  if exists(select 1 from jsonb_array_elements(p_answers) a
   where not (a ? 'question_id') or not (a ? 'selected_option')
-   or (a->>'selected_option') !~ '^[0-5]$') then raise exception 'Invalid answer format'; end if;
+   or (a->>'question_id') !~ '^[0-9a-fA-F-]{36} then raise exception 'Invalid answer format'; end if;
+ if (select count(distinct a->>'question_id') from jsonb_array_elements(p_answers) a)<>v_total
+  or exists(select 1 from jsonb_array_elements(p_answers) a
+   where not exists(select 1 from public.education_practice_questions q
+    where q.id=(a->>'question_id')::uuid and q.test_id=p_test_id and q.user_id=auth.uid())) then
+  raise exception 'Answers do not match this test'; end if;
+ select count(*) into v_score from jsonb_array_elements(p_answers) a
+ join public.education_practice_answer_keys k on k.question_id=(a->>'question_id')::uuid
+ where k.test_id=p_test_id and k.user_id=auth.uid() and k.correct_option=(a->>'selected_option')::integer;
+ insert into public.education_practice_attempts(test_id,user_id,score,question_count)
+ values(p_test_id,auth.uid(),v_score,v_total) returning id into v_attempt;
+ return query select v_attempt,v_score,v_total;
+end;
+$$;
+revoke all on function public.submit_education_practice_attempt(uuid,jsonb) from public,anon;
+grant execute on function public.submit_education_practice_attempt(uuid,jsonb) to authenticated;
+commit;
+ or (a->>'selected_option') !~ '^[0-5] then raise exception 'Invalid answer format'; end if;
+ if (select count(distinct a->>'question_id') from jsonb_array_elements(p_answers) a)<>v_total
+  or exists(select 1 from jsonb_array_elements(p_answers) a
+   where not exists(select 1 from public.education_practice_questions q
+    where q.id=(a->>'question_id')::uuid and q.test_id=p_test_id and q.user_id=auth.uid())) then
+  raise exception 'Answers do not match this test'; end if;
+ select count(*) into v_score from jsonb_array_elements(p_answers) a
+ join public.education_practice_answer_keys k on k.question_id=(a->>'question_id')::uuid
+ where k.test_id=p_test_id and k.user_id=auth.uid() and k.correct_option=(a->>'selected_option')::integer;
+ insert into public.education_practice_attempts(test_id,user_id,score,question_count)
+ values(p_test_id,auth.uid(),v_score,v_total) returning id into v_attempt;
+ return query select v_attempt,v_score,v_total;
+end;
+$$;
+revoke all on function public.submit_education_practice_attempt(uuid,jsonb) from public,anon;
+grant execute on function public.submit_education_practice_attempt(uuid,jsonb) to authenticated;
+commit;
+) then raise exception 'Invalid answer format'; end if;
  if (select count(distinct a->>'question_id') from jsonb_array_elements(p_answers) a)<>v_total
   or exists(select 1 from jsonb_array_elements(p_answers) a
    where not exists(select 1 from public.education_practice_questions q
