@@ -4,10 +4,10 @@ import { estimatePromptTokens, reserveTokens, settleTokens, releaseTokens } from
 
 const ALLOWED_ORIGINS = new Set(["https://nextgen-9b6.pages.dev"]);
 const MAX_IMAGE_BYTES = 1024 * 1024;
-const MAX_HISTORY_MESSAGES = 8;
+const MAX_HISTORY_MESSAGES = 6;
 const MAX_MESSAGE_CHARS = 8000;
-const MAX_TOTAL_CONTEXT_CHARS = 12000;
-const MAX_OUTPUT_TOKENS = 900;
+const MAX_TOTAL_CONTEXT_CHARS = 9000;
+const MAX_OUTPUT_TOKENS = 700;
 
 function headers(origin: string | null) {
   const h = new Headers({
