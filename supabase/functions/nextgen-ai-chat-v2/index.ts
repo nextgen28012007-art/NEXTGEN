@@ -1,6 +1,6 @@
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
-import { estimatePromptTokens, reserveTokens, settleTokens, releaseTokens } from "../_shared/ai-token-budget.ts";
+import { reserveCredits, settleCredits, refundCredits } from "../_shared/ai-token-budget.ts";
 
 const ALLOWED_ORIGINS = new Set(["https://nextgen-9b6.pages.dev"]);
 const MAX_IMAGE_BYTES = 1024 * 1024;
@@ -202,10 +202,10 @@ Deno.serve(async (req: Request) => {
   const serviceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
   if (!serviceKey) return reply(503, { error: "AI token service is not configured." }, origin);
   const admin = createClient(supabaseUrl, serviceKey, { auth: { persistSession: false, autoRefreshToken: false } });
-  const estimatedInput = estimatePromptTokens(messages.map((m) => m.content).join("\n"), !!image);
-  const reservationResult = await reserveTokens(admin, auth.user.id, estimatedInput, MAX_OUTPUT_TOKENS);
+  const creditCharge = image ? 50 : 20;
+  const reservationResult = await reserveCredits(admin, auth.user.id, creditCharge);
   if (!reservationResult.allowed) return reply(429, {
-    error: "Your AI token balance is too low for this request. Tokens refill by 50 each hour, up to 1,200.",
+    error: `Not enough AI credits. This request requires ${creditCharge} credits. Credits refill by 50 per hour, up to 1,200.`,
     token_balance: reservationResult.balance, token_refill_per_hour: 50,
   }, origin);
   const reservation = reservationResult.reservation;
@@ -213,7 +213,7 @@ Deno.serve(async (req: Request) => {
   const { error: limitError } = await supabase.rpc("consume_ai_request");
   if (limitError) {
     const limited = /rate limit/i.test(limitError.message || "");
-    await releaseTokens(admin, auth.user.id, reservation);
+    await refundCredits(admin, auth.user.id, reservation);
     return reply(limited ? 429 : 503, {
       error: limited ? "AI rate limit reached. Try again in about one minute." : "AI usage limit could not be checked. Please try again shortly.",
     }, origin);
@@ -221,7 +221,7 @@ Deno.serve(async (req: Request) => {
 
   let completion: { answer: string; model: string; provider: string; inputTokens: number; outputTokens: number; usageTokens: number } | null = null;
   if (openaiKey) {
-    try { completion = await callOpenAI(openaiKey, messages, image, reservationResult.outputTokens); }
+    try { completion = await callOpenAI(openaiKey, messages, image, MAX_OUTPUT_TOKENS); }
     catch (error) { console.error("Primary AI provider failed:", error instanceof Error ? error.message : "unknown error"); }
   }
   if (!completion && geminiKey) {
@@ -234,7 +234,7 @@ Deno.serve(async (req: Request) => {
   }
 
   let tokenBalance: number;
-  try { tokenBalance = await settleTokens(admin, auth.user.id, reservation, completion.usageTokens || reservation.reservedTokens); }
+  try { tokenBalance = await settleCredits(admin, auth.user.id, reservation, completion.usageTokens || 0); }
   catch (error) {
     console.error("AI token settlement failed:", error instanceof Error ? error.message : "unknown error");
     return reply(503, { error: "AI response was generated but token accounting needs a retry. Please check your balance before sending again." }, origin);
@@ -250,5 +250,5 @@ Deno.serve(async (req: Request) => {
   await supabase.from("ai_conversations").update({ updated_at: new Date().toISOString() })
     .eq("id", conversationId).eq("user_id", auth.user.id);
 
-  return reply(200, { answer: completion.answer, model: completion.model, provider: completion.provider, input_tokens: completion.inputTokens, output_tokens: completion.outputTokens, tokens_used: completion.usageTokens || reservation.reservedTokens, token_balance: tokenBalance, token_refill_per_hour: 50, token_max_balance: 1200 }, origin);
+  return reply(200, { answer: completion.answer, model: completion.model, provider: completion.provider, input_tokens: completion.inputTokens, output_tokens: completion.outputTokens, credits_charged: reservation.reservedCredits, provider_tokens_used: completion.usageTokens, token_balance: tokenBalance, token_unit: "credits", token_refill_per_hour: 50, token_max_balance: 1200 }, origin);
 });
