@@ -1,3 +1,5 @@
+> **BRANCH ROLLOUT SPECIFICATION — NOT A LIVE-STATE CLAIM.** Items below describe the feature branch's intended implementation and tests. They are not proof that the branch migrations are applied to the active Supabase project or that the feature is released. Confirm the exact migration history and Owner approval before any rollout. The 16-hour directional re-block cooldown is an approved product invariant and is also recorded in the canonical architecture/API contracts.
+
 # NEXTGEN Social Platform rollout
 
 ## Implemented on this feature branch

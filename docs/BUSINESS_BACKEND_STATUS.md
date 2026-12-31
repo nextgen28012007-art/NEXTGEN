@@ -1,3 +1,5 @@
+> **DATED BUSINESS STATUS SNAPSHOT (2026-12-19).** This records implementation and test evidence from that date, not a live current certification. Reconcile with current code, live Supabase schema, current Business workflow contract and [Final Integration Matrix](FINAL_INTEGRATION_MATRIX.md) before using it as a build or release status. Workspace-scoped Business membership is not platform Admin/Moderator UI.
+
 # NEXTGEN Business backend status
 
 Updated: 2026-12-19

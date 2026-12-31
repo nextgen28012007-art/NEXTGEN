@@ -2,6 +2,8 @@
 Playwright + Chromium tests for NEXTGEN's static site and Supabase-backed flows.
 
 ## Coverage
+
+Current acceptance scope is governed by [00 — Developer Start Here](00_DEVELOPER_START_HERE.md) and [Final Integration Matrix](FINAL_INTEGRATION_MATRIX.md). Historical Community Moderation/Admin and Developer-module checks listed below are not current User Panel release requirements. Do not add deferred Admin or excluded Developer UI to satisfy old smoke-test descriptions. The recorded 11/11 historical run is not evidence that the current deferred-Admin branch is green or that production is certified.
 - HTTP/render checks for home, account access, AI, Community, Education, Design, Developer, Payment and Community Moderation pages.
 - Authenticated sign-in to the User Panel.
 - AI cloud chat create, reload and delete.

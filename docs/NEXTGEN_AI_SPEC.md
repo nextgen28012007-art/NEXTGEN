@@ -1,3 +1,5 @@
+> **SUPERSEDED LEGACY DRAFT — NOT AN ACTIVE IMPLEMENTATION CONTRACT.** This document predates the current Owner-approved module boundaries. Do not use its Developer assistance, admin-controlled provider settings, or broad AI-learning/tutor wording to expand the current User Panel scope. Follow [00 — Developer Start Here](00_DEVELOPER_START_HERE.md), [Authoritative Architecture](ARCHITECTURE.md), [Architecture Decisions](ARCHITECTURE_DECISIONS.md), [Page-by-Page Blueprint](PAGE_BY_PAGE_BLUEPRINT.md) and [API Contract](../backend/API_CONTRACT.md). In particular, NEXTGEN Education AI is limited to question generation and practice-test/exam administration; it is not a tutor. General NEXTGEN AI and Education AI are distinct capabilities.
+
 # NEXTGEN AI — Module Specification
 
 **Module:** NEXTGEN AI  

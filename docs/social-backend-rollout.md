@@ -1,3 +1,5 @@
+> **ROLLOUT / MIGRATION STATUS NOTE.** This document describes a specific Home Feed and Messaging migration rollout. Verify the current branch and live migration history before relying on its status statements. Do not replay migrations blindly. The canonical User Panel behavior and scope are defined in [00 — Developer Start Here](00_DEVELOPER_START_HERE.md), [Architecture](ARCHITECTURE.md), [API Contract](../backend/API_CONTRACT.md) and the current [Final Integration Matrix](FINAL_INTEGRATION_MATRIX.md).
+
 # NEXTGEN Home Feed and Messaging backend rollout
 
 This feature is delivered through reviewed database migrations and browser integration. The live NEXTGEN database migration history currently includes:

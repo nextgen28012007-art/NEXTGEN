@@ -1,3 +1,20 @@
+> **HISTORICAL STATUS LOG — NOT A CURRENT PRODUCT BLUEPRINT.** This file contains dated implementation snapshots and older proposals. Earlier entries may mention Admin/Owner/Super Admin/Moderator screens, Tools/Developer modules, Laravel/MySQL, Dashboard navigation, or prior role/MFA states. Those entries are historical only and are superseded for current User Panel scope by [00 — Developer Start Here](00_DEVELOPER_START_HERE.md), [Architecture Decisions](ARCHITECTURE_DECISIONS.md), [Architecture Document Consistency Audit](ARCHITECTURE_DOCUMENT_CONSISTENCY_AUDIT.md) and [Final Integration Matrix](FINAL_INTEGRATION_MATRIX.md). Do not implement a feature or infer current live status from an old dated entry; use current evidence and Owner-approved scope.
+
+## Architecture documentation and live integration audit — 2026-12-29
+
+- Replaced the obsolete Laravel/MySQL architecture proposal with the current Supabase-native architecture in docs/ARCHITECTURE.md.
+- Added docs/PAGE_BY_PAGE_BLUEPRINT.md and docs/BUTTON_NAVIGATION_MAP.md to inventory current routes and visible controls, while distinguishing current main code from staged/unmerged work.
+- Replaced backend/API_CONTRACT.md with the actual Supabase Auth, Data API, RPC and Edge Function contract. No deployed custom Laravel/MySQL /api/v1 server is claimed.
+- Added docs/DATABASE_API_SECURITY_VERIFICATION.md from a read-only live Supabase audit and docs/FINAL_INTEGRATION_MATRIX.md to track remaining release gates.
+- Live database snapshot: 39/39 public tables and 8/8 private tables have RLS; 94 public policies; 49 recorded migrations; one active nextgen-ai-chat Edge Function at version 11 with JWT verification; one private home-feed Storage bucket.
+- Current Security Advisor still reports leaked-password protection disabled and 9 informational no-policy findings. Performance Advisor reports 3 unindexed foreign keys and 33 unused-index informational findings.
+- Identified a frontend/storage mismatch: Friends UI references a profile-media bucket, but live Storage inventory currently contains only the private home-feed bucket.
+- Identified approved-scope navigation mismatches still present in main: More still links Dashboard and Subscription Management; Features still lists Tools and Developer. These require a separate reviewed UI change.
+- Admin UI removal remains in PR #44 on chore/defer-admin-panel and is not merged. This branch includes the architecture documents on that same branch. No PR merge, Supabase mutation, Auth setting change, Cloudflare change or Production deployment was performed.
+- Documentation specification work is complete; live module integration, dynamic control E2E, multi-account security testing, external hosting/Auth checks and independent security review remain open. Do not call NEXTGEN fully integrated until those gates pass.
+
+---
+
 ## OTP UI and authenticated browser verification — 2026-12-20 (Run #85)
 
 - Updated the signup OTP verification success path so a verified user continues through the existing post-login/MFA gate rather than being sent back to the sign-in form.
@@ -303,3 +320,56 @@ This section supersedes earlier status statements above that said there was no A
 - Added the `review_community_report()` RPC to validate decisions and write each moderation action to the private audit log.
 - Added a separate Admin Panel Community Moderation page with report filtering and review actions. The page never displays reporter email addresses.
 - Database migration applied and schema verified. A SQL-context check without an authenticated user returned `false` for moderation access. Authenticated Owner/permission-holder browser workflow and adversarial cross-user tests remain pending.
+
+
+## Architecture verification follow-up — 2026-12-29
+
+- Re-read the current architecture specification and integration matrix against the latest GitHub Actions evidence.
+- Latest Browser E2E run #52505907049: Friends/Social job passed; Chromium job reported 36 passed, 4 failed and 1 skipped. The four failures were stale tests asserting that deferred Admin community moderation, Owner dashboard and Role Management pages should exist (three authenticated assertions and one public-route assertion).
+- Updated `tests/e2e/auth-and-ai.spec.ts` to remove Admin-console expectations from the ordinary User Panel test suite.
+- Updated `tests/e2e/public-routes.spec.ts` to assert that the deferred Admin routes remain unavailable in this release.
+- Updated `docs/FINAL_INTEGRATION_MATRIX.md` so PR #44 remains pending explicit Owner merge approval and the corrected E2E run is a verification gate.
+- These changes are on `chore/defer-admin-panel`; they do not change `main`, Supabase, Cloudflare or Production. No merge or deployment was performed.
+- Still pending: rerun and inspect the complete corrected E2E logs; validate the remaining approved User Panel/module flows, cross-account security, Storage, Auth, Cloudflare and production settings. Architecture documentation is complete; overall implementation certification is not.
+
+
+## Architecture specification completion pass — 2026-12-29
+
+- Added a system-context/request-flow diagram and explicit browser/database/provider trust boundaries to docs/ARCHITECTURE.md.
+- Added docs/ARCHITECTURE_DECISIONS.md to preserve accepted Owner decisions: Supabase source of truth, Admin deferral, active module scope, navigation exclusions, Home-only post creation, Education AI scope, Messaging AI disabled, Design 48-hour retention, manual payment verification and evidence-based completion.
+- Reconciled docs/PAGE_BY_PAGE_BLUEPRINT.md and docs/BUTTON_NAVIGATION_MAP.md with approved scope: Tools/Developer excluded; More excludes Dashboard and Subscription Management; Admin remains deferred; Education AI boundary made explicit.
+- Linked the decision register from README and authoritative architecture; updated the integration matrix to track the added architecture deliverables.
+- Recorded an Auth contract mismatch: email OTP remains 8 digits; Owner-requested TOTP target is 8 digits, while current E2E expects 6. Supabase capability must be verified before claiming compliance or changing the UI contract.
+- All edits remain on chore/defer-admin-panel. PR #44 remains open/unmerged; no Supabase, Cloudflare or Production mutation/deployment was performed.
+- Architecture documentation/specification baseline is now complete. Runtime verification, actual module implementation, multi-account security testing, host/Auth settings and production certification remain separate unfinished work.
+
+
+---
+
+## Developer handoff specification update — 2026-12-29
+
+- Added `docs/DEVELOPER_HANDOFF_SPEC.md`: global desktop/mobile shell, route responsibility map, detailed Authentication flows, module workflows, API/data authorization contract, quality requirements, implementation order and explicit exclusions.
+- Added `docs/WORKFLOW_INTERACTION_CATALOGUE.md`: global navigation behavior, page-level control actions, expected results, error/loading states and baseline state machines.
+- Linked both documents from `docs/ARCHITECTURE.md`.
+- These are design/handoff specifications, not claims that all runtime UI, APIs, data models or tests are complete. Developer must reconcile each requirement against current main code, live Supabase schema/RLS and CI evidence before implementation sign-off.
+- Historical status notes below may describe older project stages and are not current truth where they conflict with the 2026-12-29 Architecture Decision Records and current release gates.
+- No PR merge, production deployment, Supabase mutation, Auth setting change or Cloudflare configuration change was performed. PR #44 remains an unmerged review branch.
+
+
+---
+
+## Architecture design package completion — 2026-12-29
+
+- Added `docs/UI_SYSTEM_AND_SCREEN_STATE_SPEC.md` covering global visual tokens, desktop/mobile behavior, page anatomy, screen layouts and loading/empty/error/success/accessibility states.
+- Added `docs/DATA_LIFECYCLE_AND_OPERATIONS.md` covering domain ownership, retention/deletion/export, audit-event semantics, background expiry, payment lifecycle and backup/restore/deployment operations.
+- Consolidated the architecture design inventory and runtime blockers in `docs/FINAL_INTEGRATION_MATRIX.md`.
+- Linked the complete developer specification set from `docs/ARCHITECTURE.md` and recorded links in `docs/ARCHITECTURE_DECISIONS.md`.
+- Design specification is complete as a documented baseline for the currently approved User Panel scope. It is not pixel-perfect Figma approval, implementation verification, CI certification or Production readiness.
+- No merge, deploy, Supabase mutation, Auth setting change or Cloudflare configuration change was performed. Admin remains deferred and PR #44 remains subject to explicit Owner approval.
+
+
+---
+
+## Architecture completion specification — 2026-12-29
+
+Added `docs/ARCHITECTURE_COMPLETION_SPEC.md` and linked it from `docs/ARCHITECTURE.md`. It closes cross-cutting design coverage for trust boundaries, authorization, consistency/concurrency, failure handling, observability, environments/secrets, migrations, storage, privacy, accessibility, release and rollback. This is architecture documentation only; runtime and release status remains unchanged. No merge/deploy or production mutation was performed.

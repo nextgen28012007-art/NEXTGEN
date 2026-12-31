@@ -1,3 +1,5 @@
+> **SUPERSEDED — DO NOT USE FOR CURRENT DEVELOPMENT.** This is a historical proposal, not an active blueprint. Its old teal theme, Tools/Developer modules, global Dashboard, Admin Panel/role hierarchy, Laravel/MySQL steps, routes and schema plan conflict with later Owner-approved decisions. For current User Panel work start at [00 — Developer Start Here](00_DEVELOPER_START_HERE.md), then follow [Authoritative Architecture](ARCHITECTURE.md), [Architecture Decisions](ARCHITECTURE_DECISIONS.md) and the detailed current blueprints. Admin architecture remains deferred; this notice does not authorize new Admin design.
+
 # NEXTGEN Platform Architecture
 
 **Tagline:** One Platform. Endless Possibilities.  

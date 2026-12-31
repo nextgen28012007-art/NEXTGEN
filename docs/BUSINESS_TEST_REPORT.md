@@ -1,3 +1,5 @@
+> **HISTORICAL TEST EVIDENCE (2026-12-19).** These rollback-isolated SQL checks and syntax results are evidence for that test date only. They do not certify the current branch, current schema, real browser flows or production readiness. Re-run current approved tests before release; see [Final Integration Matrix](FINAL_INTEGRATION_MATRIX.md).
+
 # NEXTGEN Business test report
 
 Test date: 2026-12-19

@@ -1,50 +1,44 @@
-# NEXTGEN Backend Readiness
+# NEXTGEN Backend — Active Architecture and Developer Entry
 
-This folder documents the backend setup gate. It intentionally does not contain credentials or a pretend API implementation.
+**Status:** Supabase-native backend contract. This file replaces the obsolete Laravel/MySQL setup proposal previously documented here.
 
-## Planned backend
-Laravel (PHP) with MySQL and versioned REST endpoints, subject to confirmation that the existing hosting plan supports the required PHP version, Composer dependencies, public document root and deployment workflow.
+## Active backend
 
-## Before creating the application
-Confirm the following in the hosting control panel:
-- Hosting provider and control panel.
-- Supported PHP version and required PHP extensions.
-- MySQL/MariaDB version.
-- SSH access and Composer availability (or the provider's supported deployment method).
-- Ability to point the domain document root to Laravel's `public/` directory.
-- HTTPS certificate and outbound SMTP/email capability.
-- Scheduled tasks/cron support if later required.
+- Identity and sessions: Supabase Auth.
+- Durable data: Supabase PostgreSQL.
+- Data access: Supabase Data API (PostgREST), protected by grants and Row Level Security.
+- Sensitive or multi-row operations: narrowly scoped PostgreSQL RPCs.
+- Server-side provider integrations: Supabase Edge Functions.
+- File storage: Supabase Storage with private buckets/object policies where required.
+- Browser configuration: Supabase project URL and publishable key only.
 
-Do not upload a Laravel project or expose its `.env`, source files, storage, or database configuration through the public web root.
+There is no approved active Laravel/PHP + MySQL REST backend in the current product architecture. Do not create Laravel routes, import historical MySQL identity schemas, or build a parallel source of truth unless the Owner explicitly reverses the architecture decision.
 
-## Environment variables (names only)
-The production environment will need values supplied privately in the hosting environment:
-- `APP_ENV`
-- `APP_KEY`
-- `APP_DEBUG`
-- `APP_URL`
-- `DB_CONNECTION`
-- `DB_HOST`
-- `DB_PORT`
-- `DB_DATABASE`
-- `DB_USERNAME`
-- `DB_PASSWORD`
-- Mail transport settings for verification and password-reset messages.
+## Required reading
 
-Never commit actual values, screenshots containing secrets, or a populated `.env` file.
+1. [Developer Start Here](../docs/00_DEVELOPER_START_HERE.md)
+2. [Supabase API Contract](API_CONTRACT.md)
+3. [Authoritative Architecture](../docs/ARCHITECTURE.md)
+4. [Architecture Decisions](../docs/ARCHITECTURE_DECISIONS.md)
+5. [Data Lifecycle & Operations](../docs/DATA_LIFECYCLE_AND_OPERATIONS.md)
+6. [Architecture Document Consistency Audit](../docs/ARCHITECTURE_DOCUMENT_CONSISTENCY_AUDIT.md)
 
-## Identity schema
-The initial MySQL schema is at `database/mysql/001_identity_schema.sql`. Import it only after creating a database and a database user with the minimum required privileges. Follow `database/README.md`.
+## Developer requirements
 
-## Authentication requirements
-- Validate all input on the server.
-- Hash passwords with a supported password-hashing algorithm.
-- Store only hashes of random, expiring, single-use verification/reset/session tokens.
-- Assign the `member` role on the server; never trust a role supplied by the browser.
-- Keep unverified accounts pending until successful email verification.
-- Use HTTPS, CSRF protection, secure HttpOnly/SameSite cookies, rate limits and generic auth errors.
-- Enforce authorization on every protected route and record operation.
-- Log sensitive security events without recording passwords or raw tokens.
+- Use the authenticated Supabase identity; never accept browser-supplied owner IDs, roles or permissions as authority.
+- Enforce access with PostgreSQL grants, RLS, constraints and guarded RPC/Edge Function logic.
+- Keep service-role, AI-provider, payment, SMTP and signing secrets server-side.
+- Use transactions for multi-row invariants and idempotency for retryable mutations.
+- Reconcile migration source files with the actual migration history before proposing schema work. The repository contains historical SQL in more than one location; do not blindly replay it.
+- The social block cooldown is directional: after A unblocks B, A cannot block B again for 16 hours. Enforce it in the database/backend.
+- A TrxID is not settlement proof; subscription activation requires the approved trusted review/verification path.
+- Do not implement deferred Admin/Owner/Super Admin/Admin/Moderator UI, routes or permissions in the User Panel.
+- Do not claim an API, migration, secret, provider or production setting is live without current evidence.
 
-## Current state
-No Laravel application, live database connection, API routes, mail delivery or production authentication has been deployed yet. The next step is hosting compatibility confirmation, not entering secrets into GitHub or this chat.
+## Canonical backend contract
+
+See [API_CONTRACT.md](API_CONTRACT.md). It defines the supported Auth, Data API, RPC, Edge Function, payment and error behavior. If this README and the API contract appear to differ, the API contract plus the latest accepted Owner decision governs; record and resolve the discrepancy before implementation.
+
+## Historical material
+
+The `database/mysql/` directory and older Laravel/MySQL notes are retained as historical reference only. They are not the active backend and must not be imported or deployed as part of ordinary User Panel work.

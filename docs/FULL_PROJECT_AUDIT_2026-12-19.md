@@ -1,3 +1,5 @@
+> **HISTORICAL AUDIT — SUPERSEDED FOR CURRENT SCOPE.** This 2026-12-19 report describes an earlier repository/database state and includes now-excluded Tools/Developer modules, Admin UI, old Dashboard structure and earlier backend gaps. Do not use it as a current build plan or live status. Current product scope and architecture are governed by [00 — Developer Start Here](00_DEVELOPER_START_HERE.md), [Architecture Decisions](ARCHITECTURE_DECISIONS.md), [Architecture Document Consistency Audit](ARCHITECTURE_DOCUMENT_CONSISTENCY_AUDIT.md) and [Final Integration Matrix](FINAL_INTEGRATION_MATRIX.md).
+
 # NEXTGEN Full Project Audit
 
 Audit date: 2026-12-19  
