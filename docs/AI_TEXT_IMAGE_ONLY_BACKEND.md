@@ -15,7 +15,7 @@ Education AI remains assessment-focused: it can generate original practice MCQs 
 - Education AI allows 1–10 questions per request and caps output at 700 tokens, with a smaller output allowance for smaller question counts.
 - Image inputs are JPEG, PNG, or WebP only, maximum 1 MiB, stored in a dedicated private `ai-inputs` bucket.
 - Authenticated user JWT and RLS protect image uploads. The user-facing AI and balance Edge Functions use the service-role key only server-side for private credit-wallet RPCs; the key is never sent to a browser.
-- The scheduled retention worker also uses the service-role key server-side and validates its own secret header.
+- The scheduled retention worker also uses the service-role key server-side and validates a random secret stored only in Supabase Vault. Supabase Cron invokes it every five minutes through pg_net; the worker deletes expired conversations and their image objects, plus Education source images older than 24 hours.
 
 ## Conversation and image retention
 
@@ -84,7 +84,7 @@ This work is isolated and unmerged. No migration has been applied, no Edge Funct
 
 ## Token wallet rollout state
 
-This is source code only. The migration is not applied and Edge Functions are not deployed. The new v2 UI routes are present in the feature branch but are not live. Do not claim users currently have app credits until the approved migration and deployment are complete.
+This is source code only. The migrations are applied to the connected Supabase project and the four v2 Edge Functions are deployed. The five-minute retention job is configured in Supabase Cron. The new v2 UI routes remain on the feature branch until PR #50 is merged and Cloudflare Pages finishes deployment. Do not claim users currently have app credits until the approved migration and deployment are complete.
 
 
 ### How a single AI request is charged
