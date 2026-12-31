@@ -71,13 +71,13 @@ This work is isolated and unmerged. No migration has been applied, no Edge Funct
 
 ## Per-user AI token wallet
 
-- Each signed-in user starts with 1,200 provider tokens.
+- Each signed-in user starts with 1,200 app credits shared by both AI systems.
 - The wallet refills at 50 tokens per hour (one token every 72 seconds), up to a hard cap of 1,200. This is a rolling refill, not a daily reset.
-- One token means one provider-reported token. Both prompt/input and generated output usage are counted; provider-reported image token usage is included when available.
-- Before calling an AI provider, the Edge Function estimates input tokens and reserves input plus a bounded output budget atomically. Requests that cannot reserve at least 32 output tokens are rejected before provider usage.
-- After a successful provider response, the actual provider usage is settled and unused reservation is returned. The reservation ledger prevents client-side balance manipulation.
+- App credits are separate from provider tokens. Text-only requests cost 20 credits; a request with one attached image costs 50 credits total. Provider-reported usage is stored separately for internal cost monitoring.
+- Before calling an AI provider, the Edge Function atomically reserves the fixed 20-credit or 50-credit request charge. If the provider call fails, the reservation is refunded.
+- After a successful response, the fixed app-credit charge remains deducted. Provider usage is recorded separately and does not alter the charge. The server-side ledger prevents client-side balance manipulation.
 - If provider usage metadata is missing, the reserved amount is charged conservatively. If actual usage exceeds the estimate, the difference is debited or recorded as debt to be repaid by future refills.
-- NEXTGEN AI context is capped at 6 recent messages and 9,000 total message characters; each output is capped by the remaining wallet balance and 700 tokens.
+- NEXTGEN AI context is capped at 6 recent messages and 9,000 total message characters; each output is capped at 700 provider tokens.
 - Education AI uses the same credit wallet and limits generation output to 700 tokens maximum, adjusted by requested question count.
 - `ai-token-balance-v2` returns the signed-in user's current balance, 1,200 cap, 50/hour refill rate and next refill timestamp. The browser helper exposes a simple credit-balance loader/renderer; the existing AI UI still needs to be wired to show it.
 - Wallet tables are in the non-exposed `private` schema. Only service-role Edge Functions can call the narrowly granted RPC functions; never expose the service-role key to the browser.
@@ -92,5 +92,5 @@ This is source code only. The migration is not applied, Edge Functions are not d
 - The user is charged for the provider-reported total usage for that request: input tokens + output tokens.
 - Input tokens include the user's typed text, system instructions, retained conversation context, and any image tokens charged by the provider. A submitted image is not a fixed-price 200/300-token item; image token usage varies with the model/provider's image processing and is included in the provider's input usage total.
 - Output tokens are based on the actual generated answer/question JSON length as reported by the provider. Short answers cost less; long answers cost more.
-- Both AI endpoints return `input_tokens`, `output_tokens`, `tokens_used`, and the remaining wallet balance. For Education AI, image tokens are included in `input_tokens`.
+- Both AI endpoints return `input_tokens`, `output_tokens`, `provider_tokens_used`, `credits_charged`, and the remaining credit balance.
 - The UI should show the per-request breakdown after wiring: Text + Image + retained context (input), AI answer (output), total deducted, and new balance. Provider APIs do not always expose a reliable separate image-only token subtotal, so do not display a fabricated image-only number.
