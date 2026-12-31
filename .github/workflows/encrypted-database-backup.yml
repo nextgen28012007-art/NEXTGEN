@@ -59,7 +59,7 @@ jobs:
           # The previous workflow passed a password-only secret to --remote, so the
           # CLI interpreted it as a branch name and failed before connecting.
           export SUPABASE_DB_URL
-          python3 - <<'PY' >> "$GITHUB_ENV"
+          BACKUP_DATABASE_URL="$(python3 - <<'PY'
           import os
           from urllib.parse import quote, urlsplit
 
@@ -80,8 +80,10 @@ jobs:
                   + encoded_password
                   + "@aws-1-ap-southeast-1.pooler.supabase.com:5432/postgres"
               )
-          print("BACKUP_DATABASE_URL=" + db_url)
+          print(db_url)
           PY
+          )"
+          export BACKUP_DATABASE_URL
 
           # Supabase CLI applies Supabase-aware filtering. Do not replace this
           # with raw pg_dump, which can fail on managed Supabase schemas.
