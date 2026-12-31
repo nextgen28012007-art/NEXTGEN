@@ -32,7 +32,7 @@ jobs:
       - uses: denoland/setup-deno@v2
         with:
           deno-version: v2.x
-      - name: Type-check NEXTGEN AI Edge Function
+      - name: Test fixed AI credit pricing\n        run: deno test tests/ai-credit-policy.test.ts\n      - name: Type-check NEXTGEN AI Edge Function
         run: deno check supabase/functions/nextgen-ai-chat-v2/index.ts
       - name: Type-check Education AI Edge Function
         run: deno check supabase/functions/education-ai-question-generator-v2/index.ts
