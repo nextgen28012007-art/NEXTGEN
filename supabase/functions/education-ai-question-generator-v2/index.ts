@@ -184,6 +184,10 @@ Deno.serve(async (req: Request) => {
 
   const questions = [];
   for (const raw of parsed.questions) {
+    if (!raw || typeof raw !== "object" || Array.isArray(raw)) {
+      await refundCredits(admin, auth.user.id, reservation);
+      return respond(502, { error: "Education AI returned a question that did not pass validation." }, origin);
+    }
     const q = raw as Record<string, unknown>;
     const prompt = String(q.prompt ?? "").trim();
     const options = q.options;
