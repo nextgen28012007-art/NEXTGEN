@@ -73,8 +73,8 @@ This work is isolated and unmerged. No migration has been applied, no Edge Funct
 
 - Each signed-in user starts with 1,200 app credits shared by both AI systems.
 - The wallet refills at 50 app credits per hour (one credit every 72 seconds), up to a hard cap of 1,200. This is a rolling refill, not a daily reset.
-- App credits are separate from provider tokens. Text-only requests cost 20 credits; a request with one attached image costs 50 credits total. Provider-reported usage is stored separately for internal cost monitoring.
-- Before calling an AI provider, the Edge Function atomically reserves the fixed 20-credit or 50-credit request charge. If the provider call fails, the reservation is refunded.
+- App credits are separate from provider tokens. Text-only requests cost 20 credits; one image costs 50 credits total; each additional image costs 30 credits. Up to four images are accepted per request. Provider-reported usage is stored separately for internal cost monitoring.
+- Before calling an AI provider, the Edge Function atomically reserves the fixed 20-credit text charge or 50-credit first-image charge plus 30 credits per additional image. If the provider call fails, the reservation is refunded.
 - After a successful response, the fixed app-credit charge remains deducted. Provider usage is recorded separately and does not alter the charge. The server-side ledger prevents client-side balance manipulation.
 - If provider usage metadata is missing, the reserved amount is charged conservatively. If actual usage exceeds the estimate, the difference is debited or recorded as debt to be repaid by future refills.
 - NEXTGEN AI context is capped at 6 recent messages and 9,000 total message characters; each output is capped at 700 provider tokens.
@@ -90,7 +90,8 @@ This is source code only. The migration is not applied, Edge Functions are not d
 ### How a single AI request is charged
 
 - Text-only request: 20 app credits.
-- Request with one attached image: 50 app credits total.
+- One image: 50 app credits total.
+- Each additional image: +30 app credits (up to four images per request).
 - Provider-reported input/output tokens are stored separately for internal cost monitoring; they do not change the user's fixed charge.
 - Failed provider calls or invalid Education AI output refund the reserved app credits.
-- Current backend supports one attached image per request.
+- Current backend supports up to four attached images per request.
