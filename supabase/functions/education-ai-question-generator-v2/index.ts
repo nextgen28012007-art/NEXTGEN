@@ -169,7 +169,12 @@ Deno.serve(async (req: Request) => {
     return respond(502, { error: "Education AI provider rejected the request. Check provider configuration and usage limits." }, origin);
   }
 
-  const providerData = await providerResponse.json();
+  let providerData: Record<string, any>;
+  try { providerData = await providerResponse.json(); }
+  catch {
+    await refundCredits(admin, auth.user.id, reservation);
+    return respond(502, { error: "Education AI returned an unreadable response." }, origin);
+  }
   const inputTokens = Number(providerData.usage?.prompt_tokens ?? 0);
   const outputTokens = Number(providerData.usage?.completion_tokens ?? 0);
   const providerUsage = Number(providerData.usage?.total_tokens ?? (inputTokens + outputTokens));
