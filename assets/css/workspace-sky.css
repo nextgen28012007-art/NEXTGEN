@@ -48,15 +48,15 @@ body :where(.artboard,.artboard *,iframe){isolation:isolate}
  body :where(button,.feature,.course){transition:none!important}
 }
 
-/* Requested accessibility preference: all interface text is black. */
-body,body *{color:#000!important}
-body :where(.primary,.btn-primary,.action,.course button,.tool-btn:not(.secondary),.tab.active,.filters button.active){
-  background:#c8e7ff!important;color:#000!important;border-color:#8dbfe6!important
-}
-body :where(.secondary,.tool-btn.secondary){background:#f3f9ff!important;color:#000!important}
-body :where(.toast){background:#e5f3ff!important;color:#000!important;border-color:#9fc9e8!important}
-body :where(.hero,.course-top,.orb,.art,.intro-mark,.symbol){color:#000!important}
-body :where(.footer,footer){color:#000!important}
-
-/* Keep user-created artwork colors editable; only the surrounding UI is standardized. */
+/* Accessible semantic contrast: dark copy on light surfaces, white action labels. */
+body{color:var(--ng-ws-ink)!important}
+body :where(h1,h2,h3,h4,h5,strong,b,legend,.metric){color:var(--ng-ws-ink)!important}
+body :where(p,small,label,li,.hint,.muted,.notice,.eyebrow,.crumb,.footer,footer){color:var(--ng-ws-muted)!important}
+body :where(a){color:#075fae}
+body :where(input,select,textarea){color:#173b5e!important}
+body :where(input::placeholder,textarea::placeholder){color:#6a849d!important;opacity:1!important}
+body :where(.primary,.btn-primary,.action,.course button,.tool-btn:not(.secondary),.tab.active,.filters button.active){color:#fff!important}
+body :where(.secondary,.tool-btn.secondary){color:#075fae!important}
+body :where(.toast){background:#075ca8!important;color:#fff!important;border-color:#1679c8!important}
+/* Preserve user-created artwork colors exactly as authored. */
 body :where(.artboard,.artboard *){color:revert!important}

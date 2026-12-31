@@ -8,8 +8,33 @@ test("Home Feed exposes the public feed and one-photo composer", async ({ page }
   await expect(page.getByRole("heading", { name: "Home Feed" })).toBeVisible();
   await expect(page.locator("#postComposer")).toBeVisible();
   await expect(page.locator("#postText")).toHaveAttribute("maxlength", "3000");
+  await expect(page.locator("#postAudience")).toHaveValue("public");
   await expect(page.locator("#postPhoto")).toHaveAttribute("accept", "image/jpeg,image/png,image/webp");
   await expect(page.locator("#feedList")).toBeVisible();
+
+  const primaryLinks = page.locator(".ng-nav a");
+  await expect(primaryLinks).toHaveCount(5);
+  await expect(primaryLinks.nth(0)).toHaveAttribute("aria-current", "page");
+  await expect(primaryLinks.nth(0)).toHaveAttribute("href", "index.html");
+  await expect(primaryLinks.nth(1)).toHaveAttribute("href", "friends/");
+  await expect(primaryLinks.nth(2)).toHaveAttribute("href", "messaging/");
+  await expect(primaryLinks.nth(3)).toHaveAttribute("href", "features/");
+  await expect(primaryLinks.nth(4)).toHaveAttribute("href", "more/");
+  await expect(page.getByRole("link", { name: "My Profile" })).toBeAttached();
+  await expect(page.getByRole("link", { name: "Privacy" })).toHaveAttribute("href", "account/privacy.html");
+  await page.getByRole("button", { name: "Account" }).click();
+  await expect(page.getByRole("button", { name: "Sign out" })).toBeVisible();
+  const homeScript = readFileSync("assets/js/home-feed.js", "utf8");
+  expect(homeScript).toContain('supabase.auth.signOut()');
+  expect(homeScript).toContain('location.replace("account/auth.html")');
+
+  // Profile is authenticated and redirects signed-out visitors to auth.html.
+  // Verify its navigation markup directly here; authenticated navigation is covered
+  // by the signed-in User Panel browser test.
+  const profileHtml = readFileSync("account/profile.html", "utf8");
+  expect(profileHtml).toContain('href="privacy.html">Privacy</a>');
+  const privacyHtml = readFileSync("account/privacy.html", "utf8");
+  expect(privacyHtml).toContain('href="privacy.html" aria-current="page">Privacy</a>');
 });
 
 test("Messaging page exposes one-to-one text messaging controls", async ({ page }) => {

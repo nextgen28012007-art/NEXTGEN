@@ -7,24 +7,23 @@
 <meta name="description" content="NEXTGEN one-to-one messaging">
 <title>NEXTGEN — Messaging</title>
 <link rel="stylesheet" href="../assets/css/winter-theme.css?v=black-text-1">
-<link rel="stylesheet" href="../assets/css/social-platform.css?v=3">
+<link rel="stylesheet" href="../assets/css/social-platform.css?v=6">
 <link rel="stylesheet" href="messaging.css">
 <script src="../admin/config.js"></script>
 <script type="module" src="messaging.js"></script>
-<script type="module" src="../assets/js/topbar-friend-requests.js?v=1"></script>
+
 <script type="module" src="../assets/js/topbar-notifications.js?v=1"></script></head>
 <body>
 <header class="ng-topbar">
   <a class="ng-brand" href="../index.html"><img src="../assets/brand/nextgen-logo.svg" alt="NEXTGEN"></a>
   <nav class="ng-nav" aria-label="Main navigation">
-    <a href="../index.html"><span aria-hidden="true">⌂</span>Home</a>
-    <a href="../profile/"><span aria-hidden="true">◉</span>Profile</a>
-    <a href="../friends/"><span aria-hidden="true">♧</span>Friends</a><a href="../friends/#requests" data-friend-requests-link title="Friend Requests"><span aria-hidden="true">✉</span>Friend Requests<span class="ng-friend-request-count" data-friend-request-count hidden></span></a>
-    <a href="../features/"><span aria-hidden="true">▦</span>Features</a>
-    <a class="active" aria-current="page" href="./"><span aria-hidden="true">✉</span>Messaging</a>
-    <a href="../more/"><span aria-hidden="true">⋯</span>More</a>
-  <a href="../account/notifications.html" data-notification-link title="Notifications">♧ Notifications<span data-notification-count hidden></span></a></nav>
-  <a class="ng-account" href="../more/#switch-account"><span class="ng-avatar">S</span><span>My Account</span></a>
+<a  href="../index.html"><span aria-hidden="true">⌂</span>Home</a>
+<a  href="../profile/"><span aria-hidden="true">◉</span>Profile</a>
+<a  href="../friends/"><span aria-hidden="true">♧</span>Friends</a>
+<a  href="../features/"><span aria-hidden="true">▦</span>Features</a>
+<a  href="../more/"><span aria-hidden="true">⋯</span>More</a>
+</nav>
+  <div class="ng-top-actions" aria-label="Quick actions"><a class="ng-icon-action" href="../friends/#search" aria-label="Search people" title="Search"><span aria-hidden="true">⌕</span></a><a class="ng-icon-action ng-message-action is-active" href="../messaging/" aria-label="Messages" title="Messages"><span aria-hidden="true">✉</span></a><a class="ng-icon-action ng-notification-action" data-notification-link href="../account/notifications.html" aria-label="Notifications" title="Notifications"><span aria-hidden="true">♧</span><span class="ng-action-count" data-notification-count hidden>0</span></a></div><a class="ng-account" href="../more/#switch-account"><span class="ng-avatar">S</span><span>My Account</span></a>
 </header>
 <main class="messaging-shell">
   <section class="intro">

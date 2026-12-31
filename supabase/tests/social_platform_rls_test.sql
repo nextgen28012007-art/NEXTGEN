@@ -1,5 +1,5 @@
 begin;
-select plan(7);
+select plan(16);
 
 insert into auth.users (id, aud, role, email, encrypted_password, email_confirmed_at, raw_app_meta_data, raw_user_meta_data, created_at, updated_at)
 values
@@ -45,6 +45,91 @@ select is(
   3,
   'an owner sees all their own audience levels'
 );
+
+reset role;
+insert into public.home_feed_stories(id,user_id,image_path,audience)
+values
+ ('a2000000-0000-4000-8000-000000000001','a1000000-0000-4000-8000-000000000001','a1000000-0000-4000-8000-000000000001/public.jpg','public'),
+ ('a2000000-0000-4000-8000-000000000002','a1000000-0000-4000-8000-000000000001','a1000000-0000-4000-8000-000000000001/friends.jpg','friends'),
+ ('a2000000-0000-4000-8000-000000000003','a1000000-0000-4000-8000-000000000001','a1000000-0000-4000-8000-000000000001/private.jpg','only_me');
+
+set local role authenticated;
+set local request.jwt.claim.sub = 'b1000000-0000-4000-8000-000000000002';
+select is(
+  (select count(*)::integer from public.home_feed_stories where user_id='a1000000-0000-4000-8000-000000000001'),
+  2,
+  'a friend sees public and friends-only stories'
+);
+set local request.jwt.claim.sub = 'c1000000-0000-4000-8000-000000000003';
+select is(
+  (select count(*)::integer from public.home_feed_stories where user_id='a1000000-0000-4000-8000-000000000001'),
+  1,
+  'a stranger sees only public stories'
+);
+set local request.jwt.claim.sub = 'a1000000-0000-4000-8000-000000000001';
+select is(
+  (select count(*)::integer from public.home_feed_stories where user_id='a1000000-0000-4000-8000-000000000001'),
+  3,
+  'a story owner sees all their active audience levels'
+);
+
+reset role;
+set local role authenticated;
+set local request.jwt.claim.sub = 'b1000000-0000-4000-8000-000000000002';
+insert into public.home_feed_feedback(post_id,action)
+select id,'interested'
+from public.home_feed_posts
+where user_id='a1000000-0000-4000-8000-000000000001' and body='Public post'
+limit 1;
+select is(
+  (select count(*)::integer from public.home_feed_feedback where user_id='b1000000-0000-4000-8000-000000000002'),
+  1,
+  'a user can create and read their own feed preferences'
+);
+insert into public.home_feed_reports(post_id,reason,details)
+select id,'spam','test report'
+from public.home_feed_posts
+where user_id='a1000000-0000-4000-8000-000000000001' and body='Public post'
+limit 1;
+select is(
+  (select count(*)::integer from public.home_feed_reports where reporter_id='b1000000-0000-4000-8000-000000000002'),
+  1,
+  'a reporter can submit and read their own report receipt'
+);
+set local request.jwt.claim.sub = 'a1000000-0000-4000-8000-000000000001';
+select is(
+  (select count(*)::integer from public.home_feed_feedback where user_id='b1000000-0000-4000-8000-000000000002'),
+  0,
+  'another account cannot read a users feed preferences'
+);
+select is(
+  (select count(*)::integer from public.home_feed_reports where reporter_id='b1000000-0000-4000-8000-000000000002'),
+  0,
+  'a reported post owner cannot read the reporters identity or report'
+);
+
+reset role;
+set local role authenticated;
+set local request.jwt.claim.sub = 'b1000000-0000-4000-8000-000000000002';
+insert into public.home_feed_saved_posts(post_id)
+select id
+from public.home_feed_posts
+where user_id='a1000000-0000-4000-8000-000000000001' and body='Public post'
+limit 1;
+select is(
+  (select count(*)::integer from public.home_feed_saved_posts where user_id='b1000000-0000-4000-8000-000000000002'),
+  1,
+  'a user can create and read their own saved posts'
+);
+set local request.jwt.claim.sub = 'a1000000-0000-4000-8000-000000000001';
+select is(
+  (select count(*)::integer from public.home_feed_saved_posts where user_id='b1000000-0000-4000-8000-000000000002'),
+  0,
+  'another account cannot read private saved posts'
+);
+reset role;
+
+reset role;
 
 reset role;
 insert into public.user_blocks(blocker_id,blocked_id)

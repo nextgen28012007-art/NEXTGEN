@@ -1,36 +1,28 @@
-# NEXTGEN architecture plan
+# NEXTGEN architecture index
 
-## Product scope
-NEXTGEN is one platform with ten connected modules: AI, Tools, Business, Education, Design, Developer, Community, Account & Dashboard, Admin Panel, and Payment System.
+The detailed user journeys, navigation map, page placement, social interactions (posts, likes, comments, replies, shares), role boundaries, module workflows, route map, responsive rules and developer handoff checklist are maintained in **[PRODUCT_ARCHITECTURE_HANDOFF.md](PRODUCT_ARCHITECTURE_HANDOFF.md)**.
 
-## Proposed stack
-Laravel/PHP, MySQL, REST API, and a responsive Tailwind CSS frontend are the current proposal. Confirm the purchased hosting's PHP version, database support, SSH/Composer availability, document root, storage limits, and background-job support before choosing deployment details.
+## Active implementation baseline
+- Frontend: semantic HTML, CSS and JavaScript in the existing repository structure.
+- Authentication and primary data source: Supabase Auth + PostgreSQL.
+- Data access: Supabase client with publishable key in browser; RLS and trusted RPC/Edge Function boundaries for protected operations.
+- Source control: GitHub.
+- AI provider secrets and privileged database credentials remain server-side.
+- Existing MySQL/Laravel/Tailwind notes elsewhere are historical/proposal material, not authorization to replace the active stack.
 
 ## Shared platform services
-- Authentication, email verification, password reset, and account settings
-- Role-based permissions for owner, admin, moderator, support, and users
-- File ownership, private storage, validation, and cleanup
-- Notifications, audit logs, usage tracking, and subscription entitlements
-- Centralized error handling, rate limiting, and security monitoring
+- Authentication, email verification, recovery, MFA and account settings.
+- Explicit roles and permissions with backend enforcement.
+- Ownership, audience, membership and business-tenant boundaries.
+- Notifications, audit events, usage tracking and subscription entitlements.
+- Private file storage, validation, retention and cleanup.
+- Centralized error handling, rate limits and security monitoring.
 
-## AI module first milestone
-1. Provider configuration stored securely on the server
-2. Chat endpoint with server-side validation
-3. Conversation and message persistence
-4. Usage metering and plan limits
-5. History list and conversation detail
-6. Clear setup/error states when no provider is configured
-
-## Security requirements
-- Never expose provider API keys in browser code or Git.
-- Enforce authorization and ownership checks on every protected endpoint.
-- Validate file type, size, and content; use randomized storage names.
+## Delivery guardrails
+- A designed page or placeholder is not a completed feature.
+- Do not expose provider keys or Supabase service-role credentials in browser code or Git.
+- Enforce authorization and ownership on every protected operation.
 - Never execute user-submitted code on the main application server.
-- Verify payment callbacks with the payment provider before updating payment state.
-- Add automated tests for authentication, authorization, and critical workflows.
-
-## Decisions still required
-- Confirm actual hosting capabilities before deployment configuration.
-- Select AI providers/models and define usage budgets.
-- Confirm email delivery and payment gateway providers.
-- Define retention and deletion rules for user files and conversations.
+- Verify payment status through a trusted server-side process; a submitted TxID alone is not proof of payment.
+- Do not apply live Supabase migrations/settings, merge or deploy production without the user's explicit approval.
+- Group voice/video calling remains deferred until security/performance review and explicit authorization.

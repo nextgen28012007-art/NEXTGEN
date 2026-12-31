@@ -10,8 +10,12 @@ test("Home Feed exposes Public, Friends and Only Me audience choices", async ({ 
   await expect(page.locator("#postAudience option[value='only_me']")).toHaveText("Only Me");
   await expect(page.getByRole("heading", { name: "Home Feed" })).toBeVisible();
   await expect(page.locator("#loadMorePosts")).toBeAttached();
+  await expect(page.locator('[data-feed-mode="for_you"]')).toHaveText("For You");
+  await expect(page.locator('[data-feed-mode="latest"]')).toHaveText("Latest");
   const feedScript = readFileSync("assets/js/home-feed.js", "utf8");
-  expect(feedScript).toContain(".range(feedOffset, feedOffset + 29)");
+  expect(feedScript).toContain("feedQuery.limit(60)");
+  expect(feedScript).toContain("feedQuery.or(");
+  expect(feedScript).toContain("feedCursor = { created_at: lastPost.created_at, id: lastPost.id }");
   expect(feedScript).toContain('loadFeed({ append: true })');
 });
 
@@ -52,9 +56,12 @@ test("Profile keeps Personal Details separate and places Bio below personal sect
 });
 
 test("Notifications provide unread navigation count and mark-all-read control", async ({ page }) => {
-  await page.goto("/");
-  await expect(page.locator("[data-notification-link]")).toBeAttached();
-  await expect(page.locator("[data-notification-count]")).toBeAttached();
+  for (const route of ["/", "/profile/", "/friends/", "/messaging/", "/features/", "/more/"]) {
+    await page.goto(route);
+    await expect(page.locator("[data-notification-link]")).toHaveCount(1);
+    await expect(page.locator("[data-notification-count]")).toBeAttached();
+    await expect(page.locator("[data-notification-link]")).toHaveAttribute("href", /account\/notifications\.html$/);
+  }
   const notificationsHtml = readFileSync("account/notifications.html", "utf8");
   expect(notificationsHtml).toContain('id="mark-all-read"');
   const notificationPageScript = readFileSync("account/notifications.js", "utf8");
@@ -111,4 +118,89 @@ test("Database policy suite covers audience visibility, blocks and the 16-hour c
   expect(sql).toContain("a block prevents creating a direct conversation");
   expect(sql).toContain("cannot be re-blocked before 16 hours");
   expect(sql).toContain("can be blocked again after 16 hours");
+});
+
+
+test("Home Feed provides per-post actions and persistent personalization/report safeguards", async () => {
+  const js = readFileSync("assets/js/home-feed.js", "utf8");
+  const migration = readFileSync("supabase/migrations/20261229130000_home_feed_feedback_and_reports.sql", "utf8");
+  const html = readFileSync("index.html", "utf8");
+  expect(html).toContain('data-feed-mode="for_you"');
+  expect(html).toContain('data-feed-mode="latest"');
+  expect(js).toContain('addMenuAction("Interested"');
+  expect(js).toContain('addMenuAction("Not interested"');
+  expect(js).toContain('addMenuAction("Hide this post"');
+  expect(js).toContain('addMenuAction("Report post"');
+  expect(js).toContain('addMenuAction("Change audience"');
+  expect(js).toContain('from("home_feed_feedback").upsert');
+  expect(js).toContain('from("home_feed_reports").insert');
+  expect(migration).toContain("home_feed_feedback_owner_read");
+  expect(migration).toContain("home_feed_feedback_owner_insert");
+  expect(migration).toContain("home_feed_reports_owner_insert");
+  expect(migration).toContain("unique (post_id, reporter_id)");
+});
+
+
+test("Home Stories use dedicated editor/viewer pages and private expiring media", async () => {
+  const home = readFileSync("index.html", "utf8");
+  const editor = readFileSync("stories/editor.html", "utf8");
+  const viewer = readFileSync("stories/viewer.html", "utf8");
+  const editorJs = readFileSync("stories/editor.js", "utf8");
+  const viewerJs = readFileSync("stories/viewer.js", "utf8");
+  const migration = readFileSync("supabase/migrations/20261229133000_home_feed_stories.sql", "utf8");
+  expect(home).toContain('id="homeStoriesRail"');
+  expect(home).toContain('href="stories/editor.html"');
+  expect(editor).toContain('id="storyAudience"');
+  expect(editor).toContain('maxlength="500"');
+  expect(viewer).toContain('id="storyMedia"');
+  expect(viewer).toContain('id="storyClose"');
+  expect(viewer).not.toContain('id="storyNext"');
+  expect(viewer).not.toContain('id="storyPrevious"');
+  expect(editorJs).toContain('from("home-stories").upload');
+  expect(editor).toContain("video/mp4,video/webm");
+  expect(editorJs).toContain("MAX_VIDEO_SECONDS = 60");
+  expect(editorJs).toContain("MAX_VIDEO_BYTES = 25 * 1024 * 1024");
+  expect(editorJs).toContain("media_type: mediaType");
+  expect(viewerJs).toContain('from("home_feed_story_views").upsert');
+  expect(viewerJs).toContain('video.addEventListener("ended", () => move(1)');
+  expect(viewerJs).toContain('if (position < 0.36) move(-1)');
+  expect(viewerJs).toContain('activeMedia.muted = !activeMedia.muted');
+  expect(viewerJs).toContain('video.autoplay = true');
+  expect(viewerJs).toContain('function closeViewer()');
+  expect(migration).toContain("private.can_view_home_feed_story");
+  expect(migration).toContain("expires_at > now()");
+  expect(migration).toContain("set public = false");
+  expect(migration).toContain("home_stories_visible_read");
+  expect(migration).toContain("media_type in ('image','video')");
+  expect(migration).toContain("video/mp4");
+  expect(migration).toContain("26214400");
+});
+
+
+test("Story editor and viewer routes load as separate responsive pages", async ({ page }) => {
+  const editorResponse = await page.goto("/stories/editor.html");
+  expect(editorResponse).not.toBeNull();
+  expect(editorResponse!.status()).toBeLessThan(400);
+  await expect(page.getByRole("heading", { name: "Create a Story" })).toBeVisible();
+  await expect(page.locator("#storyForm")).toBeAttached();
+
+  const viewerResponse = await page.goto("/stories/viewer.html");
+  expect(viewerResponse).not.toBeNull();
+  expect(viewerResponse!.status()).toBeLessThan(400);
+  await expect(page.locator("#storyViewerStatus")).toBeVisible();
+});
+
+
+test("Saved Posts has a dedicated page and private bookmark actions", async ({ page }) => {
+  const response = await page.goto("/saved/");
+  expect(response).not.toBeNull();
+  expect(response!.status()).toBeLessThan(400);
+  await expect(page.getByRole("heading", { name: "Saved Posts" })).toBeVisible();
+  const js = readFileSync("assets/js/home-feed.js", "utf8");
+  const savedJs = readFileSync("saved/saved.js", "utf8");
+  const migration = readFileSync("supabase/migrations/20261229140000_home_feed_saved_posts.sql", "utf8");
+  expect(js).toContain('addMenuAction(savedIds.has(post.id) ? "Remove saved post" : "Save post"');
+  expect(savedJs).toContain('from("home_feed_saved_posts")');
+  expect(migration).toContain("home_feed_saved_posts_owner_read");
+  expect(migration).toContain("home_feed_saved_posts_owner_insert");
 });
