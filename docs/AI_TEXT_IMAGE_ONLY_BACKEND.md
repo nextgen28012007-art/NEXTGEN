@@ -57,6 +57,8 @@ Because the worker verifies the high-entropy `x-ai-retention-secret` itself, pla
 
 - `supabase/migrations/20261231102500_ai_image_inputs.sql`
 - `supabase/migrations/20261231113000_ai_conversation_retention.sql`
+- `supabase/migrations/20261231120000_ai_token_wallet.sql`
+- `supabase/migrations/20261231130000_index_ai_attachment_conversation_fk.sql`
 - `supabase/functions/nextgen-ai-chat-v2/index.ts`
 - `supabase/functions/education-ai-question-generator-v2/index.ts`
 - `supabase/functions/ai-retention-cleanup-v2/index.ts`
@@ -64,9 +66,9 @@ Because the worker verifies the high-entropy `x-ai-retention-secret` itself, pla
 
 ## Integration and release gates
 
-New standalone UI entry points are implemented at `ai/chat-v2.html` and `education/ai-practice-v2.html`; they wire image upload, credit balance, fixed-charge display, and the v2 endpoints. The existing legacy AI and Education pages remain untouched and are not yet redirected or linked to these new entry points. The NEXTGEN AI v2 page starts/stops the conversation lease and awaits Storage-first deletion when the user deletes a conversation.
+New standalone UI entry points are implemented at `ai/chat-v2.html` and `education/ai-practice-v2.html`; they wire image upload, credit balance, fixed-charge display, and the v2 endpoints. The legacy AI entry routes redirect to the v2 pages. The NEXTGEN AI v2 page starts/stops the conversation lease, and both the Delete chat control and Back navigation await Storage-first deletion before removing the conversation.
 
-This work is isolated and unmerged. No migration has been applied, no Edge Function has been deployed, no Vault secret has been added, and no Cron job has been scheduled. Before production activation: validate schema and RLS in a disposable/non-production Supabase project; test ownership isolation, Storage deletion, retry behavior, unexpected app termination, and Education image expiry; integrate the new entry points into approved navigation; complete authenticated end-to-end tests. Production migration, deployment, and merge require separate Owner approval.
+Release state (2026-12-31): PR #50 is merged into `main`. The AI image, retention, fixed-credit, and retention-scheduler schema changes are present in the connected Supabase project. The four v2 Edge Functions are ACTIVE; JWT verification remains enabled for the two user-facing functions and token-balance endpoint, and disabled only for the secret-authenticated retention worker. The Vault retention secret exists, and the active five-minute Cron job `ai-retention-cleanup-every-5-min` has recorded successful runs. Browser E2E and Friends/Social E2E passed on the merged main commit. The AI backend check passed on the feature-branch commit; a main-branch run is required after the workflow trigger fix. Cloudflare Pages runtime publication still requires a live deployment check.
 
 
 ## Per-user AI token wallet
@@ -84,7 +86,7 @@ This work is isolated and unmerged. No migration has been applied, no Edge Funct
 
 ## Token wallet rollout state
 
-This is source code only. The migrations are applied to the connected Supabase project and the four v2 Edge Functions are deployed. The five-minute retention job is configured in Supabase Cron. The new v2 UI routes remain on the feature branch until PR #50 is merged and Cloudflare Pages finishes deployment. Do not claim users currently have app credits until the approved migration and deployment are complete.
+The backend schema and four v2 Edge Functions are active in the connected Supabase project, and the five-minute retention Cron job is active. PR #50 is merged into `main`. The new v2 UI routes are included in `main`; whether they are currently served by Cloudflare Pages must be confirmed from the Pages deployment/runtime, not inferred from the merge.
 
 
 ### How a single AI request is charged
