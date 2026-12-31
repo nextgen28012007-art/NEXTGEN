@@ -6,7 +6,7 @@ export async function getTokenBalance(admin: any, userId: string) {
   return data[0] as { balance: number; max_balance: number; refill_per_hour: number; next_refill_at: string | null };
 }
 
-export async function reserveCredits(admin: any, userId: string, amount: 20 | 50) {
+export async function reserveCredits(admin: any, userId: string, amount: 20 | 50 | 80 | 110 | 140) {
   const requestId = crypto.randomUUID();
   const { data, error } = await admin.rpc("ai_tokens_reserve", {
     p_user_id: userId, p_request_id: requestId, p_amount: amount,
