@@ -9,7 +9,7 @@ Deno.serve(async (req: Request) => {
     "Content-Type": "application/json",
     "Cache-Control": "no-store",
     "Access-Control-Allow-Headers": "authorization, apikey, x-client-info, content-type",
-    "Access-Control-Allow-Methods": "GET, OPTIONS",
+    "Access-Control-Allow-Methods": "POST, OPTIONS",
     "Vary": "Origin",
   });
   if (origin && ALLOWED_ORIGINS.has(origin)) headers.set("Access-Control-Allow-Origin", origin);
