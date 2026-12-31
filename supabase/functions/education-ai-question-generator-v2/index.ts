@@ -165,16 +165,10 @@ Deno.serve(async (req: Request) => {
   const inputTokens = Number(providerData.usage?.prompt_tokens ?? 0);
   const outputTokens = Number(providerData.usage?.completion_tokens ?? 0);
   const providerUsage = Number(providerData.usage?.total_tokens ?? (inputTokens + outputTokens));
-  let tokenBalance: number;
-  try { tokenBalance = await settleCredits(admin, auth.user.id, reservation, providerUsage || 0); }
-  catch (error) {
-    console.error("Education AI token settlement failed:", error instanceof Error ? error.message : "unknown error");
-    return respond(503, { error: "Education AI completed generation but token accounting needs a retry. Check your balance before retrying." }, origin);
-  }
   let parsed: { questions?: unknown };
   try { parsed = JSON.parse(providerData.choices?.[0]?.message?.content || "{}"); }
-  catch { return respond(502, { error: "Education AI returned invalid structured output." }, origin); }
-  if (!Array.isArray(parsed.questions) || parsed.questions.length !== count) return respond(502, { error: "Education AI did not return the requested number of questions." }, origin);
+  catch { await refundCredits(admin, auth.user.id, reservation); return respond(502, { error: "Education AI returned invalid structured output." }, origin); }
+  if (!Array.isArray(parsed.questions) || parsed.questions.length !== count) { await refundCredits(admin, auth.user.id, reservation); return respond(502, { error: "Education AI did not return the requested number of questions." }, origin); }
 
   const questions = [];
   for (const raw of parsed.questions) {
@@ -185,9 +179,17 @@ Deno.serve(async (req: Request) => {
     if (prompt.length < 5 || prompt.length > 1200 || !Array.isArray(options) || options.length !== 4 ||
         options.some((v) => typeof v !== "string" || !v.trim() || v.length > 240) ||
         !Number.isInteger(correct) || correct < 0 || correct > 3) {
+      await refundCredits(admin, auth.user.id, reservation);
       return respond(502, { error: "Education AI returned a question that did not pass validation." }, origin);
     }
     questions.push({ prompt, options: options.map((v: string) => v.trim()), correct_option: correct });
+  }
+
+  let tokenBalance: number;
+  try { tokenBalance = await settleCredits(admin, auth.user.id, reservation, providerUsage || 0); }
+  catch (error) {
+    console.error("Education AI token settlement failed:", error instanceof Error ? error.message : "unknown error");
+    return respond(503, { error: "Education AI completed generation but token accounting needs a retry. Check your balance before retrying." }, origin);
   }
 
   if (imagePath) {
