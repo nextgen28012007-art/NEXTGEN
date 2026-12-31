@@ -51,7 +51,7 @@ select cron.schedule(
 );
 ```
 
-The Edge Function must be configured with JWT verification disabled only if the project's deployed function configuration requires it; the custom high-entropy cron secret remains mandatory. Never expose the service-role key to make this schedule work.
+Because the worker verifies the high-entropy `x-ai-retention-secret` itself, platform JWT verification must be disabled for this one worker only. Keep JWT verification enabled for both user-facing AI functions. Never expose the service-role key to make this schedule work.
 
 ## New backend files
 
