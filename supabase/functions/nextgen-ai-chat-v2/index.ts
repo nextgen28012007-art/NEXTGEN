@@ -51,37 +51,27 @@ type ChatMessage = { role: "user" | "assistant"; content: string };
 
 async function callOpenAI(apiKey: string, messages: ChatMessage[], images: { mime: string; base64: string }[], maxOutputTokens: number) {
   const mapped = messages.map((m, index) => {
-    if (image && index === messages.length - 1 && m.role === "user") {
-      return {
-        role: m.role,
-        content: [
-          { type: "text", text: m.content || "Please inspect the attached image and respond to my request." },
-          { type: "image_url", image_url: { url: `data:${image.mime};base64,${image.base64}`, detail: "low" } },
-        ],
-      };
+    if (images.length && index === messages.length - 1 && m.role === "user") {
+      return { role: m.role, content: [
+        { type: "text", text: m.content || "Please inspect the attached images and respond to my request." },
+        ...images.map((image) => ({ type: "image_url", image_url: { url: `data:${image.mime};base64,${image.base64}`, detail: "low" } })),
+      ] };
     }
     return { role: m.role, content: m.content };
   });
   const response = await fetch("https://api.openai.com/v1/chat/completions", {
-    method: "POST",
-    headers: { Authorization: `Bearer ${apiKey}`, "Content-Type": "application/json" },
-    body: JSON.stringify({
-      model: "gpt-4o-mini",
-      messages: [
-        { role: "system", content: "You are NEXTGEN AI, the platform-wide text assistant. Reply only with written text. Never generate audio, voice, or images. Users may provide text and existing images. Help with platform use, writing, business and design tasks. Do not claim to have performed actions you did not perform. Do not silently access private Education or Messages data." },
-        ...mapped,
-      ],
-      temperature: 0.5,
-      max_tokens: maxOutputTokens,
-    }),
+    method: "POST", headers: { Authorization: `Bearer ${apiKey}`, "Content-Type": "application/json" },
+    body: JSON.stringify({ model: "gpt-4o-mini", messages: [
+      { role: "system", content: "You are NEXTGEN AI, the platform-wide text assistant. Reply only with written text. Never generate audio, voice, or images. Users may provide text and existing images. Help with platform use, writing, business and design tasks. Do not claim to have performed actions you did not perform. Do not silently access private Education or Messages data." },
+      ...mapped,
+    ], temperature: 0.5, max_tokens: maxOutputTokens }),
     signal: AbortSignal.timeout(20000),
   });
   if (!response.ok) throw new Error(`OpenAI provider returned ${response.status}`);
   const data = await response.json();
   const answer = data.choices?.[0]?.message?.content;
   if (typeof answer !== "string" || !answer.trim()) throw new Error("OpenAI returned an empty response");
-  const inputTokens = Number(data.usage?.prompt_tokens ?? 0);
-  const outputTokens = Number(data.usage?.completion_tokens ?? 0);
+  const inputTokens = Number(data.usage?.prompt_tokens ?? 0), outputTokens = Number(data.usage?.completion_tokens ?? 0);
   const usageTokens = Number(data.usage?.total_tokens ?? (inputTokens + outputTokens));
   return { answer: answer.trim(), model: "gpt-4o-mini", provider: "openai", inputTokens, outputTokens, usageTokens };
 }
@@ -89,32 +79,24 @@ async function callOpenAI(apiKey: string, messages: ChatMessage[], images: { mim
 async function callGemini(apiKey: string, messages: ChatMessage[], images: { mime: string; base64: string }[], maxOutputTokens: number) {
   const contents = messages.map((m, index) => ({
     role: m.role === "assistant" ? "model" : "user",
-    parts: image && index === messages.length - 1 && m.role === "user"
-      ? [
-          { text: m.content || "Please inspect the attached image and respond to my request." },
-          { inlineData: { mimeType: image.mime, data: image.base64 } },
-        ]
+    parts: images.length && index === messages.length - 1 && m.role === "user"
+      ? [{ text: m.content || "Please inspect the attached images and respond to my request." },
+         ...images.map((image) => ({ inlineData: { mimeType: image.mime, data: image.base64 } }))]
       : [{ text: m.content }],
   }));
-  const response = await fetch(
-    "https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent",
-    {
-      method: "POST",
-      headers: { "x-goog-api-key": apiKey, "Content-Type": "application/json" },
-      body: JSON.stringify({
-        systemInstruction: { parts: [{ text: "You are NEXTGEN AI, the platform-wide text assistant. Reply only with written text. Never generate audio, voice, or images. Users may provide text and existing images. Help with platform use, writing, business and design tasks. Do not claim to have performed actions you did not perform. Do not silently access private Education or Messages data." }] },
-        contents,
-        generationConfig: { temperature: 0.5, maxOutputTokens },
-      }),
-      signal: AbortSignal.timeout(20000),
-    },
-  );
+  const response = await fetch("https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent", {
+    method: "POST", headers: { "x-goog-api-key": apiKey, "Content-Type": "application/json" },
+    body: JSON.stringify({
+      systemInstruction: { parts: [{ text: "You are NEXTGEN AI, the platform-wide text assistant. Reply only with written text. Never generate audio, voice, or images. Users may provide text and existing images. Help with platform use, writing, business and design tasks. Do not claim to have performed actions you did not perform. Do not silently access private Education or Messages data." }] },
+      contents, generationConfig: { temperature: 0.5, maxOutputTokens },
+    }),
+    signal: AbortSignal.timeout(20000),
+  });
   if (!response.ok) throw new Error(`Gemini provider returned ${response.status}`);
   const data = await response.json();
   const answer = data.candidates?.[0]?.content?.parts?.map((p: { text?: string }) => p.text ?? "").join("").trim();
   if (typeof answer !== "string" || !answer) throw new Error("Gemini returned an empty response");
-  const inputTokens = Number(data.usageMetadata?.promptTokenCount ?? 0);
-  const outputTokens = Number(data.usageMetadata?.candidatesTokenCount ?? 0);
+  const inputTokens = Number(data.usageMetadata?.promptTokenCount ?? 0), outputTokens = Number(data.usageMetadata?.candidatesTokenCount ?? 0);
   const usageTokens = Number(data.usageMetadata?.totalTokenCount ?? (inputTokens + outputTokens));
   return { answer, model: "gemini-2.5-flash", provider: "gemini", inputTokens, outputTokens, usageTokens };
 }
@@ -178,25 +160,23 @@ Deno.serve(async (req: Request) => {
   if (latest.role !== "user") return reply(409, { error: "The latest message is not awaiting an AI response." }, origin);
 
   // latestRow was captured before reversing history into chronological order.
-  const { data: attachment, error: attachmentError } = await supabase
+  const { data: attachments, error: attachmentError } = await supabase
     .from("ai_attachments").select("storage_path,mime_type,byte_size")
     .eq("message_id", latestRow.id).eq("conversation_id", conversationId)
-    .eq("user_id", auth.user.id).eq("purpose", "nextgen_chat").maybeSingle();
-  if (attachmentError) return reply(503, { error: "Image attachment could not be checked." }, origin);
-
-  let images: { mime: string; base64: string }[];
-  if (attachment) {
+    .eq("user_id", auth.user.id).eq("purpose", "nextgen_chat").order("created_at", { ascending: true }).limit(4);
+  if (attachmentError) return reply(503, { error: "Image attachments could not be checked." }, origin);
+  const images: { mime: string; base64: string }[] = [];
+  for (const attachment of attachments || []) {
     if (!["image/jpeg", "image/png", "image/webp"].includes(attachment.mime_type) ||
-        attachment.byte_size > MAX_IMAGE_BYTES ||
-        !String(attachment.storage_path).startsWith(`${auth.user.id}/`)) {
-      return reply(400, { error: "The attached image is not valid." }, origin);
+        attachment.byte_size > MAX_IMAGE_BYTES || !String(attachment.storage_path).startsWith(`${auth.user.id}/`)) {
+      return reply(400, { error: "An attached image is not valid." }, origin);
     }
     const { data: file, error: fileError } = await supabase.storage.from("ai-inputs").download(attachment.storage_path);
-    if (fileError || !file) return reply(404, { error: "The attached image is unavailable." }, origin);
+    if (fileError || !file) return reply(404, { error: "An attached image is unavailable." }, origin);
     const bytes = new Uint8Array(await file.arrayBuffer());
-    if (bytes.byteLength === 0 || bytes.byteLength > MAX_IMAGE_BYTES) return reply(413, { error: "The image must be 1 MB or smaller." }, origin);
-    if (!hasImageSignature(bytes, attachment.mime_type)) return reply(415, { error: "The uploaded file is not a valid image." }, origin);
-    image = { mime: attachment.mime_type, base64: toBase64(bytes) };
+    if (bytes.byteLength === 0 || bytes.byteLength > MAX_IMAGE_BYTES) return reply(413, { error: "Each image must be 1 MB or smaller." }, origin);
+    if (!hasImageSignature(bytes, attachment.mime_type)) return reply(415, { error: "An uploaded file is not a valid image." }, origin);
+    images.push({ mime: attachment.mime_type, base64: toBase64(bytes) });
   }
 
   const serviceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
