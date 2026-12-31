@@ -1,0 +1,154 @@
+import "jsr:@supabase/functions-js/edge-runtime.d.ts";
+import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
+
+const ALLOWED_ORIGINS = new Set(["https://nextgen-9b6.pages.dev"]);
+const MAX_IMAGE_BYTES = 1024 * 1024;
+const MAX_QUESTIONS = 10;
+
+function respond(status: number, body: Record<string, unknown>, origin: string | null) {
+  const h = new Headers({
+    "Content-Type": "application/json",
+    "Cache-Control": "no-store",
+    "X-Content-Type-Options": "nosniff",
+    "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
+    "Access-Control-Allow-Methods": "POST, OPTIONS",
+    "Vary": "Origin",
+  });
+  if (origin && ALLOWED_ORIGINS.has(origin)) h.set("Access-Control-Allow-Origin", origin);
+  return new Response(JSON.stringify(body), { status, headers: h });
+}
+
+function toBase64(bytes: Uint8Array) {
+  let binary = "";
+  for (let i = 0; i < bytes.length; i += 0x8000) binary += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
+  return btoa(binary);
+}
+
+Deno.serve(async (req: Request) => {
+  const origin = req.headers.get("Origin");
+  if (origin && !ALLOWED_ORIGINS.has(origin)) return respond(403, { error: "Origin not allowed." }, null);
+  if (req.method === "OPTIONS") return new Response("ok", { headers: { "Access-Control-Allow-Methods": "POST, OPTIONS" } });
+  if (req.method !== "POST") return respond(405, { error: "Method not allowed." }, origin);
+
+  const authorization = req.headers.get("Authorization");
+  const supabaseUrl = Deno.env.get("SUPABASE_URL");
+  const anonKey = Deno.env.get("SUPABASE_ANON_KEY");
+  const apiKey = Deno.env.get("OPENAI_API_KEY");
+  if (!authorization?.startsWith("Bearer ") || !supabaseUrl || !anonKey) return respond(401, { error: "A valid NEXTGEN sign-in is required." }, origin);
+  if (!apiKey) return respond(503, { error: "Education AI provider is not configured." }, origin);
+
+  const supabase = createClient(supabaseUrl, anonKey, {
+    global: { headers: { Authorization: authorization } },
+    auth: { persistSession: false, autoRefreshToken: false },
+  });
+  const { data: auth, error: authError } = await supabase.auth.getUser();
+  if (authError || !auth.user) return respond(401, { error: "Your session is invalid." }, origin);
+
+  const declaredLength = Number(req.headers.get("Content-Length") ?? "0");
+  if (Number.isFinite(declaredLength) && declaredLength > 2048) return respond(413, { error: "Request body is too large." }, origin);
+  let input: Record<string, unknown>;
+  try {
+    const raw = await req.text();
+    if (new TextEncoder().encode(raw).byteLength > 2048) return respond(413, { error: "Request body is too large." }, origin);
+    input = JSON.parse(raw);
+    if (!input || typeof input !== "object" || Array.isArray(input)) throw new Error("Invalid JSON");
+  } catch { return respond(400, { error: "A valid JSON request is required." }, origin); }
+
+  const topic = String(input.topic ?? "").trim();
+  const subject = String(input.subject ?? "").trim();
+  const track = String(input.track ?? "").trim();
+  const level = String(input.level ?? "").trim();
+  const difficulty = String(input.difficulty ?? "mixed");
+  const count = Number(input.count ?? 5);
+  const imageId = input.image_attachment_id == null ? "" : String(input.image_attachment_id);
+  if (topic.length < 3 || topic.length > 240 || subject.length < 2 || subject.length > 100 ||
+      !["school", "college", "polytechnic", "university", "skills", "courses"].includes(track) ||
+      level.length > 80 || !Number.isInteger(count) || count < 1 || count > MAX_QUESTIONS ||
+      !["easy", "medium", "hard", "mixed"].includes(difficulty) ||
+      (imageId && !/^[0-9a-f-]{36}$/i.test(imageId))) {
+    return respond(400, { error: "Check topic, subject, track, level, difficulty and question count (1–10)." }, origin);
+  }
+
+  let image: { mime: string; base64: string } | undefined;
+  let imagePath: string | undefined;
+  if (imageId) {
+    const { data: attachment, error } = await supabase.from("ai_attachments")
+      .select("storage_path,mime_type,byte_size")
+      .eq("id", imageId).eq("user_id", auth.user.id).eq("purpose", "education_question_generation").maybeSingle();
+    if (error || !attachment || attachment.byte_size > MAX_IMAGE_BYTES ||
+        !["image/jpeg", "image/png", "image/webp"].includes(attachment.mime_type) ||
+        !String(attachment.storage_path).startsWith(`${auth.user.id}/`)) {
+      return respond(404, { error: "The uploaded Education image was not found or is invalid." }, origin);
+    }
+    const { data: file, error: fileError } = await supabase.storage.from("ai-inputs").download(attachment.storage_path);
+    if (fileError || !file) return respond(404, { error: "The uploaded image is unavailable." }, origin);
+    const bytes = new Uint8Array(await file.arrayBuffer());
+    if (bytes.byteLength === 0 || bytes.byteLength > MAX_IMAGE_BYTES) return respond(413, { error: "The image must be 1 MB or smaller." }, origin);
+    image = { mime: attachment.mime_type, base64: toBase64(bytes) };
+    imagePath = attachment.storage_path;
+  }
+
+  const { error: limitError } = await supabase.rpc("consume_ai_request");
+  if (limitError) {
+    const limited = /rate limit/i.test(limitError.message || "");
+    return respond(limited ? 429 : 503, { error: limited ? "AI rate limit reached. Try again in about one minute." : "AI usage limit could not be checked." }, origin);
+  }
+
+  const system = [
+    "Generate original educational multiple-choice practice questions only.",
+    "If an uploaded image is supplied, use it only as source material for creating new practice questions.",
+    "Do not tutor, explain lessons, solve a learner's question, answer an exam question, or provide explanations/rationales.",
+    "Do not transcribe long copyrighted text. Use only brief facts needed to create original questions.",
+    "Return JSON only with an array named questions.",
+    "Each question must have prompt, options (exactly four short strings), and correct_option (zero-based integer 0..3).",
+    "Do not include explanations, citations, or source passages. Exactly one option must be correct.",
+  ].join(" ");
+
+  const userText = JSON.stringify({ track, subject, level, topic, difficulty, count });
+  const content: unknown[] = [{ type: "text", text: userText }];
+  if (image) content.push({ type: "image_url", image_url: { url: `data:${image.mime};base64,${image.base64}`, detail: "low" } });
+
+  let providerResponse: Response;
+  try {
+    providerResponse = await fetch("https://api.openai.com/v1/chat/completions", {
+      method: "POST",
+      headers: { Authorization: `Bearer ${apiKey}`, "Content-Type": "application/json" },
+      body: JSON.stringify({
+        model: Deno.env.get("OPENAI_MODEL") || "gpt-4o-mini",
+        temperature: 0.35,
+        max_tokens: 2200,
+        response_format: { type: "json_object" },
+        messages: [{ role: "system", content: system }, { role: "user", content }],
+      }),
+      signal: AbortSignal.timeout(20000),
+    });
+  } catch { return respond(502, { error: "Education AI provider could not be reached. Try again later." }, origin); }
+  if (!providerResponse.ok) return respond(502, { error: "Education AI provider rejected the request. Check provider configuration and usage limits." }, origin);
+
+  const providerData = await providerResponse.json();
+  let parsed: { questions?: unknown };
+  try { parsed = JSON.parse(providerData.choices?.[0]?.message?.content || "{}"); }
+  catch { return respond(502, { error: "Education AI returned invalid structured output." }, origin); }
+  if (!Array.isArray(parsed.questions) || parsed.questions.length !== count) return respond(502, { error: "Education AI did not return the requested number of questions." }, origin);
+
+  const questions = [];
+  for (const raw of parsed.questions) {
+    const q = raw as Record<string, unknown>;
+    const prompt = String(q.prompt ?? "").trim();
+    const options = q.options;
+    const correct = Number(q.correct_option);
+    if (prompt.length < 5 || prompt.length > 1200 || !Array.isArray(options) || options.length !== 4 ||
+        options.some((v) => typeof v !== "string" || !v.trim() || v.length > 240) ||
+        !Number.isInteger(correct) || correct < 0 || correct > 3) {
+      return respond(502, { error: "Education AI returned a question that did not pass validation." }, origin);
+    }
+    questions.push({ prompt, options: options.map((v: string) => v.trim()), correct_option: correct });
+  }
+
+  if (imagePath) {
+    const { error: removeError } = await supabase.storage.from("ai-inputs").remove([imagePath]);
+    if (!removeError) await supabase.from("ai_attachments").delete().eq("id", imageId).eq("user_id", auth.user.id);
+    else console.error("Could not remove temporary Education AI image.");
+  }
+  return respond(200, { questions, generated_count: questions.length, modality: "text-and-image-input; text-output-only" }, origin);
+});
