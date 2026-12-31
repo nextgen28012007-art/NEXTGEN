@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#eaf5ff"><meta name="description" content="Choose and manage your NEXTGEN subscription plan.">
+<title>NEXTGEN · Subscription Management</title>
+<link rel="stylesheet" href="../assets/css/module.css">
+<link rel="stylesheet" href="/assets/css/winter-theme.css?v=light-sky-3">
+<style>
+/* Subscription page: intentionally scoped so global theme rules cannot reduce contrast. */
+#subscription-page{color:#12385f}
+#subscription-page .hero h1,#subscription-page .section-head h2{color:#092b55!important}
+#subscription-page .hero p,#subscription-page .section-head p{color:#315d80!important}
+#subscription-page .plan-card{background:linear-gradient(155deg,#fff 0%,#edf7ff 100%)!important;color:#12385f!important;border:1px solid #a9d2f2!important;box-shadow:0 10px 26px rgba(0,69,145,.10)!important}
+#subscription-page .plan-card h3,#subscription-page .plan-card .plan-price{color:#092b55!important}
+#subscription-page .plan-card .plan-desc,#subscription-page .plan-card .plan-period{color:#385d7d!important}
+#subscription-page .plan-card .plan-save{color:#075da9!important;font-weight:750}
+#subscription-page .plan-card .plan-features li{color:#244d70!important;font-size:14px!important;line-height:1.55}
+#subscription-page .plan-card .plan-features li:before{color:#0878b8!important}
+#subscription-page .plan-card .plan-divider{background:#c5def2!important}
+#subscription-page .plan-card .plan-tag{background:#dff1ff!important;color:#075da9!important}
+#subscription-page .payment-continue{display:block;margin-top:auto;padding:13px 16px;border-radius:12px;background:linear-gradient(105deg,#159fe9,#0869cf);color:#fff!important;text-align:center;text-decoration:none;font-weight:800}
+#subscription-page .payment-continue:focus-visible{outline:3px solid #063e79;outline-offset:3px}
+#subscription-page .plan-action{color:#315d80!important;background:#f4faff;border-color:#c7e1f7}
+#subscription-page .history-card{background:#fff!important;color:#12385f!important}
+#subscription-page .history-card strong,#subscription-page .history-card .metric{color:#092b55!important}
+#subscription-page .history-card small{color:#42698e!important}
+#subscription-page .notice{background:#f7fbff!important;color:#315d80!important;border-color:#b8d5ec!important}
+@media(max-width:850px){#subscription-page .plans-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:560px){#subscription-page .plans-grid{grid-template-columns:1fr}#subscription-page .plan-card{padding:20px}}
+</style>
+<script src="../admin/config.js"></script><script type="module" src="payments.js"></script>
+</head>
+<body>
+<main class="shell" id="subscription-page">
+<header class="top"><a class="brand" href="../index.html"><img class="brand-logo" src="../assets/brand/nextgen-logo.svg" alt="NEXTGEN"></a><a href="../index.html">← Dashboard</a></header>
+<div class="crumb">NEXTGEN / Account / Subscription Management</div>
+<section class="hero"><div><span class="eyebrow">YOUR WORKSPACE. YOUR PLAN.</span><h1>Subscription Management</h1><p>Choose the access level that matches your goals. Review plan benefits, select a billing term, and continue to a separate payment-instructions page for bKash, Nagad or Rocket.</p><span class="status" id="connectionStatus">CONNECTING TO SUPABASE</span></div><div class="orb">✦</div></section>
+<section class="section-head"><div><h2>Choose your plan</h2><p>Transparent BDT pricing · Longer subscriptions include additional savings.</p></div></section>
+<div id="plans" class="plans-grid"><article class="plan-card">Loading subscription plans…</article></div>
+<section class="section-head"><div><h2>Payment activity</h2><p>Your recent subscription payment requests and their review status.</p></div></section>
+<div id="paymentHistory" class="grid"><article class="feature">Loading payment history…</article></div>
+<div class="notice"><strong>Payment and feature availability:</strong> Payment submission is a manual review process, not an automated payment gateway. A submitted TrxID does not activate a subscription; access is granted only after verification. Never share your PIN, OTP or account password.</div>
+<footer class="footer"><span>© 2026 NEXTGEN</span><span>One Platform. Endless Possibilities.</span><span>Secure, account-scoped records</span></footer>
+</main><div class="toast" id="toast" role="status" aria-live="polite"></div>
+</body></html>
