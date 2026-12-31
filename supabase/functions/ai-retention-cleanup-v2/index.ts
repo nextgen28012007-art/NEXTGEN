@@ -6,19 +6,18 @@ const DAY_MS = 24 * 60 * 60 * 1000;
 
 Deno.serve(async (req: Request) => {
   if (req.method !== "POST") return new Response("Method not allowed", { status: 405 });
-  const expectedSecret = Deno.env.get("AI_RETENTION_CRON_SECRET");
   const suppliedSecret = req.headers.get("x-ai-retention-secret");
-  if (!expectedSecret || !suppliedSecret || suppliedSecret !== expectedSecret) {
-    return new Response("Unauthorized", { status: 401 });
-  }
-
   const url = Deno.env.get("SUPABASE_URL");
   const serviceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
-  if (!url || !serviceKey) return new Response("Cleanup service is not configured", { status: 503 });
+  if (!suppliedSecret || !url || !serviceKey) return new Response("Unauthorized", { status: 401 });
 
   const admin = createClient(url, serviceKey, {
     auth: { persistSession: false, autoRefreshToken: false },
   });
+  const { data: authorized, error: authorizationError } = await admin.rpc("ai_retention_authorize", {
+    p_secret: suppliedSecret,
+  });
+  if (authorizationError || authorized !== true) return new Response("Unauthorized", { status: 401 });
   const report = { conversationsDeleted: 0, educationImagesDeleted: 0, orphanImagesDeleted: 0, failures: 0 };
 
   const { data: expired, error: expiredError } = await admin.from("ai_conversations")
