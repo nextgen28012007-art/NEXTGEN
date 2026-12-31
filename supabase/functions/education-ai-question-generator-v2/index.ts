@@ -162,7 +162,9 @@ Deno.serve(async (req: Request) => {
   }
 
   const providerData = await providerResponse.json();
-  const providerUsage = Number(providerData.usage?.total_tokens ?? ((providerData.usage?.prompt_tokens ?? 0) + (providerData.usage?.completion_tokens ?? 0)));
+  const inputTokens = Number(providerData.usage?.prompt_tokens ?? 0);
+  const outputTokens = Number(providerData.usage?.completion_tokens ?? 0);
+  const providerUsage = Number(providerData.usage?.total_tokens ?? (inputTokens + outputTokens));
   let tokenBalance: number;
   try { tokenBalance = await settleTokens(admin, auth.user.id, reservation, providerUsage || reservation.reservedTokens); }
   catch (error) {
@@ -193,5 +195,5 @@ Deno.serve(async (req: Request) => {
     if (!removeError) await supabase.from("ai_attachments").delete().eq("id", imageId).eq("user_id", auth.user.id);
     else console.error("Could not remove temporary Education AI image.");
   }
-  return respond(200, { questions, generated_count: questions.length, modality: "text-and-image-input; text-output-only", tokens_used: providerUsage || reservation.reservedTokens, token_balance: tokenBalance, token_refill_per_hour: 50, token_max_balance: 1200 }, origin);
+  return respond(200, { questions, generated_count: questions.length, modality: "text-and-image-input; text-output-only", input_tokens: inputTokens, output_tokens: outputTokens, tokens_used: providerUsage || reservation.reservedTokens, token_balance: tokenBalance, token_refill_per_hour: 50, token_max_balance: 1200 }, origin);
 });
