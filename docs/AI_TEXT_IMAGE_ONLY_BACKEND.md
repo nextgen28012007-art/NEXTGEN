@@ -23,7 +23,8 @@ Education AI remains assessment-focused: it can generate original practice MCQs 
 
 - `supabase/migrations/20261231102500_ai_image_inputs.sql`
 - `supabase/functions/nextgen-ai-chat-v2/index.ts`
-- `supabase/functions/education-ai-question-generator-v2/index.ts`\n- `assets/js/ai-image-inputs-v2.js` (authenticated upload and discard helpers; UI hookup is still required)
+- `supabase/functions/education-ai-question-generator-v2/index.ts`
+- `assets/js/ai-image-inputs-v2.js` (authenticated upload and discard helpers; UI hookup is still required)
 
 ## Client upload contract (integration still required)
 
