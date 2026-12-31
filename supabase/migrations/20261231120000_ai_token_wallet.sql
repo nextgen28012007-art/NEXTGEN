@@ -61,7 +61,7 @@ begin
     v_wallet.debt_tokens := v_wallet.debt_tokens - v_pay_debt;
     v_earned := v_earned - v_pay_debt;
     v_wallet.balance := least(1200, v_wallet.balance + v_earned);
-    v_wallet.last_refill_at := v_wallet.last_refill_at + make_interval(secs => floor(v_elapsed_seconds / 72) * 72);
+    v_wallet.last_refill_at := v_wallet.last_refill_at + make_interval(secs => (floor(v_elapsed_seconds / 72) * 72)::double precision);
   end if;
 
   if v_wallet.balance >= 1200 and v_wallet.debt_tokens = 0 then
