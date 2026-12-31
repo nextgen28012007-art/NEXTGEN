@@ -80,7 +80,10 @@ async function callOpenAI(apiKey: string, messages: ChatMessage[], image: { mime
   const data = await response.json();
   const answer = data.choices?.[0]?.message?.content;
   if (typeof answer !== "string" || !answer.trim()) throw new Error("OpenAI returned an empty response");
-  return { answer: answer.trim(), model: "gpt-4o-mini", provider: "openai", usageTokens: Number(data.usage?.total_tokens ?? ((data.usage?.prompt_tokens ?? 0) + (data.usage?.completion_tokens ?? 0))) };
+  const inputTokens = Number(data.usage?.prompt_tokens ?? 0);
+  const outputTokens = Number(data.usage?.completion_tokens ?? 0);
+  const usageTokens = Number(data.usage?.total_tokens ?? (inputTokens + outputTokens));
+  return { answer: answer.trim(), model: "gpt-4o-mini", provider: "openai", inputTokens, outputTokens, usageTokens };
 }
 
 async function callGemini(apiKey: string, messages: ChatMessage[], image: { mime: string; base64: string } | undefined, maxOutputTokens: number) {
@@ -110,7 +113,10 @@ async function callGemini(apiKey: string, messages: ChatMessage[], image: { mime
   const data = await response.json();
   const answer = data.candidates?.[0]?.content?.parts?.map((p: { text?: string }) => p.text ?? "").join("").trim();
   if (typeof answer !== "string" || !answer) throw new Error("Gemini returned an empty response");
-  return { answer, model: "gemini-2.5-flash", provider: "gemini", usageTokens: Number(data.usageMetadata?.totalTokenCount ?? ((data.usageMetadata?.promptTokenCount ?? 0) + (data.usageMetadata?.candidatesTokenCount ?? 0))) };
+  const inputTokens = Number(data.usageMetadata?.promptTokenCount ?? 0);
+  const outputTokens = Number(data.usageMetadata?.candidatesTokenCount ?? 0);
+  const usageTokens = Number(data.usageMetadata?.totalTokenCount ?? (inputTokens + outputTokens));
+  return { answer, model: "gemini-2.5-flash", provider: "gemini", inputTokens, outputTokens, usageTokens };
 }
 
 Deno.serve(async (req: Request) => {
@@ -213,7 +219,7 @@ Deno.serve(async (req: Request) => {
     }, origin);
   }
 
-  let completion: { answer: string; model: string; provider: string; usageTokens: number } | null = null;
+  let completion: { answer: string; model: string; provider: string; inputTokens: number; outputTokens: number; usageTokens: number } | null = null;
   if (openaiKey) {
     try { completion = await callOpenAI(openaiKey, messages, image, reservationResult.outputTokens); }
     catch (error) { console.error("Primary AI provider failed:", error instanceof Error ? error.message : "unknown error"); }
@@ -244,5 +250,5 @@ Deno.serve(async (req: Request) => {
   await supabase.from("ai_conversations").update({ updated_at: new Date().toISOString() })
     .eq("id", conversationId).eq("user_id", auth.user.id);
 
-  return reply(200, { answer: completion.answer, model: completion.model, provider: completion.provider, tokens_used: completion.usageTokens || reservation.reservedTokens, token_balance: tokenBalance, token_refill_per_hour: 50, token_max_balance: 1200 }, origin);
+  return reply(200, { answer: completion.answer, model: completion.model, provider: completion.provider, input_tokens: completion.inputTokens, output_tokens: completion.outputTokens, tokens_used: completion.usageTokens || reservation.reservedTokens, token_balance: tokenBalance, token_refill_per_hour: 50, token_max_balance: 1200 }, origin);
 });
