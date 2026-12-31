@@ -85,7 +85,7 @@ Deno.serve(async (req: Request) => {
       !["school", "college", "polytechnic", "university", "skills", "courses"].includes(track) ||
       level.length > 80 || !Number.isInteger(count) || count < 1 || count > MAX_QUESTIONS ||
       !["easy", "medium", "hard", "mixed"].includes(difficulty) ||
-      false) {
+      ) {
     return respond(400, { error: "Check topic, subject, track, level, difficulty and question count (1–10)." }, origin);
   }
 
