@@ -76,33 +76,41 @@ Deno.serve(async (req: Request) => {
   const level = String(input.level ?? "").trim();
   const difficulty = String(input.difficulty ?? "mixed");
   const count = Number(input.count ?? 5);
-  const imageId = input.image_attachment_id == null ? "" : String(input.image_attachment_id);
+  const rawImageIds = Array.isArray(input.image_attachment_ids) ? input.image_attachment_ids : (input.image_attachment_id ? [input.image_attachment_id] : []);
+  const imageIds = rawImageIds.map((value) => String(value));
+  if (imageIds.length > 4 || imageIds.some((id) => !/^[0-9a-f-]{36}$/i.test(id))) {
+    return respond(400, { error: "Choose no more than four valid images." }, origin);
+  }
   if (topic.length < 3 || topic.length > 240 || subject.length < 2 || subject.length > 100 ||
       !["school", "college", "polytechnic", "university", "skills", "courses"].includes(track) ||
       level.length > 80 || !Number.isInteger(count) || count < 1 || count > MAX_QUESTIONS ||
       !["easy", "medium", "hard", "mixed"].includes(difficulty) ||
-      (imageId && !/^[0-9a-f-]{36}$/i.test(imageId))) {
+      false) {
     return respond(400, { error: "Check topic, subject, track, level, difficulty and question count (1–10)." }, origin);
   }
 
-  let image: { mime: string; base64: string } | undefined;
-  let imagePath: string | undefined;
-  if (imageId) {
-    const { data: attachment, error } = await supabase.from("ai_attachments")
-      .select("storage_path,mime_type,byte_size")
-      .eq("id", imageId).eq("user_id", auth.user.id).eq("purpose", "education_question_generation").maybeSingle();
-    if (error || !attachment || attachment.byte_size > MAX_IMAGE_BYTES ||
-        !["image/jpeg", "image/png", "image/webp"].includes(attachment.mime_type) ||
-        !String(attachment.storage_path).startsWith(`${auth.user.id}/`)) {
-      return respond(404, { error: "The uploaded Education image was not found or is invalid." }, origin);
+  const images: { mime: string; base64: string }[] = [];
+  const imagePaths: string[] = [];
+  if (imageIds.length) {
+    const { data: attachments, error } = await supabase.from("ai_attachments")
+      .select("id,storage_path,mime_type,byte_size")
+      .in("id", imageIds).eq("user_id", auth.user.id).eq("purpose", "education_question_generation");
+    if (error || !attachments || attachments.length !== imageIds.length) {
+      return respond(404, { error: "One or more uploaded Education images were not found." }, origin);
     }
-    const { data: file, error: fileError } = await supabase.storage.from("ai-inputs").download(attachment.storage_path);
-    if (fileError || !file) return respond(404, { error: "The uploaded image is unavailable." }, origin);
-    const bytes = new Uint8Array(await file.arrayBuffer());
-    if (bytes.byteLength === 0 || bytes.byteLength > MAX_IMAGE_BYTES) return respond(413, { error: "The image must be 1 MB or smaller." }, origin);
-    if (!hasImageSignature(bytes, attachment.mime_type)) return respond(415, { error: "The uploaded file is not a valid image." }, origin);
-    image = { mime: attachment.mime_type, base64: toBase64(bytes) };
-    imagePath = attachment.storage_path;
+    for (const attachment of attachments) {
+      if (attachment.byte_size > MAX_IMAGE_BYTES || !["image/jpeg", "image/png", "image/webp"].includes(attachment.mime_type) ||
+          !String(attachment.storage_path).startsWith(`${auth.user.id}/`)) {
+        return respond(404, { error: "An uploaded Education image is invalid." }, origin);
+      }
+      const { data: file, error: fileError } = await supabase.storage.from("ai-inputs").download(attachment.storage_path);
+      if (fileError || !file) return respond(404, { error: "An uploaded image is unavailable." }, origin);
+      const bytes = new Uint8Array(await file.arrayBuffer());
+      if (bytes.byteLength === 0 || bytes.byteLength > MAX_IMAGE_BYTES) return respond(413, { error: "Each image must be 1 MB or smaller." }, origin);
+      if (!hasImageSignature(bytes, attachment.mime_type)) return respond(415, { error: "An uploaded file is not a valid image." }, origin);
+      images.push({ mime: attachment.mime_type, base64: toBase64(bytes) });
+      imagePaths.push(attachment.storage_path);
+    }
   }
 
   const system = [
@@ -120,7 +128,7 @@ Deno.serve(async (req: Request) => {
   if (!serviceKey) return respond(503, { error: "AI token service is not configured." }, origin);
   const admin = createClient(supabaseUrl, serviceKey, { auth: { persistSession: false, autoRefreshToken: false } });
   const outputBudget = Math.min(700, 100 + count * 60);
-  const creditCharge = image ? 50 : 20;
+  const creditCharge = images.length ? 50 + (images.length - 1) * 30 : 20;
   const reservationResult = await reserveCredits(admin, auth.user.id, creditCharge);
   if (!reservationResult.allowed) return respond(429, {
     error: `Not enough AI credits. This request requires ${creditCharge} credits. Credits refill by 50 per hour, up to 1,200.`,
@@ -136,7 +144,7 @@ Deno.serve(async (req: Request) => {
   }
 
   const content: unknown[] = [{ type: "text", text: userText }];
-  if (image) content.push({ type: "image_url", image_url: { url: `data:${image.mime};base64,${image.base64}`, detail: "low" } });
+  for (const image of images) content.push({ type: "image_url", image_url: { url: `data:${image.mime};base64,${image.base64}`, detail: "low" } });
 
   let providerResponse: Response;
   try {
@@ -192,10 +200,10 @@ Deno.serve(async (req: Request) => {
     return respond(503, { error: "Education AI completed generation but token accounting needs a retry. Check your balance before retrying." }, origin);
   }
 
-  if (imagePath) {
-    const { error: removeError } = await supabase.storage.from("ai-inputs").remove([imagePath]);
-    if (!removeError) await supabase.from("ai_attachments").delete().eq("id", imageId).eq("user_id", auth.user.id);
-    else console.error("Could not remove temporary Education AI image.");
+  if (imagePaths.length) {
+    const { error: removeError } = await supabase.storage.from("ai-inputs").remove(imagePaths);
+    if (!removeError) await supabase.from("ai_attachments").delete().in("id", imageIds).eq("user_id", auth.user.id);
+    else console.error("Could not remove temporary Education AI images.");
   }
   return respond(200, { questions, generated_count: questions.length, modality: "text-and-image-input; text-output-only", input_tokens: inputTokens, output_tokens: outputTokens, credits_charged: reservation.reservedCredits, provider_tokens_used: providerUsage, token_balance: tokenBalance, token_unit: "credits", token_refill_per_hour: 50, token_max_balance: 1200 }, origin);
 });
