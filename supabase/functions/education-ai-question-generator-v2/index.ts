@@ -18,6 +18,17 @@ function respond(status: number, body: Record<string, unknown>, origin: string |
   return new Response(JSON.stringify(body), { status, headers: h });
 }
 
+function hasImageSignature(bytes: Uint8Array, mime: string) {
+  if (mime === "image/jpeg") return bytes.length >= 3 && bytes[0] === 0xff && bytes[1] === 0xd8 && bytes[2] === 0xff;
+  if (mime === "image/png") return bytes.length >= 8 &&
+    bytes[0] === 0x89 && bytes[1] === 0x50 && bytes[2] === 0x4e && bytes[3] === 0x47 &&
+    bytes[4] === 0x0d && bytes[5] === 0x0a && bytes[6] === 0x1a && bytes[7] === 0x0a;
+  if (mime === "image/webp") return bytes.length >= 12 &&
+    String.fromCharCode(...bytes.subarray(0, 4)) === "RIFF" &&
+    String.fromCharCode(...bytes.subarray(8, 12)) === "WEBP";
+  return false;
+}
+
 function toBase64(bytes: Uint8Array) {
   let binary = "";
   for (let i = 0; i < bytes.length; i += 0x8000) binary += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
@@ -84,6 +95,7 @@ Deno.serve(async (req: Request) => {
     if (fileError || !file) return respond(404, { error: "The uploaded image is unavailable." }, origin);
     const bytes = new Uint8Array(await file.arrayBuffer());
     if (bytes.byteLength === 0 || bytes.byteLength > MAX_IMAGE_BYTES) return respond(413, { error: "The image must be 1 MB or smaller." }, origin);
+    if (!hasImageSignature(bytes, attachment.mime_type)) return respond(415, { error: "The uploaded file is not a valid image." }, origin);
     image = { mime: attachment.mime_type, base64: toBase64(bytes) };
     imagePath = attachment.storage_path;
   }
