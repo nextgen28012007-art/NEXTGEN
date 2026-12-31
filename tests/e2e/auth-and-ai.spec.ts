@@ -68,6 +68,7 @@ test.describe("Authenticated account and AI chat", () => {
     });
     await signIn(page, "ai");
     await expect(page.locator(".status-pill")).toContainText("Supabase cloud sync");
+    await expect(page.locator("#promptInput")).toHaveAttribute("maxlength", "8000");
     await page.locator("#promptInput").fill(marker);
     await page.locator("#sendButton").click();
     await expect(page.locator("#messages")).toContainText(marker);
@@ -81,6 +82,7 @@ test.describe("Authenticated account and AI chat", () => {
     await page.getByRole("button", { name: /Delete current cloud chat/ }).click();
     await expect(page.locator("#historyList")).not.toContainText(marker);
   });
+
   test("payment plans and payment history load for the signed-in user", async ({ page }) => {
     await signIn(page, "payments");
     await expect(page.locator("#connectionStatus")).toContainText("SUPABASE CONNECTED");
