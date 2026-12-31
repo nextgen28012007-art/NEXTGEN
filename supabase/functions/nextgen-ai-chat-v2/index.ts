@@ -164,7 +164,8 @@ Deno.serve(async (req: Request) => {
   const newestFirstMessages: ChatMessage[] = [...chronologicalHistory].reverse().map((item) => {
     const content = String(item.content ?? "").slice(0, MAX_MESSAGE_CHARS).slice(-remainingContext);
     remainingContext = Math.max(0, remainingContext - content.length);
-    return { role: item.role === "assistant" ? "assistant" : "user", content };
+    const role: ChatMessage["role"] = item.role === "assistant" ? "assistant" : "user";
+    return { role, content };
   }).filter((item) => item.content.length > 0);
   const messages = newestFirstMessages.reverse();
   const latest = messages[messages.length - 1];
