@@ -1,0 +1,30 @@
+name: NEXTGEN Text-Image AI Backend Checks
+
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - "supabase/functions/nextgen-ai-chat-v2/**"
+      - "supabase/functions/education-ai-question-generator-v2/**"
+      - "assets/js/ai-image-inputs-v2.js"
+      - "supabase/migrations/20261231102500_ai_image_inputs.sql"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  deno-typecheck:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v5
+      - uses: denoland/setup-deno@v2
+        with:
+          deno-version: v2.x
+      - name: Type-check NEXTGEN AI Edge Function
+        run: deno check supabase/functions/nextgen-ai-chat-v2/index.ts
+      - name: Type-check Education AI Edge Function
+        run: deno check supabase/functions/education-ai-question-generator-v2/index.ts
+      - name: Check browser image-upload helper syntax
+        run: node --input-type=module --check < assets/js/ai-image-inputs-v2.js
