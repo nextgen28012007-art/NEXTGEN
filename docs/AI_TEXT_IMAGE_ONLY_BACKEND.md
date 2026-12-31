@@ -28,7 +28,7 @@ Education AI remains assessment-focused: it can generate original practice MCQs 
 
 ## Scheduled worker configuration
 
-Deploy the worker only after reviewing it in a non-production project. Configure the server-side Edge Function secret `AI_RETENTION_CRON_SECRET`. Then schedule the function every 5 minutes using Supabase Cron and Vault; keep the secret in Vault and pass it in the `x-ai-retention-secret` header. Do not place the secret in client code, repository files, or SQL source control. Check the Supabase Cron run history and function logs after setup.
+Deploy the worker only after reviewing it in a non-production project. Configure the server-side Edge Function secret `AI_RETENTION_CRON_SECRET`. Because this worker authenticates with that high-entropy header itself, deploy only this function with JWT verification disabled (`supabase functions deploy ai-retention-cleanup-v2 --no-verify-jwt`). Do not disable JWT verification on the user-facing AI functions. Then schedule the worker every 5 minutes using Supabase Cron and Vault; keep the secret in Vault and pass it in the `x-ai-retention-secret` header. Do not place the secret in client code, repository files, or SQL source control. Check the Supabase Cron run history and function logs after setup.
 
 Example schedule (after creating Vault secret `ai_retention_cron_secret` and storing the project URL as `project_url`):
 
