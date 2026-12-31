@@ -22,6 +22,7 @@ on:
       - "assets/js/ai-image-inputs-v2.js"
       - "supabase/migrations/20261231102500_ai_image_inputs.sql"
       - "supabase/migrations/20261231052543_fix_public_rpc_security_invoker.sql"
+      - "supabase/migrations/20261231053000_grant_private_schema_usage_to_authenticated.sql"
   workflow_dispatch:
 
 permissions:
