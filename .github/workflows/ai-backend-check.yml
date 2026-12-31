@@ -1,6 +1,8 @@
 name: NEXTGEN Text-Image AI Backend Checks
 
 on:
+  push:
+    branches: [feature/text-image-only-ai-backend]
   pull_request:
     branches: [main]
     paths:
@@ -13,6 +15,7 @@ on:
       - "assets/js/ai-token-wallet-v2.js"
       - "assets/js/ai-chat-v2.js"
       - "assets/js/education-ai-v2.js"
+      - "tests/ai-credit-policy.test.ts"
       - "ai/chat-v2.html"
       - "education/ai-practice-v2.html"
       - "supabase/migrations/20261231113000_ai_conversation_retention.sql"
