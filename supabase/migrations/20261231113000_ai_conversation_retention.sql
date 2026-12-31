@@ -2,10 +2,10 @@
 -- inactivity cleanup is the fallback when a tab/app is killed unexpectedly.
 alter table public.ai_conversations
   add column if not exists last_activity_at timestamptz not null default now(),
-  add column if not exists expires_at timestamptz not null default (now() + interval '30 minutes');
+  add column if not exists expires_at timestamptz null;
 
 create index if not exists ai_conversations_expiry_idx
-  on public.ai_conversations (expires_at);
+  on public.ai_conversations (expires_at) where expires_at is not null;
 
 create or replace function public.refresh_ai_conversation_expiry()
 returns trigger
