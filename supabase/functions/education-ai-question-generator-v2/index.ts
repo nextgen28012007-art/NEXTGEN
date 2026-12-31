@@ -119,7 +119,7 @@ Deno.serve(async (req: Request) => {
   const serviceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
   if (!serviceKey) return respond(503, { error: "AI token service is not configured." }, origin);
   const admin = createClient(supabaseUrl, serviceKey, { auth: { persistSession: false, autoRefreshToken: false } });
-  const outputBudget = Math.min(900, 150 + count * 75);
+  const outputBudget = Math.min(700, 100 + count * 60);
   const estimatedInput = estimatePromptTokens(system + userText, !!image);
   const reservationResult = await reserveTokens(admin, auth.user.id, estimatedInput, outputBudget);
   if (!reservationResult.allowed) return respond(429, {
