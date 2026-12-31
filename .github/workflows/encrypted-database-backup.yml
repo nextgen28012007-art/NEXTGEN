@@ -1,0 +1,96 @@
+name: NEXTGEN Encrypted Database Backup
+
+on:
+  workflow_dispatch:
+  schedule:
+    # Weekly backup; GitHub schedules use UTC.
+    - cron: "17 2 * * 0"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: nextgen-encrypted-db-backup
+  cancel-in-progress: false
+
+jobs:
+  backup:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: read
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+
+      - name: Set up Supabase CLI
+        uses: supabase/setup-cli@v1
+        with:
+          version: 3.6.0
+
+      - name: Export, encrypt, and verify database backup
+        shell: bash
+        env:
+          SUPABASE_DB_URL: ${{ secrets.SUPABASE_DB_URL }}
+          BACKUP_ENCRYPTION_PASSPHRASE: ${{ secrets.BACKUP_ENCRYPTION_PASSPHRASE }}
+        run: |
+          set -euo pipefail
+          set +x
+
+          if [[ -z "${SUPABASE_DB_URL:-}" || -z "${BACKUP_ENCRYPTION_PASSPHRASE:-}" ]]; then
+            echo "::error::Add the SUPABASE_DB_URL and BACKUP_ENCRYPTION_PASSPHRASE repository Actions secrets before running this workflow."
+            exit 1
+          fi
+
+          stamp="$(date -u +%Y%m%dT%H%M%SZ)"
+          archive="nextgen-db-backup-${stamp}.tar.gz"
+          encrypted="${archive}.gpg"
+          passphrase_file="$RUNNER_TEMP/nextgen-backup-passphrase"
+          verify_file="$RUNNER_TEMP/nextgen-db-backup.verify.tar.gz"
+
+          cleanup() {
+            rm -f roles.sql schema.sql data.sql "$archive" "$passphrase_file" "$verify_file"
+          }
+          trap cleanup EXIT
+
+          # Supabase CLI applies Supabase-aware filtering. Do not replace this
+          # with raw pg_dump, which can fail on managed Supabase schemas.
+          supabase db dump --remote="$SUPABASE_DB_URL" -f roles.sql --role-only
+          supabase db dump --remote="$SUPABASE_DB_URL" -f schema.sql
+          supabase db dump --remote="$SUPABASE_DB_URL" -f data.sql --data-only --use-copy \
+            -x storage.buckets_vectors -x storage.vector_indexes -x storage.buckets_analytics
+
+          test -s roles.sql
+          test -s schema.sql
+          test -s data.sql
+
+          tar -czf "$archive" roles.sql schema.sql data.sql
+          printf '%s' "$BACKUP_ENCRYPTION_PASSPHRASE" > "$passphrase_file"
+          chmod 600 "$passphrase_file"
+
+          gpg --batch --yes --no-symkey-cache --pinentry-mode loopback \
+            --passphrase-file "$passphrase_file" --symmetric --cipher-algo AES256 \
+            --output "$encrypted" "$archive"
+
+          test -s "$encrypted"
+          gpg --batch --yes --no-symkey-cache --pinentry-mode loopback \
+            --passphrase-file "$passphrase_file" --decrypt "$encrypted" > "$verify_file"
+          tar -tzf "$verify_file" | grep -Fxq roles.sql
+          tar -tzf "$verify_file" | grep -Fxq schema.sql
+          tar -tzf "$verify_file" | grep -Fxq data.sql
+
+          sha256sum "$encrypted" > "${encrypted}.sha256"
+          echo "Encrypted database export completed and archive integrity was checked." >> "$GITHUB_STEP_SUMMARY"
+          echo "The artifact contains encrypted SQL exports only; it is not a Supabase-managed restore point." >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Upload encrypted backup artifact
+        uses: actions/upload-artifact@v6
+        with:
+          name: nextgen-encrypted-db-backup-${{ github.run_id }}
+          path: |
+            nextgen-db-backup-*.tar.gz.gpg
+            nextgen-db-backup-*.tar.gz.gpg.sha256
+          if-no-files-found: error
+          retention-days: 30
