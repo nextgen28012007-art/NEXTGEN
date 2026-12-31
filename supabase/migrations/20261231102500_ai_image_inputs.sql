@@ -21,8 +21,9 @@ create table if not exists public.ai_attachments (
   )
 );
 
-create unique index if not exists ai_attachments_one_image_per_message_idx
-  on public.ai_attachments(message_id)
+drop index if exists public.ai_attachments_one_image_per_message_idx;
+create index if not exists ai_attachments_message_lookup_idx
+  on public.ai_attachments(message_id, created_at)
   where message_id is not null;
 
 create index if not exists ai_attachments_user_created_idx
