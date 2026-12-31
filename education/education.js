@@ -1,41 +1,94 @@
 import { createClient } from "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm";
-const cfg=window.NEXTGEN_SUPABASE_CONFIG||{},sb=createClient(cfg.url,cfg.publishableKey);
-const courses=[
-{id:"math8",title:"Mathematics — Class 8",level:"School",subject:"Mathematics",icon:"∑",desc:"Build confidence with numbers, algebra, geometry and problem solving.",lessons:["Number systems and operations","Algebraic expressions","Linear equations","Geometry basics"],quiz:[["What is 12 × 8?",["84","96","108"],1],["If x + 5 = 12, x = ?",["5","7","17"],1]]},
-{id:"science9",title:"General Science — Class 9",level:"School",subject:"Science",icon:"⚛",desc:"Explore matter, energy, living systems and scientific thinking.",lessons:["Science and measurement","Structure of matter","Energy around us","Living organisms"],quiz:[["Which is the basic unit of life?",["Atom","Cell","Tissue"],1],["Water's chemical formula is:",["CO₂","O₂","H₂O"],2]]},
-{id:"english11",title:"English Communication",level:"College",subject:"English",icon:"文",desc:"Practice grammar, vocabulary, reading and everyday communication.",lessons:["Parts of speech","Sentence structure","Tense and verbs","Reading comprehension"],quiz:[["She ___ to school.",["go","goes","going"],1],["A synonym of begin is:",["Start","Finish","Close"],0]]},
-{id:"cst",title:"Computer Fundamentals — Diploma",level:"Diploma",subject:"Computer Science",icon:"⌘",desc:"Understand computer systems, data, hardware and software foundations.",lessons:["Introduction to computers","Input and output devices","Memory and storage","Operating systems"],quiz:[["Which component executes instructions?",["CPU","Monitor","Keyboard"],0],["Which is an input device?",["Speaker","Keyboard","Projector"],1]]},
-{id:"web",title:"Web Development Starter",level:"Skills",subject:"Programming",icon:"〈/〉",desc:"Start building web pages with HTML, CSS and JavaScript fundamentals.",lessons:["How the web works","HTML page structure","CSS styling basics","JavaScript interaction"],quiz:[["Which language structures a web page?",["HTML","CSS","SQL"],0],["Which CSS property changes text colour?",["font-style","color","display"],1]]},
-{id:"physics",title:"Physics Foundations — University",level:"University",subject:"Physics",icon:"◉",desc:"Review motion, forces, energy and foundational physical principles.",lessons:["Units and dimensions","Motion in one dimension","Newton's laws","Work and energy"],quiz:[["SI unit of force is:",["Joule","Newton","Watt"],1],["Speed is distance divided by:",["Time","Mass","Force"],0]]}
-];
-const $=id=>document.getElementById(id);let user=null,state={enrolled:[],done:{},scores:[]},level="All";
-function toast(s){const t=$("toast");t.textContent=s;t.classList.add("show");setTimeout(()=>t.classList.remove("show"),2200)}
-async function init(){loadVideoClasses();coursesView();stats();const {data,error}=await sb.auth.getUser();user=data?.user;if(error||!user){$("myCourses").textContent="Please sign in to enroll and sync your learning progress.";const a=document.createElement("a");a.href="../account/auth.html";a.textContent="Sign in";$("myCourses").append(a);return}await loadState();coursesView();stats();mine()}
-async function loadState(){const [en,pr,sc]=await Promise.all([sb.from("education_enrollments").select("course_id").eq("user_id",user.id),sb.from("education_lesson_progress").select("course_id,lesson_index").eq("user_id",user.id),sb.from("education_quiz_attempts").select("course_id,score,attempted_at").eq("user_id",user.id).order("attempted_at",{ascending:false})]);const err=[en.error,pr.error,sc.error].find(Boolean);if(err){toast("Could not load learning data: "+err.message);return}state.enrolled=(en.data||[]).map(x=>x.course_id);state.done={};(pr.data||[]).forEach(x=>(state.done[x.course_id]??=[]).push(x.lesson_index));state.scores=(sc.data||[]).map(x=>({course:x.course_id,percent:x.score,at:x.attempted_at}))}
-async function enroll(id){const {error}=await sb.from("education_enrollments").upsert({user_id:user.id,course_id:id},{onConflict:"user_id,course_id",ignoreDuplicates:true});if(error)throw error;if(!state.enrolled.includes(id))state.enrolled.push(id)}
-async function markDone(id,index){const {error}=await sb.from("education_lesson_progress").upsert({user_id:user.id,course_id:id,lesson_index:index},{onConflict:"user_id,course_id,lesson_index",ignoreDuplicates:true});if(error)throw error;state.done[id]=state.done[id]||[];if(!state.done[id].includes(index))state.done[id].push(index)}
-
-async function loadVideoClasses(){
- const root=$("classVideoGrid");if(!root)return;
- const {data,error}=await sb.from("education_classes").select("id,title,subject,semester,description,youtube_url,video_id,sort_order").eq("is_published",true).order("sort_order",{ascending:true}).order("created_at",{ascending:false});
- root.replaceChildren();
- if(error){const e=document.createElement("div");e.className="empty";e.textContent="Video classes could not be loaded right now.";root.append(e);return}
- if(!data?.length){const e=document.createElement("div");e.className="empty";e.textContent="No video classes have been published yet. Please check back soon.";root.append(e);return}
- data.forEach(item=>{
-  const card=document.createElement("article");card.className="video-class-card";
-  const frame=document.createElement("iframe");frame.src="https://www.youtube-nocookie.com/embed/"+encodeURIComponent(item.video_id);frame.title=item.title;frame.loading="lazy";frame.referrerPolicy="strict-origin-when-cross-origin";frame.allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share";frame.allowFullscreen=true;
-  const title=document.createElement("h3");title.textContent=item.title;
-  const meta=document.createElement("div");meta.className="video-class-meta";meta.textContent=[item.subject,item.semester].filter(Boolean).join(" · ");
-  const desc=document.createElement("p");desc.textContent=item.description||"";
-  const link=document.createElement("a");link.href=item.youtube_url;link.target="_blank";link.rel="noopener noreferrer";link.className="video-watch-link";link.textContent="Watch on YouTube ↗";
-  card.append(frame,title,meta,desc,link);root.append(card);
- });
+const cfg=window.NEXTGEN_SUPABASE_CONFIG||{};
+const sb=cfg.url&&cfg.publishableKey?createClient(cfg.url,cfg.publishableKey):null;
+const $=id=>document.getElementById(id);
+const levels=["All","School","College","Polytechnic","University","Skills","Online Courses"];
+let user=null,level="All",courses=[],classes=[],memberships=[];
+function toast(message){const el=$("toast");el.textContent=message;el.classList.add("show");setTimeout(()=>el.classList.remove("show"),2400)}
+function node(tag,cls,text){const el=document.createElement(tag);if(cls)el.className=cls;if(text!==undefined)el.textContent=text;return el}
+function empty(parent,message){parent.replaceChildren(node("div","empty",message))}
+function roleLabel(role){return ({student:"Student workspace",teacher:"Teacher workspace",institution_admin:"Institution admin workspace",owner:"NEXTGEN Owner workspace"})[role]||"Education workspace"}
+function renderWorkspaces(){
+ const root=$("workspaceGrid");root.replaceChildren();
+ const roles=new Set(memberships.map(x=>x.role));
+ if(user)roles.add("student");
+ if(user&&roles.has("owner"))roles.add("institution_admin");
+ const items=[["student","Student workspace","Courses, assignments, exams, results, progress and temporary Education AI sessions.","student/","◉"],["teacher","Teacher workspace","Manage courses, lessons, assignments, exams and results.","teacher/","✎"],["institution_admin","Institution workspace","Manage institution profile, memberships and academic structure.","institutions/","▦"],["owner","NEXTGEN Owner workspace","Platform-level oversight and Education configuration.","institutions/","◆"]];
+ const visible=items.filter(x=>roles.has(x[0]));
+ $("syncOfficialClasses").hidden=!roles.has("owner");
+ if(!visible.length){empty(root,"Sign in to access Education. Your Student workspace will use your existing NEXTGEN account.");return}
+ visible.forEach(([role,title,desc,href,icon])=>{const card=node("article","workspace-card");card.append(node("span","role-icon",icon),node("h3","",title),node("p","",desc));const link=node("a","", "Open workspace →");link.href=href;card.append(link);root.append(card)});
+ $("roleCount").textContent=visible.length;
+}
+function renderCourses(){
+ const root=$("courseGrid"),q=$("courseSearch").value.trim().toLowerCase();root.replaceChildren();
+ const found=courses.filter(c=>(level==="All"||c.education_level===level)&&[c.title,c.subject,c.description,c.education_level].join(" ").toLowerCase().includes(q));
+ if(!found.length){empty(root,"No published courses found for this filter.");return}
+ found.forEach(c=>{const card=node("article","course-card");card.append(node("span","tag",c.education_level||"Course"),node("div","subject",(c.subject||"GENERAL").toUpperCase()),node("h3","",c.title),node("p","",c.description||"Course details will be available soon."));const meta=node("p","",[(c.course_code||""),c.delivery_mode||"Self-paced"].filter(Boolean).join(" · "));card.append(meta);const btn=node("a","course-open","View course →");btn.href="course-details/?id="+encodeURIComponent(c.id);card.append(btn);root.append(card)});
+}
+function renderClasses(){
+ const root=$("classGrid");root.replaceChildren();
+ if(!classes.length){empty(root,"No video classes have been published yet.");return}
+ classes.forEach(item=>{const card=node("article","class-card");const frame=node("iframe");frame.src="https://www.youtube-nocookie.com/embed/"+encodeURIComponent(item.video_id);frame.title=item.title;frame.loading="lazy";frame.referrerPolicy="strict-origin-when-cross-origin";frame.allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share";frame.allowFullscreen=true;card.append(frame,node("h3","",item.title),node("p","",[item.subject,item.chapter].filter(Boolean).join(" · ")));const a=node("a","", "Watch on YouTube ↗");a.href="https://www.youtube.com/watch?v="+encodeURIComponent(item.video_id);a.target="_blank";a.rel="noopener noreferrer";card.append(a);root.append(card)});
 }
 
-function stats(){$("courseCount").textContent=courses.length;$("completedCount").textContent=Object.values(state.done).reduce((n,a)=>n+a.length,0);$("quizCount").textContent=state.scores.length?Math.round(state.scores.reduce((n,x)=>n+x.percent,0)/state.scores.length)+"%":"0%";$("studyCount").textContent=state.enrolled.length}
-function coursesView(){const q=$("courseSearch").value.toLowerCase().trim(),root=$("courseGrid");root.replaceChildren();courses.filter(c=>(level==="All"||c.level===level)&&[c.title,c.subject,c.desc,c.level].join(" ").toLowerCase().includes(q)).forEach(c=>{const card=document.createElement("article");card.className="course";const top=document.createElement("div");top.className="course-top";const badge=document.createElement("span");badge.textContent=c.level;const ico=document.createElement("i");ico.textContent=c.icon;top.append(badge,ico);const body=document.createElement("div");body.className="course-body";const sub=document.createElement("small");sub.textContent=c.subject.toUpperCase();const h=document.createElement("h3");h.textContent=c.title;const p=document.createElement("p");p.textContent=c.desc;const meta=document.createElement("div");meta.className="meta";meta.textContent=c.lessons.length+" lessons · Sample course";const btn=document.createElement("button");btn.textContent=state.enrolled.includes(c.id)?"Continue learning":"View course";btn.onclick=()=>openCourse(c.id);body.append(sub,h,p,meta,btn);card.append(top,body);root.append(card)});if(!root.children.length){const e=document.createElement("div");e.className="empty";e.textContent="No courses match your search.";root.append(e)}}
-function mine(){const root=$("myCourses");root.replaceChildren();if(!state.enrolled.length){const e=document.createElement("div");e.className="empty";e.textContent="You have not enrolled in a course yet. Choose a course above to get started.";root.append(e);return}state.enrolled.forEach(id=>{const c=courses.find(x=>x.id===id);if(!c)return;const n=(state.done[id]||[]).length,p=Math.round(n/c.lessons.length*100),card=document.createElement("article");card.className="progress-card";const h=document.createElement("strong");h.textContent=c.title;const small=document.createElement("small");small.textContent=n+" of "+c.lessons.length+" lessons completed · "+p+"%";const bar=document.createElement("div");bar.className="bar";const fill=document.createElement("span");fill.style.width=p+"%";bar.append(fill);const btn=document.createElement("button");btn.textContent="Open course →";btn.onclick=()=>openCourse(id);card.append(h,small,bar,btn);root.append(card)})}
-function show(){$("courseModal").hidden=false}function close(){$("courseModal").hidden=true}
-async function openCourse(id){if(!user){toast("Sign in to enroll and track course progress.");return}const c=courses.find(x=>x.id===id);try{await enroll(id)}catch(e){toast("Enrollment failed: "+e.message);return}const done=state.done[id]||[];$("modalContent").replaceChildren();const title=document.createElement("h2");title.id="modalTitle";title.textContent=c.title;const desc=document.createElement("p");desc.textContent=c.desc;const heading=document.createElement("h3");heading.textContent="Course lessons";const list=document.createElement("div");list.className="lesson-list";c.lessons.forEach((name,i)=>{const row=document.createElement("div");row.className="lesson";const label=document.createElement("span");label.textContent=(done.includes(i)?"✓ ":"")+(i+1)+". "+name;const btn=document.createElement("button");btn.textContent=done.includes(i)?"Completed":"Mark complete";btn.disabled=done.includes(i);btn.onclick=async()=>{try{await markDone(id,i);await openCourse(id);toast("Lesson progress synced.")}catch(e){toast("Could not save progress: "+e.message)}};row.append(label,btn);list.append(row)});const quiz=document.createElement("button");quiz.className="action";quiz.textContent="Take practice quiz";quiz.onclick=()=>startQuiz(id);$("modalContent").append(title,desc,heading,list,quiz);stats();mine();show()}
-function startQuiz(id){const c=courses.find(x=>x.id===id);let i=0,score=0;function render(){const q=c.quiz[i];$("modalContent").replaceChildren();const eyebrow=document.createElement("span");eyebrow.className="eyebrow";eyebrow.textContent="PRACTICE QUIZ · "+(i+1)+"/"+c.quiz.length;const h=document.createElement("h2");h.id="modalTitle";h.textContent=c.title;const question=document.createElement("h3");question.textContent=q[0];const answers=document.createElement("div");q[1].forEach((choice,j)=>{const b=document.createElement("button");b.className="quiz-option";b.textContent=String.fromCharCode(65+j)+". "+choice;b.onclick=()=>{answers.querySelectorAll("button").forEach(x=>x.disabled=true);const feedback=document.createElement("p");feedback.textContent=j===q[2]?"Correct!":"Correct answer: "+q[1][q[2]];if(j===q[2])score++;const next=document.createElement("button");next.className="action";next.textContent=i===c.quiz.length-1?"See result":"Next question";next.onclick=()=>{i++;i<c.quiz.length?render():result()};answers.append(feedback,next)};answers.append(b)});$("modalContent").append(eyebrow,h,question,answers)}async function result(){const percent=Math.round(score/c.quiz.length*100);const {error}=await sb.from("education_quiz_attempts").insert({user_id:user.id,course_id:id,score:percent,question_count:c.quiz.length});if(error){toast("Quiz result could not sync: "+error.message);return}state.scores.push({course:id,percent,at:new Date().toISOString()});stats();$("modalContent").replaceChildren();const h=document.createElement("h2");h.id="modalTitle";h.textContent="Your result: "+percent+"%";const p=document.createElement("p");p.textContent="You answered "+score+" out of "+c.quiz.length+" correctly. This is a sample practice quiz, not an official exam.";const b=document.createElement("button");b.className="action";b.textContent="Back to course";b.onclick=()=>openCourse(id);$("modalContent").append(h,p,b)}render()}
-$("courseSearch").addEventListener("input",coursesView);$("levelFilters").addEventListener("click",e=>{const b=e.target.closest("button[data-level]");if(!b)return;level=b.dataset.level;document.querySelectorAll("#levelFilters button").forEach(x=>x.classList.toggle("active",x===b));coursesView()});$("modalClose").onclick=close;$("courseModal").addEventListener("click",e=>{if(e.target===$("courseModal"))close()});init();
+
+async function syncOfficialClasses(){
+ const button=$("syncOfficialClasses");
+ button.disabled=true;button.textContent="Syncing…";
+ try{
+  const {data,error}=await sb.functions.invoke("education-youtube-sync",{body:{}});
+  if(error)throw error;
+  toast("Synced "+String(data?.verified_video_count??0)+" verified official classes.");
+  await load();
+ }catch(error){console.error("Official channel sync failed",error);toast("Official channel sync is unavailable. Check server configuration.")}
+ finally{button.disabled=false;button.textContent="Sync official channel"}
+}
+
+async function findOfficialVideos(){
+ const query=$("educationVideoQuery")?.value?.trim()||"";
+ const root=$("educationAiVideoResults"),button=$("educationVideoSearch");
+ if(!query){empty(root,"Enter a subject, chapter or topic to find an official class video.");return}
+ button.disabled=true;button.textContent="Searching…";
+ try{
+  const {data,error}=await sb.functions.invoke("education-ai-videos",{body:{query}});
+  if(error)throw error;
+  const videos=Array.isArray(data?.videos)?data.videos:[];
+  root.replaceChildren();
+  if(!videos.length){empty(root,"No matching published video is currently available on the official NEXTGEN channel.");return}
+  videos.forEach(video=>{
+   const item=node("article","official-video-result");
+   const title=node("strong","",video.title);
+   const meta=node("p","",[video.subject,video.chapter].filter(Boolean).join(" · ")||"NEXTGEN Official Classes");
+   const link=node("a","","Watch official class ↗");
+   link.href=video.url;link.target="_blank";link.rel="noopener noreferrer";
+   item.append(title,meta,link);root.append(item);
+  });
+ }catch(error){console.error("Official Education video lookup failed",error);empty(root,"Official video suggestions are temporarily unavailable.")}
+ finally{button.disabled=false;button.textContent="Find official class videos"}
+}
+
+async function load(){
+ if(!sb){$("accountState").textContent="Configuration unavailable";empty($("workspaceGrid"),"NEXTGEN database configuration is unavailable.");empty($("courseGrid"),"Courses cannot be loaded right now.");empty($("classGrid"),"Classes cannot be loaded right now.");return}
+ const [auth,coursesResult,classesResult]=await Promise.all([sb.auth.getUser(),sb.from("edu_courses").select("id,title,subject,description,education_level,course_code,delivery_mode").eq("status","published").order("created_at",{ascending:false}),sb.from("edu_youtube_videos").select("video_id,title,description,subject,chapter,published_at").eq("is_verified",true).eq("privacy_status","public").order("published_at",{ascending:false})]);
+ user=auth.data?.user||null;$("accountState").textContent=user?"Signed in":"Guest view";
+ if(coursesResult.error){courses=[];empty($("courseGrid"),"Published courses are not available yet.")}
+ else courses=coursesResult.data||[];
+ if(classesResult.error){classes=[];empty($("classGrid"),"Video classes could not be loaded right now.")}
+ else classes=classesResult.data||[];
+ if(user){
+  const result=await sb.from("edu_institution_members").select("institution_id,role,status").eq("user_id",user.id).eq("status","active");
+  if(!result.error)memberships=result.data||[];
+  const ownerCheck=await sb.rpc("edu_is_active_owner");
+  if(!ownerCheck.error&&ownerCheck.data===true)memberships.push({role:"owner"});
+  const enroll=await sb.from("edu_enrollments").select("id",{count:"exact",head:true}).eq("student_id",user.id);
+  $("enrollmentCount").textContent=enroll.error?"—":String(enroll.count??0);
+ }else $("enrollmentCount").textContent="—";
+ $("courseCount").textContent=courses.length;$("classCount").textContent=classes.length;
+ renderWorkspaces();renderCourses();renderClasses();
+}
+$("courseSearch").addEventListener("input",renderCourses);
+$("levelFilters").addEventListener("click",event=>{const btn=event.target.closest("button[data-level]");if(!btn)return;level=btn.dataset.level;document.querySelectorAll("#levelFilters button").forEach(el=>el.classList.toggle("active",el===btn));renderCourses()});
+if($("educationVideoSearch"))$("educationVideoSearch").addEventListener("click",findOfficialVideos);
+if($("syncOfficialClasses"))$("syncOfficialClasses").addEventListener("click",syncOfficialClasses);
+load().catch(error=>{console.error("Education initialization failed",error);toast("Education could not load. Please try again.")});
