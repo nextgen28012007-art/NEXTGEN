@@ -1,6 +1,6 @@
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
-import { reserveCredits, settleCredits, refundCredits } from "../_shared/ai-token-budget.ts";
+import { calculateAiCreditCharge, reserveCredits, settleCredits, refundCredits } from "../_shared/ai-token-budget.ts";
 
 const ALLOWED_ORIGINS = new Set(["https://nextgen-9b6.pages.dev"]);
 const MAX_IMAGE_BYTES = 1024 * 1024;
@@ -182,7 +182,7 @@ Deno.serve(async (req: Request) => {
   const serviceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
   if (!serviceKey) return reply(503, { error: "AI token service is not configured." }, origin);
   const admin = createClient(supabaseUrl, serviceKey, { auth: { persistSession: false, autoRefreshToken: false } });
-  const creditCharge = images.length ? 50 + (images.length - 1) * 30 : 20;
+  const creditCharge = calculateAiCreditCharge(images.length);
   const reservationResult = await reserveCredits(admin, auth.user.id, creditCharge);
   if (!reservationResult.allowed) return reply(429, {
     error: `Not enough AI credits. This request requires ${creditCharge} credits. Credits refill by 50 per hour, up to 1,200.`,
