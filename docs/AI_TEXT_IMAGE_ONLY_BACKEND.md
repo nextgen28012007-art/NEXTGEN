@@ -67,3 +67,21 @@ Because the worker verifies the high-entropy `x-ai-retention-secret` itself, pla
 The new helper is not yet wired into the existing AI UI. The UI must start/stop the lease and await deletion before internal navigation, logout, and explicit chat exit. The old UI and old production function remain untouched.
 
 This work is isolated and unmerged. No migration has been applied, no Edge Function has been deployed, no Vault secret has been added, and no Cron job has been scheduled. Before production activation: validate schema and RLS in a disposable/non-production Supabase project; test ownership isolation, Storage deletion, retry behavior, unexpected app termination, and Education image expiry; wire the UI; complete authenticated end-to-end tests. Production migration, deployment, and merge require separate Owner approval.
+
+
+## Per-user AI token wallet
+
+- Each signed-in user starts with 1,200 provider tokens.
+- The wallet refills at 50 tokens per hour (one token every 72 seconds), up to a hard cap of 1,200. This is a rolling refill, not a daily reset.
+- One token means one provider-reported token. Both prompt/input and generated output usage are counted; provider-reported image token usage is included when available.
+- Before calling an AI provider, the Edge Function estimates input tokens and reserves input plus a bounded output budget atomically. Requests that cannot reserve at least 32 output tokens are rejected before provider usage.
+- After a successful provider response, the actual provider usage is settled and unused reservation is returned. The reservation ledger prevents client-side balance manipulation.
+- If provider usage metadata is missing, the reserved amount is charged conservatively. If actual usage exceeds the estimate, the difference is debited or recorded as debt to be repaid by future refills.
+- NEXTGEN AI context is capped at 8 recent messages and 12,000 total message characters; each output is capped by the remaining wallet balance and 900 tokens.
+- Education AI uses the same wallet and limits generation output to at most 900 tokens, adjusted by requested question count.
+- `ai-token-balance-v2` returns the signed-in user's current balance, 1,200 cap, 50/hour refill rate and next refill timestamp. The browser helper exposes a simple balance loader/renderer; the existing AI UI still needs to be wired to show it.
+- Wallet tables are in the non-exposed `private` schema. Only service-role Edge Functions can call the narrowly granted RPC functions; never expose the service-role key to the browser.
+
+## Token wallet rollout state
+
+This is source code only. The migration is not applied, Edge Functions are not deployed, and the balance helper is not wired into the live UI. Do not claim users currently have tokens until the approved migration and deployment are complete.
