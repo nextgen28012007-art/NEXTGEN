@@ -159,12 +159,14 @@ Deno.serve(async (req: Request) => {
   if (historyError || !history?.length) return reply(400, { error: "No chat message was found." }, origin);
 
   const latestRow = history[0]; // Query is newest-first; keep the attachment lookup on the latest user message.
+  const chronologicalHistory = history.reverse();
   let remainingContext = MAX_TOTAL_CONTEXT_CHARS;
-  const messages: ChatMessage[] = history.reverse().map((item) => {
+  const newestFirstMessages: ChatMessage[] = [...chronologicalHistory].reverse().map((item) => {
     const content = String(item.content ?? "").slice(0, MAX_MESSAGE_CHARS).slice(-remainingContext);
     remainingContext = Math.max(0, remainingContext - content.length);
     return { role: item.role === "assistant" ? "assistant" : "user", content };
   }).filter((item) => item.content.length > 0);
+  const messages = newestFirstMessages.reverse();
   const latest = messages[messages.length - 1];
   if (latest.role !== "user") return reply(409, { error: "The latest message is not awaiting an AI response." }, origin);
 
