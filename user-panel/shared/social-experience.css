@@ -1,79 +1,46 @@
-/* NEXTGEN original social experience — independent visual system.
-   This stylesheet deliberately uses original shapes, spacing, color tokens and interaction states. */
-:root{
- --ng-social-ink:#142f49;--ng-social-muted:#657f96;--ng-social-blue:#0878df;
- --ng-social-blue-deep:#075eaf;--ng-social-sky:#eaf5ff;--ng-social-line:#d8e8f7;
- --ng-social-surface:#fff;--ng-social-canvas:#f3f8fd;--ng-social-radius:18px;
- --ng-social-shadow:0 8px 28px rgba(21,74,119,.075);
-}
-html{scroll-padding-top:150px}
-body{background:var(--ng-social-canvas);color:var(--ng-social-ink)}
-.topbar.ng-global-header{
- min-height:68px;padding:10px max(18px,calc((100vw - 1380px)/2));
- background:rgba(255,255,255,.96);border-bottom:1px solid var(--ng-social-line);
- box-shadow:0 2px 14px rgba(23,77,122,.045);backdrop-filter:blur(14px);
-}
-.ng-global-header .brand{display:inline-flex;align-items:center;gap:9px;color:#075eaf;font-size:24px;letter-spacing:.045em}
-.ng-global-header .brand::before{content:"N";display:grid;place-items:center;width:34px;height:34px;border-radius:12px 12px 12px 4px;background:linear-gradient(145deg,#1595ef,#075eaf);color:#fff;font-size:18px;letter-spacing:0;box-shadow:0 5px 12px #0878df35}
-.ng-global-header .search{max-width:470px;background:#f1f7fd;border:1px solid #e0edf8;border-radius:13px}
-.ng-global-header .search input,.ng-global-header .search button{background:transparent}
-.ng-global-header .header-actions{gap:10px}
-.ng-global-header .header-actions a,.ng-global-header .account-toggle{padding:9px 12px;border-radius:11px;color:#315977;font-weight:700}
-.ng-global-header .header-actions a:hover,.ng-global-header .account-toggle:hover{background:#edf6ff;color:#075eaf}
-.ng-global-header .account-toggle{border:1px solid var(--ng-social-line);background:#fff}
-.ng-primary-nav{
- position:sticky;top:0;z-index:19;display:flex;justify-content:center;gap:clamp(12px,4vw,58px);
- min-height:64px;padding:7px 18px;background:rgba(255,255,255,.97);
- border-bottom:1px solid var(--ng-social-line);box-shadow:0 5px 18px rgba(20,67,108,.045);
- backdrop-filter:blur(14px)
-}
-.ng-primary-nav a{
- position:relative;display:flex;align-items:center;justify-content:center;gap:9px;
- min-width:104px;padding:9px 17px;border-radius:13px;color:#57738c;
- font-size:14px;font-weight:720;letter-spacing:.01em;transition:background .16s ease,color .16s ease,transform .16s ease
-}
-.ng-primary-nav a svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
-.ng-primary-nav a:hover{background:#f0f7fe;color:#075eaf;transform:translateY(-1px)}
-.ng-primary-nav a.active{background:#e8f4ff;color:#0769c4}
-.ng-primary-nav a.active::after{content:"";position:absolute;left:24%;right:24%;bottom:-7px;height:3px;border-radius:4px;background:linear-gradient(90deg,#39a8f4,#0769c4)}
-.page-grid{max-width:1380px;grid-template-columns:minmax(205px,260px) minmax(0,720px) minmax(205px,260px);gap:24px;margin-top:24px}
-.panel,.post-card,.account-panel{border:1px solid var(--ng-social-line);border-radius:var(--ng-social-radius);box-shadow:var(--ng-social-shadow)}
-.panel{padding:21px}
-.page-heading h1{font-size:clamp(26px,3vw,32px);letter-spacing:-.035em}
-.eyebrow{color:#0878c9;letter-spacing:.15em}
-.composer textarea{background:#f8fbff;border-color:#dceaf7;border-radius:15px}
-.composer textarea:focus,.search:focus-within{border-color:#79baf0;box-shadow:0 0 0 4px #dcedff}
-.primary{border-radius:12px;background:linear-gradient(135deg,#1288e8,#0765bd);box-shadow:0 5px 12px #0878df25}
-.secondary{border-radius:12px}
-.post-card{padding:20px}
-.post-actions{justify-content:space-around}
-.post-actions button{border-radius:10px;padding:8px 13px}
-.post-actions button:hover{background:#edf6ff;color:#075eaf}
-.side-link{border-top:0;border-radius:10px;padding:10px 12px}
-.side-link:hover{background:#edf6ff}
-.account-layout{max-width:1120px;margin:28px auto;padding:0 20px}
-.account-panel{background:#fff;padding:22px}
-.friends-summary>div,.notification-tools,.message-list,.profile-panel{border-radius:16px}
-button:focus-visible,a:focus-visible,input:focus-visible,textarea:focus-visible,select:focus-visible{outline:3px solid #75bdf5;outline-offset:3px}
-@media(max-width:1050px){.page-grid{grid-template-columns:minmax(170px,220px) minmax(0,1fr);gap:16px}}
-@media(max-width:720px){
- html{scroll-padding-top:132px}
- .topbar.ng-global-header{min-height:60px;padding:9px 12px;gap:8px}
- .ng-global-header .brand{font-size:20px}
- .ng-global-header .brand::before{width:30px;height:30px;border-radius:10px 10px 10px 3px;font-size:16px}
- .ng-global-header .search{order:3;flex-basis:100%;max-width:none}
+/* NEXTGEN original mobile-only social experience.
+   Desktop styling is intentionally untouched; this product surface targets phone screens. */
+@media (max-width: 720px) {
+ :root{--ng-social-ink:#142f49;--ng-social-muted:#657f96;--ng-social-blue:#0878df;--ng-social-blue-deep:#075eaf;--ng-social-sky:#eaf5ff;--ng-social-line:#d8e8f7;--ng-social-surface:#fff;--ng-social-canvas:#f3f8fd;--ng-social-radius:17px;--ng-social-shadow:0 6px 22px rgba(21,74,119,.07)}
+ html{scroll-padding-top:128px}
+ body{background:var(--ng-social-canvas);color:var(--ng-social-ink)}
+ .topbar.ng-global-header{min-height:58px;padding:8px 11px;gap:8px;background:rgba(255,255,255,.97);border-bottom:1px solid var(--ng-social-line);box-shadow:0 2px 12px rgba(23,77,122,.045);backdrop-filter:blur(12px)}
+ .ng-global-header .brand{display:inline-flex;align-items:center;gap:7px;color:#075eaf;font-size:20px;letter-spacing:.045em}
+ .ng-global-header .brand::before{content:"N";display:grid;place-items:center;width:30px;height:30px;border-radius:10px 10px 10px 3px;background:linear-gradient(145deg,#1595ef,#075eaf);color:#fff;font-size:16px;letter-spacing:0;box-shadow:0 4px 10px #0878df35}
+ .ng-global-header .search{order:3;flex-basis:100%;max-width:none;background:#f1f7fd;border:1px solid #e0edf8;border-radius:12px}
+ .ng-global-header .search input,.ng-global-header .search button{background:transparent}
  .ng-global-header .header-actions{gap:3px}
- .ng-global-header .header-actions a,.ng-global-header .account-toggle{padding:8px 9px;font-size:12px}
- .ng-primary-nav{top:0;justify-content:space-between;gap:3px;min-height:60px;padding:6px 7px;overflow-x:auto;scrollbar-width:none}
+ .ng-global-header .header-actions a,.ng-global-header .account-toggle{padding:8px 8px;border-radius:10px;color:#315977;font-size:12px;font-weight:700}
+ .ng-global-header .header-actions a:hover,.ng-global-header .account-toggle:hover{background:#edf6ff;color:#075eaf}
+ .ng-global-header .account-toggle{border:1px solid var(--ng-social-line);background:#fff}
+ .ng-primary-nav{position:sticky;top:0;z-index:19;display:flex;justify-content:space-between;gap:3px;min-height:59px;padding:6px 7px;overflow-x:auto;scrollbar-width:none;background:rgba(255,255,255,.98);border-bottom:1px solid var(--ng-social-line);box-shadow:0 5px 16px rgba(20,67,108,.045);backdrop-filter:blur(12px)}
  .ng-primary-nav::-webkit-scrollbar{display:none}
- .ng-primary-nav a{flex:1 0 auto;min-width:0;gap:5px;padding:8px 10px;border-radius:11px;font-size:12px}
- .ng-primary-nav a svg{width:18px;height:18px}
- .ng-primary-nav a.active::after{left:27%;right:27%;bottom:-6px}
+ .ng-primary-nav a{position:relative;display:flex;flex:1 0 auto;align-items:center;justify-content:center;gap:5px;min-width:0;padding:8px 10px;border-radius:11px;color:#57738c;font-size:12px;font-weight:720;transition:background .16s ease,color .16s ease}
+ .ng-primary-nav a svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+ .ng-primary-nav a:hover{background:#f0f7fe;color:#075eaf}
+ .ng-primary-nav a.active{background:#e8f4ff;color:#0769c4}
+ .ng-primary-nav a.active::after{content:"";position:absolute;left:27%;right:27%;bottom:-6px;height:3px;border-radius:4px;background:linear-gradient(90deg,#39a8f4,#0769c4)}
  .page-grid{display:block;margin:14px auto;padding:0 11px}
  .page-grid>.side-column{display:none}
- .panel,.post-card,.account-panel{border-radius:16px}
+ .panel,.post-card,.account-panel{border:1px solid var(--ng-social-line);border-radius:var(--ng-social-radius);box-shadow:var(--ng-social-shadow)}
  .panel{padding:15px}
+ .page-heading h1{font-size:27px;letter-spacing:-.035em}
+ .eyebrow{color:#0878c9;letter-spacing:.13em}
+ .composer textarea{background:#f8fbff;border-color:#dceaf7;border-radius:14px}
+ .composer textarea:focus,.search:focus-within{border-color:#79baf0;box-shadow:0 0 0 4px #dcedff}
+ .primary{border-radius:12px;background:linear-gradient(135deg,#1288e8,#0765bd);box-shadow:0 5px 12px #0878df25}
+ .secondary{border-radius:12px}
  .post-card{padding:15px}
+ .post-actions{justify-content:space-around}
+ .post-actions button{border-radius:10px;padding:8px 10px}
+ .post-actions button:hover{background:#edf6ff;color:#075eaf}
+ .side-link{border-top:0;border-radius:10px;padding:10px 12px}
+ .side-link:hover{background:#edf6ff}
  .account-layout{margin:18px auto;padding:0 12px}
+ .account-panel{background:#fff;padding:17px}
+ .friends-summary>div,.notification-tools,.message-list,.profile-panel{border-radius:15px}
+ button:focus-visible,a:focus-visible,input:focus-visible,textarea:focus-visible,select:focus-visible{outline:3px solid #75bdf5;outline-offset:3px}
 }
-@media(prefers-reduced-motion:reduce){.ng-primary-nav a{transition:none}}
+@media (max-width: 720px) and (prefers-reduced-motion: reduce) {
+ .ng-primary-nav a{transition:none}
+}
