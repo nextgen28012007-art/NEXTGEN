@@ -1,6 +1,6 @@
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
-import { estimatePromptTokens, reserveTokens, settleTokens, releaseTokens } from "../_shared/ai-token-budget.ts";
+import { reserveCredits, settleCredits, refundCredits } from "../_shared/ai-token-budget.ts";
 
 const ALLOWED_ORIGINS = new Set(["https://nextgen-9b6.pages.dev"]);
 const MAX_IMAGE_BYTES = 1024 * 1024;
@@ -120,17 +120,17 @@ Deno.serve(async (req: Request) => {
   if (!serviceKey) return respond(503, { error: "AI token service is not configured." }, origin);
   const admin = createClient(supabaseUrl, serviceKey, { auth: { persistSession: false, autoRefreshToken: false } });
   const outputBudget = Math.min(700, 100 + count * 60);
-  const estimatedInput = estimatePromptTokens(system + userText, !!image);
-  const reservationResult = await reserveTokens(admin, auth.user.id, estimatedInput, outputBudget);
+  const creditCharge = image ? 50 : 20;
+  const reservationResult = await reserveCredits(admin, auth.user.id, creditCharge);
   if (!reservationResult.allowed) return respond(429, {
-    error: "Your Education AI token balance is too low. Tokens refill by 50 each hour, up to 1,200.",
+    error: `Not enough AI credits. This request requires ${creditCharge} credits. Credits refill by 50 per hour, up to 1,200.`,
     token_balance: reservationResult.balance, token_refill_per_hour: 50,
   }, origin);
   const reservation = reservationResult.reservation;
 
   const { error: limitError } = await supabase.rpc("consume_ai_request");
   if (limitError) {
-    await releaseTokens(admin, auth.user.id, reservation);
+    await refundCredits(admin, auth.user.id, reservation);
     const limited = /rate limit/i.test(limitError.message || "");
     return respond(limited ? 429 : 503, { error: limited ? "AI rate limit reached. Try again in about one minute." : "AI usage limit could not be checked." }, origin);
   }
@@ -146,7 +146,7 @@ Deno.serve(async (req: Request) => {
       body: JSON.stringify({
         model: Deno.env.get("OPENAI_MODEL") || "gpt-4o-mini",
         temperature: 0.35,
-        max_tokens: reservationResult.outputTokens,
+        max_tokens: outputBudget,
         response_format: { type: "json_object" },
         messages: [{ role: "system", content: system }, { role: "user", content }],
       }),
@@ -166,7 +166,7 @@ Deno.serve(async (req: Request) => {
   const outputTokens = Number(providerData.usage?.completion_tokens ?? 0);
   const providerUsage = Number(providerData.usage?.total_tokens ?? (inputTokens + outputTokens));
   let tokenBalance: number;
-  try { tokenBalance = await settleTokens(admin, auth.user.id, reservation, providerUsage || reservation.reservedTokens); }
+  try { tokenBalance = await settleCredits(admin, auth.user.id, reservation, providerUsage || 0); }
   catch (error) {
     console.error("Education AI token settlement failed:", error instanceof Error ? error.message : "unknown error");
     return respond(503, { error: "Education AI completed generation but token accounting needs a retry. Check your balance before retrying." }, origin);
@@ -195,5 +195,5 @@ Deno.serve(async (req: Request) => {
     if (!removeError) await supabase.from("ai_attachments").delete().eq("id", imageId).eq("user_id", auth.user.id);
     else console.error("Could not remove temporary Education AI image.");
   }
-  return respond(200, { questions, generated_count: questions.length, modality: "text-and-image-input; text-output-only", input_tokens: inputTokens, output_tokens: outputTokens, tokens_used: providerUsage || reservation.reservedTokens, token_balance: tokenBalance, token_refill_per_hour: 50, token_max_balance: 1200 }, origin);
+  return respond(200, { questions, generated_count: questions.length, modality: "text-and-image-input; text-output-only", input_tokens: inputTokens, output_tokens: outputTokens, credits_charged: reservation.reservedCredits, provider_tokens_used: providerUsage, token_balance: tokenBalance, token_unit: "credits", token_refill_per_hour: 50, token_max_balance: 1200 }, origin);
 });
