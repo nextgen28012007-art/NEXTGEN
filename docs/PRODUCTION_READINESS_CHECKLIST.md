@@ -10,9 +10,11 @@ This checklist is a release gate, not a claim that production is ready. A checke
 - Development branch: `build/new-user-panel-from-architecture`.
 - PR #45 is open and draft; it is not merged.
 - PR #45 contains 82 added files; the inspected file list shows no modified or deleted legacy files.
-- Current PR head: `5e7d045a03fe18d1ae7d52a7f28085fc869f53e2`.
-- GitHub Actions run #543 for that exact head completed successfully: https://github.com/nextgen28012007-art/NEXTGEN/actions/runs/52737420445
-- The CI job ran JavaScript syntax checks and Playwright against a local static HTTP server. It does not establish live Supabase authentication, database/RLS, Storage, Edge Function, or production-host runtime correctness.
+- Current PR head: `45b29bc4c3ec406bc765dce883b7ba2a0f640b69`.
+- GitHub Actions run #545 for the current PR head completed successfully: https://github.com/nextgen28012007-art/NEXTGEN/actions/runs/52882376049
+- The successful job completed dependency install, JavaScript syntax checks, Chromium setup, static HTTP server startup, and Playwright against the local static site. It does not establish live Supabase authentication, database/RLS, Storage, Edge Function, or production-host runtime correctness.
+- Read-only migration review confirmed the notification trigger names already exist in production and the corresponding functions are replaced by migration #3; no duplicate triggers should be added.
+- Read-only dependency review confirmed the private helper functions referenced by the account/MFA migration exist in production. The two new MFA helper functions remain absent until that migration is applied.
 - Supabase project is `ACTIVE_HEALTHY` (PostgreSQL 17).
 - Production migration history currently ends at the existing 2026-12-28 migrations. The nine User Panel migrations on PR #45 are not recorded as applied.
 - A read-only preflight confirmed the base tables referenced by the nine migrations exist in production.
@@ -32,7 +34,7 @@ This checklist is a release gate, not a claim that production is ready. A checke
 - [ ] Resolve all review comments and stale implementation documentation.
 
 ### 2. CI and browser verification
-- [x] Latest CI for current PR head completes successfully (run #543).
+- [x] Latest CI for current PR head completes successfully (run #545).
 - [ ] Add/run production-like browser tests with real test accounts and Supabase test credentials.
 - [ ] Verify registration, 8-digit email OTP, sign-in, recovery and TOTP step-up using real test accounts.
 - [ ] Verify profile visibility, friend relationships, messaging, notifications, feed, Community, Business, Education and Designer flows.
@@ -42,8 +44,8 @@ This checklist is a release gate, not a claim that production is ready. A checke
 ### 3. Database safety
 - [ ] Take and verify a recoverable database backup/snapshot, including a separate plan for Storage objects and Auth/configuration not included in a plain database dump.
 - [x] Confirm the nine branch migrations are not applied to production and the required base tables exist.
-- [ ] Review each new migration against the actual production schema and migration history.
-- [ ] Review function dependencies and apply migrations in dependency order in a controlled release window.
+- [ ] Complete line-by-line review of all nine migrations against the actual production schema and migration history. Initial read-only dependency checks are not a substitute for full review.
+- [ ] Complete SECURITY DEFINER/grant/RLS review, then apply migrations in dependency order only after backup and Owner approval.
 - [ ] Verify RLS, grants, indexes, constraints and SECURITY DEFINER function ownership/search_path.
 - [ ] Run post-migration smoke queries and access-control tests.
 - [ ] Document rollback/forward-fix steps. Do not assume DDL rollback alone restores data.
