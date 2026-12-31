@@ -2,7 +2,8 @@ export function calculateAiCreditCharge(imageCount: number): 20 | 50 | 80 | 110 
   if (!Number.isInteger(imageCount) || imageCount < 0 || imageCount > 4) {
     throw new Error("AI requests support zero to four images.");
   }
-  return imageCount === 0 ? 20 : 50 + (imageCount - 1) * 30 as 50 | 80 | 110 | 140;
+  if (imageCount === 0) return 20;
+  return (50 + (imageCount - 1) * 30) as 50 | 80 | 110 | 140;
 }
 
 export type CreditReservation = { requestId: string; reservedCredits: number; balanceAfterReserve: number };
@@ -27,7 +28,7 @@ export async function reserveCredits(admin: any, userId: string, amount: 20 | 50
 }
 
 export async function settleCredits(admin: any, userId: string, reservation: CreditReservation, providerTokens: number) {
-  const safeUsage = Math.max(0, Math.min(1000000, Math.floor(providerTokens)));
+  const safeUsage = Number.isFinite(providerTokens) ? Math.max(0, Math.min(1000000, Math.floor(providerTokens))) : 0;
   const { data, error } = await admin.rpc("ai_tokens_settle", {
     p_user_id: userId, p_request_id: reservation.requestId, p_provider_tokens: safeUsage,
   });
