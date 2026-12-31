@@ -2,7 +2,7 @@ name: NEXTGEN Text-Image AI Backend Checks
 
 on:
   push:
-    branches: [feature/text-image-only-ai-backend]
+    branches: [main, feature/text-image-only-ai-backend]
   pull_request:
     branches: [main]
     paths:
