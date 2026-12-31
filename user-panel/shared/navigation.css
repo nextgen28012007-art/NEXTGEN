@@ -1,7 +1,7 @@
 
 /* Shared signed-in navigation */
 .ng-global-header{min-height:72px;position:relative;z-index:20}
-.ng-primary-nav{position:sticky;top:0;z-index:19;box-shadow:0 3px 12px rgba(27,78,125,.04)}
+.ng-primary-nav{position:sticky;top:0;z-index:50;box-shadow:0 3px 12px rgba(27,78,125,.08);min-height:58px}\n.ng-primary-nav a{display:inline-flex;align-items:center;justify-content:center;gap:8px}\n.ng-primary-nav a svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;flex:0 0 auto}\n.ng-primary-nav a.active{font-weight:800}
 .ng-primary-nav a:focus-visible,.ng-global-header a:focus-visible,.ng-global-header button:focus-visible,.ng-global-header input:focus-visible{outline:3px solid #68b7ff;outline-offset:2px}
 .ng-global-header .search input[type=search]{appearance:none}
 .ng-global-header .header-actions a{display:inline-flex;align-items:center;gap:6px}
@@ -14,7 +14,7 @@
  .ng-global-header .header-actions{gap:8px}
  .ng-global-header .header-actions a{font-size:12px}
  .ng-primary-nav{justify-content:space-between;gap:2px}
- .ng-primary-nav a{padding:9px 11px;font-size:13px}
+ .ng-primary-nav a{padding:9px 12px;font-size:13px;min-width:max-content}\n .ng-primary-nav{position:sticky;top:0;z-index:50;overflow-x:auto;scrollbar-width:none;justify-content:flex-start}\n .ng-primary-nav::-webkit-scrollbar{display:none}\n .ng-primary-nav a svg{width:17px;height:17px}
 }
 
 html[data-ng-security="checking"] body{visibility:hidden}
