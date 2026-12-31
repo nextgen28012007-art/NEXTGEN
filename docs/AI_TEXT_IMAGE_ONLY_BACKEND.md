@@ -12,7 +12,7 @@ Education AI remains assessment-focused: it can generate original practice MCQs 
 
 - Reuses the existing server-side `consume_ai_request()` rate limit (10 requests per user per minute); no production limit change.
 - NEXTGEN AI sends at most the latest 8 chat messages to the provider; output is capped at 900 tokens and provider timeout is 20 seconds.
-- Education AI allows 1–10 questions per request and caps output at 2,200 tokens.
+- Education AI allows 1–10 questions per request and caps output at 900 tokens, with a smaller output allowance for smaller question counts.
 - Image inputs are JPEG, PNG, or WebP only, maximum 1 MiB, stored in a dedicated private `ai-inputs` bucket.
 - No service-role key is used in either user-facing function. Authenticated user JWT and RLS protect user uploads.
 - The service-role key is used only by the server-side scheduled retention worker and is never sent to a browser.
@@ -85,3 +85,12 @@ This work is isolated and unmerged. No migration has been applied, no Edge Funct
 ## Token wallet rollout state
 
 This is source code only. The migration is not applied, Edge Functions are not deployed, and the balance helper is not wired into the live UI. Do not claim users currently have tokens until the approved migration and deployment are complete.
+
+
+### How a single AI request is charged
+
+- The user is charged for the provider-reported total usage for that request: input tokens + output tokens.
+- Input tokens include the user's typed text, system instructions, retained conversation context, and any image tokens charged by the provider. A submitted image is not a fixed-price 200/300-token item; image token usage varies with the model/provider's image processing and is included in the provider's input usage total.
+- Output tokens are based on the actual generated answer/question JSON length as reported by the provider. Short answers cost less; long answers cost more.
+- Both AI endpoints return `input_tokens`, `output_tokens`, `tokens_used`, and the remaining wallet balance. For Education AI, image tokens are included in `input_tokens`.
+- The UI should show the per-request breakdown after wiring: Text + Image + retained context (input), AI answer (output), total deducted, and new balance. Provider APIs do not always expose a reliable separate image-only token subtotal, so do not display a fabricated image-only number.
