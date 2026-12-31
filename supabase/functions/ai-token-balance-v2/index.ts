@@ -41,6 +41,6 @@ Deno.serve(async (req: Request) => {
     max_balance: data[0].max_balance,
     refill_per_hour: data[0].refill_per_hour,
     next_refill_at: data[0].next_refill_at,
-    token_unit: "provider_tokens",
+    token_unit: "credits",
   }), { status: 200, headers });
 });
