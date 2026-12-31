@@ -115,9 +115,9 @@ begin
   end if;
   insert into private.ai_token_ledger(request_id, user_id, reserved_tokens)
   values (p_request_id, p_user_id, p_amount);
-  update private.ai_token_wallets
-     set balance = balance - p_amount, updated_at = clock_timestamp()
-   where user_id = p_user_id;
+  update private.ai_token_wallets as w
+     set balance = w.balance - p_amount, updated_at = clock_timestamp()
+   where w.user_id = p_user_id;
   return query select true, v_wallet.balance - p_amount;
 end;
 $$;
@@ -142,27 +142,27 @@ begin
   if not found then raise exception 'AI token reservation not found'; end if;
 
   if v_ledger.status = 'settled' then
-    return query select balance from private.ai_token_wallets where user_id = p_user_id;
+    return query select w.balance from private.ai_token_wallets as w where w.user_id = p_user_id;
     return;
   end if;
 
   select * into v_wallet from private.ai_token_wallets where user_id = p_user_id for update;
   v_delta := v_ledger.reserved_tokens - p_actual_tokens;
   if v_delta >= 0 then
-    update private.ai_token_wallets
-       set balance = least(1200, balance + v_delta), updated_at = clock_timestamp()
-     where user_id = p_user_id;
+    update private.ai_token_wallets as w
+       set balance = least(1200, w.balance + v_delta), updated_at = clock_timestamp()
+     where w.user_id = p_user_id;
   else
     v_extra := -v_delta;
     if v_wallet.balance >= v_extra then
-      update private.ai_token_wallets
-         set balance = balance - v_extra, updated_at = clock_timestamp()
-       where user_id = p_user_id;
+      update private.ai_token_wallets as w
+         set balance = w.balance - v_extra, updated_at = clock_timestamp()
+       where w.user_id = p_user_id;
     else
-      update private.ai_token_wallets
-         set debt_tokens = debt_tokens + (v_extra - balance),
+      update private.ai_token_wallets as w
+         set debt_tokens = w.debt_tokens + (v_extra - w.balance),
              balance = 0, updated_at = clock_timestamp()
-       where user_id = p_user_id;
+       where w.user_id = p_user_id;
     end if;
   end if;
 
