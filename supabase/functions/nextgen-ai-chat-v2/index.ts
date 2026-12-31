@@ -156,7 +156,8 @@ Deno.serve(async (req: Request) => {
     .eq("user_id", auth.user.id).order("created_at", { ascending: false }).limit(MAX_HISTORY_MESSAGES);
   if (historyError || !history?.length) return reply(400, { error: "No chat message was found." }, origin);
 
-  const latestRow = history[0]; // Query is newest-first; keep the attachment lookup on the latest user message.\n  const messages: ChatMessage[] = history.reverse().map((item) => ({
+  const latestRow = history[0]; // Query is newest-first; keep the attachment lookup on the latest user message.
+  const messages: ChatMessage[] = history.reverse().map((item) => ({
     role: item.role === "assistant" ? "assistant" : "user",
     content: String(item.content ?? "").slice(0, MAX_MESSAGE_CHARS),
   }));
