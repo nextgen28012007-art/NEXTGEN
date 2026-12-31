@@ -11,8 +11,8 @@ Education AI remains assessment-focused: it can generate original practice MCQs 
 ## Resource controls
 
 - Reuses the existing server-side `consume_ai_request()` rate limit (10 requests per user per minute); no production limit change.
-- NEXTGEN AI sends at most the latest 8 chat messages to the provider; output is capped at 900 tokens and provider timeout is 20 seconds.
-- Education AI allows 1–10 questions per request and caps output at 900 tokens, with a smaller output allowance for smaller question counts.
+- NEXTGEN AI sends at most the latest 6 chat messages to the provider; output is capped at 700 tokens and provider timeout is 20 seconds.
+- Education AI allows 1–10 questions per request and caps output at 700 tokens, with a smaller output allowance for smaller question counts.
 - Image inputs are JPEG, PNG, or WebP only, maximum 1 MiB, stored in a dedicated private `ai-inputs` bucket.
 - No service-role key is used in either user-facing function. Authenticated user JWT and RLS protect user uploads.
 - The service-role key is used only by the server-side scheduled retention worker and is never sent to a browser.
@@ -77,7 +77,7 @@ This work is isolated and unmerged. No migration has been applied, no Edge Funct
 - Before calling an AI provider, the Edge Function estimates input tokens and reserves input plus a bounded output budget atomically. Requests that cannot reserve at least 32 output tokens are rejected before provider usage.
 - After a successful provider response, the actual provider usage is settled and unused reservation is returned. The reservation ledger prevents client-side balance manipulation.
 - If provider usage metadata is missing, the reserved amount is charged conservatively. If actual usage exceeds the estimate, the difference is debited or recorded as debt to be repaid by future refills.
-- NEXTGEN AI context is capped at 8 recent messages and 12,000 total message characters; each output is capped by the remaining wallet balance and 900 tokens.
+- NEXTGEN AI context is capped at 6 recent messages and 9,000 total message characters; each output is capped by the remaining wallet balance and 700 tokens.
 - Education AI uses the same wallet and limits generation output to at most 900 tokens, adjusted by requested question count.
 - `ai-token-balance-v2` returns the signed-in user's current balance, 1,200 cap, 50/hour refill rate and next refill timestamp. The browser helper exposes a simple balance loader/renderer; the existing AI UI still needs to be wired to show it.
 - Wallet tables are in the non-exposed `private` schema. Only service-role Edge Functions can call the narrowly granted RPC functions; never expose the service-role key to the browser.
