@@ -233,13 +233,6 @@ Deno.serve(async (req: Request) => {
     return reply(502, { error: "AI providers are temporarily unavailable. Please try again shortly." }, origin);
   }
 
-  let tokenBalance: number;
-  try { tokenBalance = await settleCredits(admin, auth.user.id, reservation, completion.usageTokens || 0); }
-  catch (error) {
-    console.error("AI token settlement failed:", error instanceof Error ? error.message : "unknown error");
-    return reply(503, { error: "AI response was generated but token accounting needs a retry. Please check your balance before sending again." }, origin);
-  }
-
   const { error: saveError } = await supabase.from("ai_messages").insert({
     conversation_id: conversationId, user_id: auth.user.id, role: "assistant", content: completion.answer,
   });
@@ -249,6 +242,13 @@ Deno.serve(async (req: Request) => {
   }
   await supabase.from("ai_conversations").update({ updated_at: new Date().toISOString() })
     .eq("id", conversationId).eq("user_id", auth.user.id);
+
+  let tokenBalance: number;
+  try { tokenBalance = await settleCredits(admin, auth.user.id, reservation, completion.usageTokens || 0); }
+  catch (error) {
+    console.error("AI token settlement failed:", error instanceof Error ? error.message : "unknown error");
+    return reply(503, { error: "AI response was generated but token accounting needs a retry. Please check your balance before sending again." }, origin);
+  }
 
   return reply(200, { answer: completion.answer, model: completion.model, provider: completion.provider, input_tokens: completion.inputTokens, output_tokens: completion.outputTokens, credits_charged: reservation.reservedCredits, provider_tokens_used: completion.usageTokens, token_balance: tokenBalance, token_unit: "credits", token_refill_per_hour: 50, token_max_balance: 1200 }, origin);
 });
