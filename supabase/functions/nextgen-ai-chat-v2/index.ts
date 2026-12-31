@@ -1,10 +1,12 @@
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
+import { estimatePromptTokens, reserveTokens, settleTokens, releaseTokens } from "../_shared/ai-token-budget.ts";
 
 const ALLOWED_ORIGINS = new Set(["https://nextgen-9b6.pages.dev"]);
 const MAX_IMAGE_BYTES = 1024 * 1024;
 const MAX_HISTORY_MESSAGES = 8;
 const MAX_MESSAGE_CHARS = 8000;
+const MAX_TOTAL_CONTEXT_CHARS = 12000;
 const MAX_OUTPUT_TOKENS = 900;
 
 function headers(origin: string | null) {
@@ -47,7 +49,7 @@ function toBase64(bytes: Uint8Array) {
 
 type ChatMessage = { role: "user" | "assistant"; content: string };
 
-async function callOpenAI(apiKey: string, messages: ChatMessage[], image?: { mime: string; base64: string }) {
+async function callOpenAI(apiKey: string, messages: ChatMessage[], image: { mime: string; base64: string } | undefined, maxOutputTokens: number) {
   const mapped = messages.map((m, index) => {
     if (image && index === messages.length - 1 && m.role === "user") {
       return {
@@ -70,7 +72,7 @@ async function callOpenAI(apiKey: string, messages: ChatMessage[], image?: { mim
         ...mapped,
       ],
       temperature: 0.5,
-      max_tokens: MAX_OUTPUT_TOKENS,
+      max_tokens: maxOutputTokens,
     }),
     signal: AbortSignal.timeout(20000),
   });
@@ -78,10 +80,10 @@ async function callOpenAI(apiKey: string, messages: ChatMessage[], image?: { mim
   const data = await response.json();
   const answer = data.choices?.[0]?.message?.content;
   if (typeof answer !== "string" || !answer.trim()) throw new Error("OpenAI returned an empty response");
-  return { answer: answer.trim(), model: "gpt-4o-mini", provider: "openai" };
+  return { answer: answer.trim(), model: "gpt-4o-mini", provider: "openai", usageTokens: Number(data.usage?.total_tokens ?? ((data.usage?.prompt_tokens ?? 0) + (data.usage?.completion_tokens ?? 0))) };
 }
 
-async function callGemini(apiKey: string, messages: ChatMessage[], image?: { mime: string; base64: string }) {
+async function callGemini(apiKey: string, messages: ChatMessage[], image: { mime: string; base64: string } | undefined, maxOutputTokens: number) {
   const contents = messages.map((m, index) => ({
     role: m.role === "assistant" ? "model" : "user",
     parts: image && index === messages.length - 1 && m.role === "user"
@@ -99,7 +101,7 @@ async function callGemini(apiKey: string, messages: ChatMessage[], image?: { mim
       body: JSON.stringify({
         systemInstruction: { parts: [{ text: "You are NEXTGEN AI, the platform-wide text assistant. Reply only with written text. Never generate audio, voice, or images. Users may provide text and existing images. Help with platform use, writing, business and design tasks. Do not claim to have performed actions you did not perform. Do not silently access private Education or Messages data." }] },
         contents,
-        generationConfig: { temperature: 0.5, maxOutputTokens: MAX_OUTPUT_TOKENS },
+        generationConfig: { temperature: 0.5, maxOutputTokens },
       }),
       signal: AbortSignal.timeout(20000),
     },
@@ -108,7 +110,7 @@ async function callGemini(apiKey: string, messages: ChatMessage[], image?: { mim
   const data = await response.json();
   const answer = data.candidates?.[0]?.content?.parts?.map((p: { text?: string }) => p.text ?? "").join("").trim();
   if (typeof answer !== "string" || !answer) throw new Error("Gemini returned an empty response");
-  return { answer, model: "gemini-2.5-flash", provider: "gemini" };
+  return { answer, model: "gemini-2.5-flash", provider: "gemini", usageTokens: Number(data.usageMetadata?.totalTokenCount ?? ((data.usageMetadata?.promptTokenCount ?? 0) + (data.usageMetadata?.candidatesTokenCount ?? 0))) };
 }
 
 Deno.serve(async (req: Request) => {
@@ -157,10 +159,12 @@ Deno.serve(async (req: Request) => {
   if (historyError || !history?.length) return reply(400, { error: "No chat message was found." }, origin);
 
   const latestRow = history[0]; // Query is newest-first; keep the attachment lookup on the latest user message.
-  const messages: ChatMessage[] = history.reverse().map((item) => ({
-    role: item.role === "assistant" ? "assistant" : "user",
-    content: String(item.content ?? "").slice(0, MAX_MESSAGE_CHARS),
-  }));
+  let remainingContext = MAX_TOTAL_CONTEXT_CHARS;
+  const messages: ChatMessage[] = history.reverse().map((item) => {
+    const content = String(item.content ?? "").slice(0, MAX_MESSAGE_CHARS).slice(-remainingContext);
+    remainingContext = Math.max(0, remainingContext - content.length);
+    return { role: item.role === "assistant" ? "assistant" : "user", content };
+  }).filter((item) => item.content.length > 0);
   const latest = messages[messages.length - 1];
   if (latest.role !== "user") return reply(409, { error: "The latest message is not awaiting an AI response." }, origin);
 
@@ -186,24 +190,46 @@ Deno.serve(async (req: Request) => {
     image = { mime: attachment.mime_type, base64: toBase64(bytes) };
   }
 
+  const serviceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
+  if (!serviceKey) return reply(503, { error: "AI token service is not configured." }, origin);
+  const admin = createClient(supabaseUrl, serviceKey, { auth: { persistSession: false, autoRefreshToken: false } });
+  const estimatedInput = estimatePromptTokens(messages.map((m) => m.content).join("\n"), !!image);
+  const reservationResult = await reserveTokens(admin, auth.user.id, estimatedInput, MAX_OUTPUT_TOKENS);
+  if (!reservationResult.allowed) return reply(429, {
+    error: "Your AI token balance is too low for this request. Tokens refill by 50 each hour, up to 1,200.",
+    token_balance: reservationResult.balance, token_refill_per_hour: 50,
+  }, origin);
+  const reservation = reservationResult.reservation;
+
   const { error: limitError } = await supabase.rpc("consume_ai_request");
   if (limitError) {
     const limited = /rate limit/i.test(limitError.message || "");
+    await releaseTokens(admin, auth.user.id, reservation);
     return reply(limited ? 429 : 503, {
       error: limited ? "AI rate limit reached. Try again in about one minute." : "AI usage limit could not be checked. Please try again shortly.",
     }, origin);
   }
 
-  let completion: { answer: string; model: string; provider: string } | null = null;
+  let completion: { answer: string; model: string; provider: string; usageTokens: number } | null = null;
   if (openaiKey) {
-    try { completion = await callOpenAI(openaiKey, messages, image); }
+    try { completion = await callOpenAI(openaiKey, messages, image, reservationResult.outputTokens); }
     catch (error) { console.error("Primary AI provider failed:", error instanceof Error ? error.message : "unknown error"); }
   }
   if (!completion && geminiKey) {
-    try { completion = await callGemini(geminiKey, messages, image); }
+    try { completion = await callGemini(geminiKey, messages, image, reservationResult.outputTokens); }
     catch (error) { console.error("Fallback AI provider failed:", error instanceof Error ? error.message : "unknown error"); }
   }
-  if (!completion) return reply(502, { error: "AI providers are temporarily unavailable. Please try again shortly." }, origin);
+  if (!completion) {
+    await releaseTokens(admin, auth.user.id, reservation);
+    return reply(502, { error: "AI providers are temporarily unavailable. Please try again shortly." }, origin);
+  }
+
+  let tokenBalance: number;
+  try { tokenBalance = await settleTokens(admin, auth.user.id, reservation, completion.usageTokens || reservation.reservedTokens); }
+  catch (error) {
+    console.error("AI token settlement failed:", error instanceof Error ? error.message : "unknown error");
+    return reply(503, { error: "AI response was generated but token accounting needs a retry. Please check your balance before sending again." }, origin);
+  }
 
   const { error: saveError } = await supabase.from("ai_messages").insert({
     conversation_id: conversationId, user_id: auth.user.id, role: "assistant", content: completion.answer,
@@ -215,5 +241,5 @@ Deno.serve(async (req: Request) => {
   await supabase.from("ai_conversations").update({ updated_at: new Date().toISOString() })
     .eq("id", conversationId).eq("user_id", auth.user.id);
 
-  return reply(200, { answer: completion.answer, model: completion.model, provider: completion.provider }, origin);
+  return reply(200, { answer: completion.answer, model: completion.model, provider: completion.provider, tokens_used: completion.usageTokens || reservation.reservedTokens, token_balance: tokenBalance, token_refill_per_hour: 50, token_max_balance: 1200 }, origin);
 });
