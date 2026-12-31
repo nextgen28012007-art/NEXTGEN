@@ -15,7 +15,7 @@ Deno.serve(async (req: Request) => {
   if (origin && ALLOWED_ORIGINS.has(origin)) headers.set("Access-Control-Allow-Origin", origin);
   if (origin && !ALLOWED_ORIGINS.has(origin)) return new Response(JSON.stringify({ error: "Origin not allowed." }), { status: 403, headers });
   if (req.method === "OPTIONS") return new Response("ok", { headers });
-  if (req.method !== "GET") return new Response(JSON.stringify({ error: "Method not allowed." }), { status: 405, headers });
+  if (req.method !== "POST") return new Response(JSON.stringify({ error: "Method not allowed." }), { status: 405, headers });
 
   const authorization = req.headers.get("Authorization");
   const url = Deno.env.get("SUPABASE_URL");
