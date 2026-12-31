@@ -78,8 +78,8 @@ This work is isolated and unmerged. No migration has been applied, no Edge Funct
 - After a successful provider response, the actual provider usage is settled and unused reservation is returned. The reservation ledger prevents client-side balance manipulation.
 - If provider usage metadata is missing, the reserved amount is charged conservatively. If actual usage exceeds the estimate, the difference is debited or recorded as debt to be repaid by future refills.
 - NEXTGEN AI context is capped at 6 recent messages and 9,000 total message characters; each output is capped by the remaining wallet balance and 700 tokens.
-- Education AI uses the same wallet and limits generation output to at most 900 tokens, adjusted by requested question count.
-- `ai-token-balance-v2` returns the signed-in user's current balance, 1,200 cap, 50/hour refill rate and next refill timestamp. The browser helper exposes a simple balance loader/renderer; the existing AI UI still needs to be wired to show it.
+- Education AI uses the same credit wallet and limits generation output to 700 tokens maximum, adjusted by requested question count.
+- `ai-token-balance-v2` returns the signed-in user's current balance, 1,200 cap, 50/hour refill rate and next refill timestamp. The browser helper exposes a simple credit-balance loader/renderer; the existing AI UI still needs to be wired to show it.
 - Wallet tables are in the non-exposed `private` schema. Only service-role Edge Functions can call the narrowly granted RPC functions; never expose the service-role key to the browser.
 
 ## Token wallet rollout state
