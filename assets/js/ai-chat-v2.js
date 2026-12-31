@@ -27,7 +27,7 @@ $("backToPlatform").addEventListener("click",async e=>{
   if(!conversationId){location.href=destination;return;}
   link.setAttribute("aria-disabled","true");
   try{
-    if(stopLease)stopLease();
+    if(stopLease){stopLease();stopLease=null;}
     await deleteAiConversation(sb,conversationId);
     conversationId=null;
     location.href=destination;
