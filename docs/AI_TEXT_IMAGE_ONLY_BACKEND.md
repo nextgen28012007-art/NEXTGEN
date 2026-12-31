@@ -89,8 +89,8 @@ This is source code only. The migration is not applied, Edge Functions are not d
 
 ### How a single AI request is charged
 
-- The user is charged for the provider-reported total usage for that request: input tokens + output tokens.
-- Input tokens include the user's typed text, system instructions, retained conversation context, and any image tokens charged by the provider. A submitted image is not a fixed-price 200/300-token item; image token usage varies with the model/provider's image processing and is included in the provider's input usage total.
-- Output tokens are based on the actual generated answer/question JSON length as reported by the provider. Short answers cost less; long answers cost more.
-- Both AI endpoints return `input_tokens`, `output_tokens`, `provider_tokens_used`, `credits_charged`, and the remaining credit balance.
-- The UI should show the per-request breakdown after wiring: Text + Image + retained context (input), AI answer (output), total deducted, and new balance. Provider APIs do not always expose a reliable separate image-only token subtotal, so do not display a fabricated image-only number.
+- Text-only request: 20 app credits.
+- Request with one attached image: 50 app credits total.
+- Provider-reported input/output tokens are stored separately for internal cost monitoring; they do not change the user's fixed charge.
+- Failed provider calls or invalid Education AI output refund the reserved app credits.
+- Current backend supports one attached image per request.
