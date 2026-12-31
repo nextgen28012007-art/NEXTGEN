@@ -60,7 +60,7 @@ jobs:
           supabase db dump --remote="$SUPABASE_DB_URL" -f roles.sql --role-only
           supabase db dump --remote="$SUPABASE_DB_URL" -f schema.sql
           supabase db dump --remote="$SUPABASE_DB_URL" -f data.sql --data-only --use-copy \
-            -x storage.buckets_vectors -x storage.vector_indexes
+            -x storage.buckets_vectors -x storage.vector_indexes -x storage.buckets_analytics
 
           test -s roles.sql
           test -s schema.sql
