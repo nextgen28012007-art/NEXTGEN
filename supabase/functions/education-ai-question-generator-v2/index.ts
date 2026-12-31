@@ -27,7 +27,7 @@ function toBase64(bytes: Uint8Array) {
 Deno.serve(async (req: Request) => {
   const origin = req.headers.get("Origin");
   if (origin && !ALLOWED_ORIGINS.has(origin)) return respond(403, { error: "Origin not allowed." }, null);
-  if (req.method === "OPTIONS") return new Response("ok", { headers: { "Access-Control-Allow-Methods": "POST, OPTIONS" } });
+  if (req.method === "OPTIONS") {\n    const preflight = new Headers({ "Access-Control-Allow-Methods": "POST, OPTIONS", "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type", "Vary": "Origin" });\n    if (origin && ALLOWED_ORIGINS.has(origin)) preflight.set("Access-Control-Allow-Origin", origin);\n    return new Response("ok", { headers: preflight });\n  }
   if (req.method !== "POST") return respond(405, { error: "Method not allowed." }, origin);
 
   const authorization = req.headers.get("Authorization");
