@@ -229,7 +229,7 @@ Deno.serve(async (req: Request) => {
     catch (error) { console.error("Fallback AI provider failed:", error instanceof Error ? error.message : "unknown error"); }
   }
   if (!completion) {
-    await releaseTokens(admin, auth.user.id, reservation);
+    await refundCredits(admin, auth.user.id, reservation);
     return reply(502, { error: "AI providers are temporarily unavailable. Please try again shortly." }, origin);
   }
 
