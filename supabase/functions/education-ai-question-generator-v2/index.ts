@@ -153,11 +153,11 @@ Deno.serve(async (req: Request) => {
       signal: AbortSignal.timeout(20000),
     });
   } catch {
-    await releaseTokens(admin, auth.user.id, reservation);
+    await refundCredits(admin, auth.user.id, reservation);
     return respond(502, { error: "Education AI provider could not be reached. Try again later." }, origin);
   }
   if (!providerResponse.ok) {
-    await releaseTokens(admin, auth.user.id, reservation);
+    await refundCredits(admin, auth.user.id, reservation);
     return respond(502, { error: "Education AI provider rejected the request. Check provider configuration and usage limits." }, origin);
   }
 
