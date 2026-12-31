@@ -49,7 +49,7 @@ function toBase64(bytes: Uint8Array) {
 
 type ChatMessage = { role: "user" | "assistant"; content: string };
 
-async function callOpenAI(apiKey: string, messages: ChatMessage[], image: { mime: string; base64: string } | undefined, maxOutputTokens: number) {
+async function callOpenAI(apiKey: string, messages: ChatMessage[], images: { mime: string; base64: string }[], maxOutputTokens: number) {
   const mapped = messages.map((m, index) => {
     if (image && index === messages.length - 1 && m.role === "user") {
       return {
@@ -86,7 +86,7 @@ async function callOpenAI(apiKey: string, messages: ChatMessage[], image: { mime
   return { answer: answer.trim(), model: "gpt-4o-mini", provider: "openai", inputTokens, outputTokens, usageTokens };
 }
 
-async function callGemini(apiKey: string, messages: ChatMessage[], image: { mime: string; base64: string } | undefined, maxOutputTokens: number) {
+async function callGemini(apiKey: string, messages: ChatMessage[], images: { mime: string; base64: string }[], maxOutputTokens: number) {
   const contents = messages.map((m, index) => ({
     role: m.role === "assistant" ? "model" : "user",
     parts: image && index === messages.length - 1 && m.role === "user"
@@ -184,7 +184,7 @@ Deno.serve(async (req: Request) => {
     .eq("user_id", auth.user.id).eq("purpose", "nextgen_chat").maybeSingle();
   if (attachmentError) return reply(503, { error: "Image attachment could not be checked." }, origin);
 
-  let image: { mime: string; base64: string } | undefined;
+  let images: { mime: string; base64: string }[];
   if (attachment) {
     if (!["image/jpeg", "image/png", "image/webp"].includes(attachment.mime_type) ||
         attachment.byte_size > MAX_IMAGE_BYTES ||
@@ -202,7 +202,7 @@ Deno.serve(async (req: Request) => {
   const serviceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
   if (!serviceKey) return reply(503, { error: "AI token service is not configured." }, origin);
   const admin = createClient(supabaseUrl, serviceKey, { auth: { persistSession: false, autoRefreshToken: false } });
-  const creditCharge = image ? 50 : 20;
+  const creditCharge = images.length ? 50 + (images.length - 1) * 30 : 20;
   const reservationResult = await reserveCredits(admin, auth.user.id, creditCharge);
   if (!reservationResult.allowed) return reply(429, {
     error: `Not enough AI credits. This request requires ${creditCharge} credits. Credits refill by 50 per hour, up to 1,200.`,
@@ -221,11 +221,11 @@ Deno.serve(async (req: Request) => {
 
   let completion: { answer: string; model: string; provider: string; inputTokens: number; outputTokens: number; usageTokens: number } | null = null;
   if (openaiKey) {
-    try { completion = await callOpenAI(openaiKey, messages, image, MAX_OUTPUT_TOKENS); }
+    try { completion = await callOpenAI(openaiKey, messages, images, MAX_OUTPUT_TOKENS); }
     catch (error) { console.error("Primary AI provider failed:", error instanceof Error ? error.message : "unknown error"); }
   }
   if (!completion && geminiKey) {
-    try { completion = await callGemini(geminiKey, messages, image, MAX_OUTPUT_TOKENS); }
+    try { completion = await callGemini(geminiKey, messages, images, MAX_OUTPUT_TOKENS); }
     catch (error) { console.error("Fallback AI provider failed:", error instanceof Error ? error.message : "unknown error"); }
   }
   if (!completion) {
