@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#eaf5ff"><title>Messages · NEXTGEN</title>
+<link rel="stylesheet" href="../styles.css"><link rel="stylesheet" href="./messaging.css">
+<script src="../config.js"></script><script type="module" src="./messaging.js"></script>
+<link rel="stylesheet" href="../shared/navigation.css"><script type="module" src="../shared/navigation.js"></script>
+</head>
+<body>
+<header class="topbar"><a class="brand" href="../index.html">NEXTGEN</a>
+<form class="search" id="global-search" role="search"><input name="q" placeholder="Search NEXTGEN" aria-label="Search"><button type="submit" aria-label="Search">⌕</button></form>
+<div class="header-actions"><a href="./">Messages</a><a href="../notifications/">Notifications</a><button id="account-toggle" class="account-toggle" type="button">Account ▾</button></div>
+<div id="account-menu" class="account-menu" hidden><a href="../profile/">My profile</a><a href="../more/">More</a><button id="sign-out" type="button">Sign out</button></div></header>
+<nav class="primary-nav" aria-label="Main navigation"><a href="../index.html">Home</a><a href="../profile/">Profile</a><a href="../friends/">Friends</a><a href="../features/">Features</a><a href="../more/">More</a></nav>
+<main class="page-grid"><section class="feed-column">
+<div class="page-heading"><p class="eyebrow">PRIVATE CONVERSATIONS</p><h1>Messages</h1><p class="muted">Private messages are visible only to conversation members.</p></div>
+<section id="inbox-panel" class="panel">
+<div class="panel-heading"><h2>Inbox</h2><button id="new-message-toggle" class="secondary" type="button">New message</button></div>
+<label class="sr-only" for="conversation-search">Search conversations</label><input id="conversation-search" class="message-search" type="search" placeholder="Search conversations or messages">
+<div id="inbox" class="feed-list"><div class="loading">Loading conversations…</div></div>
+</section>
+<section id="new-message-panel" class="panel" hidden>
+<div class="panel-heading"><h2>Start a conversation</h2></div>
+<form id="new-message-form"><label class="sr-only" for="new-member-query">Find a NEXTGEN member</label><input id="new-member-query" minlength="2" maxlength="40" placeholder="Search by name or username" required><button class="primary" type="submit">Search members</button></form>
+<div id="new-message-results" class="feed-list" aria-live="polite"></div>
+</section>
+<section id="thread" class="panel" hidden>
+<div class="panel-heading"><div><p class="eyebrow">PRIVATE CHAT</p><h2 id="thread-title">Conversation</h2></div><div class="message-thread-actions"><button id="block-conversation" class="quiet-button" type="button">Block member</button><button id="back-inbox" class="secondary" type="button">Back to inbox</button></div></div>
+<button id="load-older-messages" class="secondary wide" type="button" hidden>Load older messages</button>
+<div id="message-list" class="message-list" aria-live="polite"></div>
+<form id="message-form" class="message-compose"><label class="sr-only" for="message-body">Write a message</label><textarea id="message-body" maxlength="4000" rows="3" placeholder="Write a message…" required></textarea><button id="send-message" class="primary" type="submit">Send message</button></form>
+</section>
+<p id="message-status" class="status" role="status" aria-live="polite"></p>
+</section></main>
+</body></html>

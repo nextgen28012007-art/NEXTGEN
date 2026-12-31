@@ -1,0 +1,21 @@
+
+/* Shared signed-in navigation */
+.ng-global-header{min-height:72px;position:relative;z-index:20}
+.ng-primary-nav{position:sticky;top:0;z-index:19;box-shadow:0 3px 12px rgba(27,78,125,.04)}
+.ng-primary-nav a:focus-visible,.ng-global-header a:focus-visible,.ng-global-header button:focus-visible,.ng-global-header input:focus-visible{outline:3px solid #68b7ff;outline-offset:2px}
+.ng-global-header .search input[type=search]{appearance:none}
+.ng-global-header .header-actions a{display:inline-flex;align-items:center;gap:6px}
+.ng-global-header .count{display:inline-block;min-width:18px;text-align:center}
+.ng-global-header .account-menu{z-index:30}
+.ng-global-header .account-menu[hidden]{display:none}
+@media(max-width:720px){
+ .ng-global-header{gap:9px}
+ .ng-global-header .header-actions>a:first-child{display:inline-flex}
+ .ng-global-header .header-actions{gap:8px}
+ .ng-global-header .header-actions a{font-size:12px}
+ .ng-primary-nav{justify-content:space-between;gap:2px}
+ .ng-primary-nav a{padding:9px 11px;font-size:13px}
+}
+
+html[data-ng-security="checking"] body{visibility:hidden}
+html[data-ng-security="blocked"] body{visibility:visible}

@@ -1,0 +1,43 @@
+name: NEXTGEN Fresh User Panel E2E
+on:
+  push:
+    branches: [build/new-user-panel-from-architecture]
+  pull_request:
+    branches: [design/unified-social-platform-refresh]
+permissions:
+  contents: read
+concurrency:
+  group: new-user-panel-e2e-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  user-panel:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+      - run: npm install
+      - name: Check User Panel JavaScript syntax
+        run: |
+          node --check user-panel/account/account-page.js
+          node --check user-panel/business/workspace/workspace.js
+          node --check user-panel/design/workspace/design.js
+          node --check user-panel/education/workspace/education.js
+          node --check user-panel/community/workspace/workspace.js
+          node --check user-panel/profile/member.js
+      - run: npx playwright install --with-deps chromium
+      - name: Start static site
+        run: |
+          python3 -m http.server 4173 --bind 127.0.0.1 > /tmp/nextgen-user-panel.log 2>&1 &
+          for i in {1..30}; do
+            if curl --fail --silent http://127.0.0.1:4173/user-panel/ > /dev/null; then exit 0; fi
+            sleep 1
+          done
+          cat /tmp/nextgen-user-panel.log
+          exit 1
+      - name: Test fresh User Panel
+        env:
+          BASE_URL: http://127.0.0.1:4173
+        run: npx playwright test tests/e2e/new-user-panel.spec.ts
