@@ -1,0 +1,57 @@
+name: NEXTGEN Text-Image AI Backend Checks
+
+on:
+  push:
+    branches: [feature/text-image-only-ai-backend]
+  pull_request:
+    branches: [main]
+    paths:
+      - "supabase/functions/nextgen-ai-chat-v2/**"
+      - "supabase/functions/education-ai-question-generator-v2/**"
+      - "supabase/functions/ai-retention-cleanup-v2/**"
+      - "supabase/functions/ai-token-balance-v2/**"
+      - "supabase/functions/_shared/**"
+      - "supabase/migrations/20261231120000_ai_token_wallet.sql"
+      - "assets/js/ai-token-wallet-v2.js"
+      - "assets/js/ai-chat-v2.js"
+      - "assets/js/education-ai-v2.js"
+      - "tests/ai-credit-policy.test.ts"
+      - "ai/chat-v2.html"
+      - "education/ai-practice-v2.html"
+      - "supabase/migrations/20261231113000_ai_conversation_retention.sql"
+      - "assets/js/ai-image-inputs-v2.js"
+      - "supabase/migrations/20261231102500_ai_image_inputs.sql"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  deno-typecheck:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v5
+      - uses: denoland/setup-deno@v2
+        with:
+          deno-version: v2.x
+      - name: Test fixed AI credit pricing
+        run: deno test tests/ai-credit-policy.test.ts
+      - name: Type-check NEXTGEN AI Edge Function
+        run: deno check supabase/functions/nextgen-ai-chat-v2/index.ts
+      - name: Type-check Education AI Edge Function
+        run: deno check supabase/functions/education-ai-question-generator-v2/index.ts
+      - name: Type-check AI retention cleanup worker
+        run: deno check supabase/functions/ai-retention-cleanup-v2/index.ts
+      - name: Type-check AI token balance endpoint
+        run: deno check supabase/functions/ai-token-balance-v2/index.ts
+      - name: Type-check shared AI token budget helper
+        run: deno check supabase/functions/_shared/ai-token-budget.ts
+      - name: Check browser image-upload helper syntax
+        run: node --input-type=module --check < assets/js/ai-image-inputs-v2.js
+      - name: Check new NEXTGEN AI UI syntax
+        run: node --input-type=module --check < assets/js/ai-chat-v2.js
+      - name: Check new Education AI UI syntax
+        run: node --input-type=module --check < assets/js/education-ai-v2.js
+      - name: Check browser token-wallet helper syntax
+        run: node --input-type=module --check < assets/js/ai-token-wallet-v2.js
