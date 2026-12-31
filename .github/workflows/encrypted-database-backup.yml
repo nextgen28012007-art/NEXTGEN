@@ -55,11 +55,41 @@ jobs:
           }
           trap cleanup EXIT
 
+          # Accept either a complete PostgreSQL URI or the raw database password.
+          # The previous workflow passed a password-only secret to --remote, so the
+          # CLI interpreted it as a branch name and failed before connecting.
+          export SUPABASE_DB_URL
+          BACKUP_DATABASE_URL="$(python3 - <<'PY'
+          import os
+          from urllib.parse import quote, urlsplit
+
+          value = os.environ["SUPABASE_DB_URL"].strip()
+          if value.startswith(("postgres://", "postgresql://")):
+              parsed = urlsplit(value)
+              if not parsed.hostname or not parsed.username or parsed.password is None:
+                  raise SystemExit("SUPABASE_DB_URL is not a complete PostgreSQL connection URI.")
+              if parsed.port is None or not parsed.path or parsed.path == "/":
+                  raise SystemExit("SUPABASE_DB_URL must include a port and database name.")
+              db_url = value
+          else:
+              if not value:
+                  raise SystemExit("SUPABASE_DB_URL is empty.")
+              encoded_password = quote(value, safe="")
+              db_url = (
+                  "postgresql://postgres.pmxplsuezcyxcvypvkmt:"
+                  + encoded_password
+                  + "@aws-1-ap-southeast-1.pooler.supabase.com:5432/postgres"
+              )
+          print(db_url)
+          PY
+          )"
+          export BACKUP_DATABASE_URL
+
           # Supabase CLI applies Supabase-aware filtering. Do not replace this
           # with raw pg_dump, which can fail on managed Supabase schemas.
-          supabase db dump --remote="$SUPABASE_DB_URL" -f roles.sql --role-only
-          supabase db dump --remote="$SUPABASE_DB_URL" -f schema.sql
-          supabase db dump --remote="$SUPABASE_DB_URL" -f data.sql --data-only --use-copy \
+          supabase db dump --remote="$BACKUP_DATABASE_URL" -f roles.sql --role-only
+          supabase db dump --remote="$BACKUP_DATABASE_URL" -f schema.sql
+          supabase db dump --remote="$BACKUP_DATABASE_URL" -f data.sql --data-only --use-copy \
             -x storage.buckets_vectors -x storage.vector_indexes -x storage.buckets_analytics
 
           test -s roles.sql
