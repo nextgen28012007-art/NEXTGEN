@@ -225,7 +225,7 @@ Deno.serve(async (req: Request) => {
     catch (error) { console.error("Primary AI provider failed:", error instanceof Error ? error.message : "unknown error"); }
   }
   if (!completion && geminiKey) {
-    try { completion = await callGemini(geminiKey, messages, image, reservationResult.outputTokens); }
+    try { completion = await callGemini(geminiKey, messages, image, MAX_OUTPUT_TOKENS); }
     catch (error) { console.error("Fallback AI provider failed:", error instanceof Error ? error.message : "unknown error"); }
   }
   if (!completion) {
@@ -238,6 +238,7 @@ Deno.serve(async (req: Request) => {
   });
   if (saveError) {
     console.error("AI response persistence failed:", saveError.message);
+    await refundCredits(admin, auth.user.id, reservation);
     return reply(500, { error: "The AI response could not be saved. Please reload the chat." }, origin);
   }
   await supabase.from("ai_conversations").update({ updated_at: new Date().toISOString() })
