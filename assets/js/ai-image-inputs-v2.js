@@ -42,14 +42,46 @@ async function uploadImageRecord(supabase, file, purpose, context = {}) {
 }
 
 /** Call only after the user's text message exists in ai_messages. */
-export async function uploadNextgenChatImage(supabase, file, conversationId, messageId) {
-  if (!conversationId || !messageId) throw new Error("Save the chat message before attaching an image.");
-  return uploadImageRecord(supabase, file, "nextgen_chat", { conversationId, messageId });
+export async function uploadNextgenChatImages(supabase, files, conversationId, messageId) {
+  if (!conversationId || !messageId) throw new Error("Save the chat message before attaching images.");
+  const selected = Array.from(files || []);
+  if (!selected.length || selected.length > 4) throw new Error("Choose between 1 and 4 images.");
+  const uploaded = [];
+  try {
+    for (const file of selected) uploaded.push(await uploadImageRecord(supabase, file, "nextgen_chat", { conversationId, messageId }));
+    return uploaded;
+  } catch (error) {
+    for (const item of uploaded) {
+      try { await removeAiImage(supabase, item.id); } catch { /* server cleanup can retry */ }
+    }
+    throw error;
+  }
 }
 
-/** Upload a temporary source image for Education AI question generation only. */
+export async function uploadNextgenChatImage(supabase, file, conversationId, messageId) {
+  const [uploaded] = await uploadNextgenChatImages(supabase, [file], conversationId, messageId);
+  return uploaded;
+}
+
+/** Upload up to four temporary source images for Education AI question generation only. */
+export async function uploadEducationQuestionImages(supabase, files) {
+  const selected = Array.from(files || []);
+  if (!selected.length || selected.length > 4) throw new Error("Choose between 1 and 4 images.");
+  const uploaded = [];
+  try {
+    for (const file of selected) uploaded.push(await uploadImageRecord(supabase, file, "education_question_generation"));
+    return uploaded;
+  } catch (error) {
+    for (const item of uploaded) {
+      try { await removeAiImage(supabase, item.id); } catch { /* server cleanup can retry */ }
+    }
+    throw error;
+  }
+}
+
 export async function uploadEducationQuestionImage(supabase, file) {
-  return uploadImageRecord(supabase, file, "education_question_generation");
+  const [uploaded] = await uploadEducationQuestionImages(supabase, [file]);
+  return uploaded;
 }
 
 /** Remove a discarded image; Storage is removed before its database row. */
