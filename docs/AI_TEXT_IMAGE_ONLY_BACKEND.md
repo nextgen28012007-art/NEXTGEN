@@ -72,7 +72,7 @@ This work is isolated and unmerged. No migration has been applied, no Edge Funct
 ## Per-user AI token wallet
 
 - Each signed-in user starts with 1,200 app credits shared by both AI systems.
-- The wallet refills at 50 tokens per hour (one token every 72 seconds), up to a hard cap of 1,200. This is a rolling refill, not a daily reset.
+- The wallet refills at 50 app credits per hour (one credit every 72 seconds), up to a hard cap of 1,200. This is a rolling refill, not a daily reset.
 - App credits are separate from provider tokens. Text-only requests cost 20 credits; a request with one attached image costs 50 credits total. Provider-reported usage is stored separately for internal cost monitoring.
 - Before calling an AI provider, the Edge Function atomically reserves the fixed 20-credit or 50-credit request charge. If the provider call fails, the reservation is refunded.
 - After a successful response, the fixed app-credit charge remains deducted. Provider usage is recorded separately and does not alter the charge. The server-side ledger prevents client-side balance manipulation.
@@ -84,7 +84,7 @@ This work is isolated and unmerged. No migration has been applied, no Edge Funct
 
 ## Token wallet rollout state
 
-This is source code only. The migration is not applied, Edge Functions are not deployed, and the balance helper is not wired into the live UI. Do not claim users currently have tokens until the approved migration and deployment are complete.
+This is source code only. The migration is not applied, Edge Functions are not deployed, and the balance helper is not wired into the live UI. Do not claim users currently have app credits until the approved migration and deployment are complete.
 
 
 ### How a single AI request is charged
