@@ -18,3 +18,21 @@ $("newChat").onclick=()=>{if(stopLease)stopLease();conversationId=null;$("messag
 $("deleteChat").onclick=async()=>{if(!conversationId)return;$("deleteChat").disabled=true;try{await deleteAiConversation(sb,conversationId);if(stopLease)stopLease();conversationId=null;$("messages").replaceChildren();await history();toast("Conversation deleted.")}catch(e){toast(e.message)}finally{$("deleteChat").disabled=false}};
 async function start(){if(!cfg.url||!cfg.publishableKey)throw new Error("Supabase configuration is missing.");const {data,error}=await sb.auth.getUser();if(error||!data.user){location.href="../account/auth.html?next=ai";return}user=data.user;await Promise.all([balance(),history()])}
 start().catch(e=>toast(e.message));
+
+// Leaving the AI module explicitly closes the current conversation before navigation.
+$("backToPlatform").addEventListener("click",async e=>{
+  e.preventDefault();
+  const destination=e.currentTarget.href;
+  if(!conversationId){location.href=destination;return;}
+  e.currentTarget.setAttribute("aria-disabled","true");
+  try{
+    if(stopLease)stopLease();
+    await deleteAiConversation(sb,conversationId);
+    conversationId=null;
+    location.href=destination;
+  }catch(error){
+    e.currentTarget.removeAttribute("aria-disabled");
+    toast(error.message||"The chat could not be safely closed. Please try again.");
+    if(conversationId&&!stopLease)stopLease=startAiConversationLease(sb,conversationId);
+  }
+});
