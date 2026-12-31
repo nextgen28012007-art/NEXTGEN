@@ -17,7 +17,7 @@ grant select, insert, update, delete on private.ai_token_wallets to service_role
 create table if not exists private.ai_token_ledger (
   request_id uuid primary key,
   user_id uuid not null references auth.users(id) on delete cascade,
-  reserved_credits integer not null check (reserved_credits in (20, 50)),
+  reserved_credits integer not null check (reserved_credits in (20, 50, 80, 110, 140)),
   provider_tokens_used integer null check (provider_tokens_used is null or provider_tokens_used >= 0),
   status text not null default 'reserved' check (status in ('reserved','settled','refunded')),
   created_at timestamptz not null default now(),
@@ -72,7 +72,7 @@ language plpgsql security definer set search_path = ''
 as $$
 declare v_wallet record;
 begin
-  if p_user_id is null or p_request_id is null or p_amount not in (20,50) then
+  if p_user_id is null or p_request_id is null or p_amount not in (20,50,80,110,140) then
     raise exception 'Invalid AI credit reservation';
   end if;
   select * into v_wallet from private.refresh_ai_token_wallet(p_user_id);
