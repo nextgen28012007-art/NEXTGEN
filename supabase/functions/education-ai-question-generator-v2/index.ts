@@ -1,5 +1,6 @@
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
+import { estimatePromptTokens, reserveTokens, settleTokens, releaseTokens } from "../_shared/ai-token-budget.ts";
 
 const ALLOWED_ORIGINS = new Set(["https://nextgen-9b6.pages.dev"]);
 const MAX_IMAGE_BYTES = 1024 * 1024;
@@ -104,12 +105,6 @@ Deno.serve(async (req: Request) => {
     imagePath = attachment.storage_path;
   }
 
-  const { error: limitError } = await supabase.rpc("consume_ai_request");
-  if (limitError) {
-    const limited = /rate limit/i.test(limitError.message || "");
-    return respond(limited ? 429 : 503, { error: limited ? "AI rate limit reached. Try again in about one minute." : "AI usage limit could not be checked." }, origin);
-  }
-
   const system = [
     "Generate original educational multiple-choice practice questions only.",
     "If an uploaded image is supplied, use it only as source material for creating new practice questions.",
@@ -121,6 +116,25 @@ Deno.serve(async (req: Request) => {
   ].join(" ");
 
   const userText = JSON.stringify({ track, subject, level, topic, difficulty, count });
+  const serviceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
+  if (!serviceKey) return respond(503, { error: "AI token service is not configured." }, origin);
+  const admin = createClient(supabaseUrl, serviceKey, { auth: { persistSession: false, autoRefreshToken: false } });
+  const outputBudget = Math.min(900, 150 + count * 75);
+  const estimatedInput = estimatePromptTokens(system + userText, !!image);
+  const reservationResult = await reserveTokens(admin, auth.user.id, estimatedInput, outputBudget);
+  if (!reservationResult.allowed) return respond(429, {
+    error: "Your Education AI token balance is too low. Tokens refill by 50 each hour, up to 1,200.",
+    token_balance: reservationResult.balance, token_refill_per_hour: 50,
+  }, origin);
+  const reservation = reservationResult.reservation;
+
+  const { error: limitError } = await supabase.rpc("consume_ai_request");
+  if (limitError) {
+    await releaseTokens(admin, auth.user.id, reservation);
+    const limited = /rate limit/i.test(limitError.message || "");
+    return respond(limited ? 429 : 503, { error: limited ? "AI rate limit reached. Try again in about one minute." : "AI usage limit could not be checked." }, origin);
+  }
+
   const content: unknown[] = [{ type: "text", text: userText }];
   if (image) content.push({ type: "image_url", image_url: { url: `data:${image.mime};base64,${image.base64}`, detail: "low" } });
 
@@ -132,16 +146,29 @@ Deno.serve(async (req: Request) => {
       body: JSON.stringify({
         model: Deno.env.get("OPENAI_MODEL") || "gpt-4o-mini",
         temperature: 0.35,
-        max_tokens: 2200,
+        max_tokens: reservationResult.outputTokens,
         response_format: { type: "json_object" },
         messages: [{ role: "system", content: system }, { role: "user", content }],
       }),
       signal: AbortSignal.timeout(20000),
     });
-  } catch { return respond(502, { error: "Education AI provider could not be reached. Try again later." }, origin); }
-  if (!providerResponse.ok) return respond(502, { error: "Education AI provider rejected the request. Check provider configuration and usage limits." }, origin);
+  } catch {
+    await releaseTokens(admin, auth.user.id, reservation);
+    return respond(502, { error: "Education AI provider could not be reached. Try again later." }, origin);
+  }
+  if (!providerResponse.ok) {
+    await releaseTokens(admin, auth.user.id, reservation);
+    return respond(502, { error: "Education AI provider rejected the request. Check provider configuration and usage limits." }, origin);
+  }
 
   const providerData = await providerResponse.json();
+  const providerUsage = Number(providerData.usage?.total_tokens ?? ((providerData.usage?.prompt_tokens ?? 0) + (providerData.usage?.completion_tokens ?? 0)));
+  let tokenBalance: number;
+  try { tokenBalance = await settleTokens(admin, auth.user.id, reservation, providerUsage || reservation.reservedTokens); }
+  catch (error) {
+    console.error("Education AI token settlement failed:", error instanceof Error ? error.message : "unknown error");
+    return respond(503, { error: "Education AI completed generation but token accounting needs a retry. Check your balance before retrying." }, origin);
+  }
   let parsed: { questions?: unknown };
   try { parsed = JSON.parse(providerData.choices?.[0]?.message?.content || "{}"); }
   catch { return respond(502, { error: "Education AI returned invalid structured output." }, origin); }
@@ -166,5 +193,5 @@ Deno.serve(async (req: Request) => {
     if (!removeError) await supabase.from("ai_attachments").delete().eq("id", imageId).eq("user_id", auth.user.id);
     else console.error("Could not remove temporary Education AI image.");
   }
-  return respond(200, { questions, generated_count: questions.length, modality: "text-and-image-input; text-output-only" }, origin);
+  return respond(200, { questions, generated_count: questions.length, modality: "text-and-image-input; text-output-only", tokens_used: providerUsage || reservation.reservedTokens, token_balance: tokenBalance, token_refill_per_hour: 50, token_max_balance: 1200 }, origin);
 });
