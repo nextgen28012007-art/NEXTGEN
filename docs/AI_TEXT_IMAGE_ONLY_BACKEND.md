@@ -14,8 +14,8 @@ Education AI remains assessment-focused: it can generate original practice MCQs 
 - NEXTGEN AI sends at most the latest 6 chat messages to the provider; output is capped at 700 tokens and provider timeout is 20 seconds.
 - Education AI allows 1–10 questions per request and caps output at 700 tokens, with a smaller output allowance for smaller question counts.
 - Image inputs are JPEG, PNG, or WebP only, maximum 1 MiB, stored in a dedicated private `ai-inputs` bucket.
-- No service-role key is used in either user-facing function. Authenticated user JWT and RLS protect user uploads.
-- The service-role key is used only by the server-side scheduled retention worker and is never sent to a browser.
+- Authenticated user JWT and RLS protect image uploads. The user-facing AI and balance Edge Functions use the service-role key only server-side for private credit-wallet RPCs; the key is never sent to a browser.
+- The scheduled retention worker also uses the service-role key server-side and validates its own secret header.
 
 ## Conversation and image retention
 
@@ -64,9 +64,9 @@ Because the worker verifies the high-entropy `x-ai-retention-secret` itself, pla
 
 ## Integration and release gates
 
-The new helper is not yet wired into the existing AI UI. The UI must start/stop the lease and await deletion before internal navigation, logout, and explicit chat exit. The old UI and old production function remain untouched.
+New standalone UI entry points are implemented at `ai/chat-v2.html` and `education/ai-practice-v2.html`; they wire image upload, credit balance, fixed-charge display, and the v2 endpoints. The existing legacy AI and Education pages remain untouched and are not yet redirected or linked to these new entry points. The NEXTGEN AI v2 page starts/stops the conversation lease and awaits Storage-first deletion when the user deletes a conversation.
 
-This work is isolated and unmerged. No migration has been applied, no Edge Function has been deployed, no Vault secret has been added, and no Cron job has been scheduled. Before production activation: validate schema and RLS in a disposable/non-production Supabase project; test ownership isolation, Storage deletion, retry behavior, unexpected app termination, and Education image expiry; wire the UI; complete authenticated end-to-end tests. Production migration, deployment, and merge require separate Owner approval.
+This work is isolated and unmerged. No migration has been applied, no Edge Function has been deployed, no Vault secret has been added, and no Cron job has been scheduled. Before production activation: validate schema and RLS in a disposable/non-production Supabase project; test ownership isolation, Storage deletion, retry behavior, unexpected app termination, and Education image expiry; integrate the new entry points into approved navigation; complete authenticated end-to-end tests. Production migration, deployment, and merge require separate Owner approval.
 
 
 ## Per-user AI token wallet
@@ -76,15 +76,15 @@ This work is isolated and unmerged. No migration has been applied, no Edge Funct
 - App credits are separate from provider tokens. Text-only requests cost 20 credits; one image costs 50 credits total; each additional image costs 30 credits. Up to four images are accepted per request. Provider-reported usage is stored separately for internal cost monitoring.
 - Before calling an AI provider, the Edge Function atomically reserves the fixed 20-credit text charge or 50-credit first-image charge plus 30 credits per additional image. If the provider call fails, the reservation is refunded.
 - After a successful response, the fixed app-credit charge remains deducted. Provider usage is recorded separately and does not alter the charge. The server-side ledger prevents client-side balance manipulation.
-- If provider usage metadata is missing, the reserved amount is charged conservatively. If actual usage exceeds the estimate, the difference is debited or recorded as debt to be repaid by future refills.
+- Provider usage metadata is telemetry only. Missing or unexpectedly high usage does not change the fixed app-credit charge; missing values are recorded as zero telemetry rather than a fabricated measured count.
 - NEXTGEN AI context is capped at 6 recent messages and 9,000 total message characters; each output is capped at 700 provider tokens.
 - Education AI uses the same credit wallet and limits generation output to 700 tokens maximum, adjusted by requested question count.
-- `ai-token-balance-v2` returns the signed-in user's current balance, 1,200 cap, 50/hour refill rate and next refill timestamp. The browser helper exposes a simple credit-balance loader/renderer; the existing AI UI still needs to be wired to show it.
+- `ai-token-balance-v2` returns the signed-in user's current balance, 1,200 cap, 50/hour refill rate and next refill timestamp. Both new standalone AI pages use the browser helper to show the balance and refresh it after requests.
 - Wallet tables are in the non-exposed `private` schema. Only service-role Edge Functions can call the narrowly granted RPC functions; never expose the service-role key to the browser.
 
 ## Token wallet rollout state
 
-This is source code only. The migration is not applied, Edge Functions are not deployed, and the balance helper is not wired into the live UI. Do not claim users currently have app credits until the approved migration and deployment are complete.
+This is source code only. The migration is not applied and Edge Functions are not deployed. The new v2 UI routes are present in the feature branch but are not live. Do not claim users currently have app credits until the approved migration and deployment are complete.
 
 
 ### How a single AI request is charged
