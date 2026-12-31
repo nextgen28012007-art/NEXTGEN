@@ -1,3 +1,10 @@
+export function calculateAiCreditCharge(imageCount: number): 20 | 50 | 80 | 110 | 140 {
+  if (!Number.isInteger(imageCount) || imageCount < 0 || imageCount > 4) {
+    throw new Error("AI requests support zero to four images.");
+  }
+  return imageCount === 0 ? 20 : 50 + (imageCount - 1) * 30 as 50 | 80 | 110 | 140;
+}
+
 export type CreditReservation = { requestId: string; reservedCredits: number; balanceAfterReserve: number };
 
 export async function getTokenBalance(admin: any, userId: string) {
