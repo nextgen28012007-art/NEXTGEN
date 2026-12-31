@@ -2,7 +2,7 @@
 export async function loadAiTokenBalance(supabase) {
   const { data, error } = await supabase.functions.invoke("ai-token-balance-v2");
   if (error || !data || typeof data.balance !== "number") {
-    throw new Error("AI token balance could not be loaded.");
+    throw new Error("AI credit balance could not be loaded.");
   }
   return data;
 }
