@@ -11,7 +11,7 @@
   let skeletonShown = false;
 
   const showSkeleton = () => {
-    if (skeletonShown || finished) return;
+    if (skeletonShown) return;
     skeletonShown = true;
     splash.classList.add("is-leaving");
     window.setTimeout(() => { splash.hidden = true; }, reducedMotion ? 0 : 380);
