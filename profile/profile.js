@@ -1,20 +1,89 @@
 import { createClient } from "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.1/+esm";
+
 const cfg = window.NEXTGEN_SUPABASE_CONFIG || {};
 const root = document.getElementById("profileEditor");
 const statusEl = document.getElementById("profileStatus");
 const form = document.getElementById("profileForm");
-form.hidden = true;
 const emailEl = document.getElementById("profileEmail");
 const interestsEl = document.getElementById("profileInterests");
 const backgroundEl = document.getElementById("profileBackground");
 const bioEl = document.getElementById("profileBio");
 const languageEl = document.getElementById("profileLanguage");
 const saveButton = document.getElementById("saveProfile");
-const setStatus = (message, error = false) => {
+const client = cfg.url && cfg.publishableKey ? createClient(cfg.url, cfg.publishableKey) : null;
+
+function setStatus(message, error = false) {
   statusEl.textContent = message;
   statusEl.dataset.state = error ? "error" : "success";
-};
-const client = cfg.url && cfg.publishableKey ? createClient(cfg.url, cfg.publishableKey) : null;
+}
+function textNode(tag, value, className = "") {
+  const node = document.createElement(tag);
+  if (className) node.className = className;
+  node.textContent = value || "";
+  return node;
+}
+
+async function loadOwnPosts(userId) {
+  const postsHost = document.getElementById("profilePosts");
+  const photosHost = document.getElementById("profilePhotos");
+  const { data: posts, error } = await client.from("home_feed_posts")
+    .select("id,body,image_path,audience,created_at")
+    .eq("user_id", userId)
+    .order("created_at", { ascending: false })
+    .limit(20);
+  if (error) {
+    postsHost.textContent = "Your posts could not be loaded. Please refresh to retry.";
+    photosHost.textContent = "Your photos could not be loaded. Please refresh to retry.";
+    return;
+  }
+  const ownPosts = posts || [];
+  postsHost.replaceChildren();
+  photosHost.replaceChildren();
+  if (!ownPosts.length) {
+    postsHost.append(textNode("p", "You haven't shared a post yet."));
+    photosHost.append(textNode("p", "You haven't shared a photo yet."));
+    return;
+  }
+  const photoPosts = ownPosts.filter(post => post.image_path);
+  for (const post of ownPosts) {
+    const card = document.createElement("article");
+    card.className = "ng-profile-post";
+    const audience = post.audience === "friends" ? "Friends" : post.audience === "only_me" ? "Only Me" : "Public";
+    card.append(textNode("small", audience + " · " + new Date(post.created_at).toLocaleString(), "ng-profile-post-meta"));
+    if (post.body) card.append(textNode("p", post.body, "ng-profile-post-body"));
+    if (post.image_path) {
+      const { data: signed, error: signedError } = await client.storage.from("home-feed")
+        .createSignedUrl(post.image_path, 3600);
+      if (!signedError && signed?.signedUrl) {
+        const image = document.createElement("img");
+        image.src = signed.signedUrl;
+        image.alt = "Photo from your NEXTGEN post";
+        image.loading = "lazy";
+        image.className = "ng-profile-post-image";
+        card.append(image);
+      } else {
+        card.append(textNode("p", "This photo is temporarily unavailable.", "ng-profile-post-meta"));
+      }
+    }
+    postsHost.append(card);
+  }
+  if (!photoPosts.length) {
+    photosHost.append(textNode("p", "You haven't shared a photo yet."));
+  } else {
+    for (const post of photoPosts) {
+      const { data: signed, error: signedError } = await client.storage.from("home-feed")
+        .createSignedUrl(post.image_path, 3600);
+      if (signedError || !signed?.signedUrl) continue;
+      const image = document.createElement("img");
+      image.src = signed.signedUrl;
+      image.alt = "Photo you shared on NEXTGEN";
+      image.loading = "lazy";
+      image.className = "ng-profile-gallery-image";
+      photosHost.append(image);
+    }
+    if (!photosHost.childElementCount) photosHost.append(textNode("p", "Your photos are temporarily unavailable."));
+  }
+}
 
 async function initProfile() {
   if (!client) {
@@ -31,23 +100,25 @@ async function initProfile() {
     return;
   }
   emailEl.textContent = user.email || "Email not available";
-  let profile = null;
-  const { data: loadedProfile, error } = await client.from("user_profiles")
+  const { data: profile, error } = await client.from("user_profiles")
     .select("id,display_name,bio,interests_lifestyle,personal_background,preferred_language,avatar_path")
     .eq("id", user.id)
     .maybeSingle();
   if (error) {
-    setStatus("Profile could not be loaded: " + error.message, true);
+    setStatus("Profile could not be loaded. Please refresh and try again.", true);
     return;
   }
-  profile = loadedProfile;
   interestsEl.value = profile?.interests_lifestyle || "";
   backgroundEl.value = profile?.personal_background || "";
   bioEl.value = profile?.bio || "";
   languageEl.value = profile?.preferred_language || "bn";
-  document.getElementById("profileInitial").textContent = (profile?.display_name || user.email || "N").trim().slice(0,1).toUpperCase();
+  document.getElementById("profileInitial").textContent =
+    (profile?.display_name || user.email || "N").trim().slice(0, 1).toUpperCase();
+  document.getElementById("profileAbout").textContent =
+    [profile?.interests_lifestyle, profile?.personal_background, profile?.bio].filter(Boolean).join(" · ") || "Add an introduction in your profile details.";
   setStatus("Your private account profile is loaded. Only your own profile can be edited here.");
   form.hidden = false;
+  await loadOwnPosts(user.id);
   form.addEventListener("submit", async event => {
     event.preventDefault();
     const interests_lifestyle = interestsEl.value.trim();
@@ -72,11 +143,12 @@ async function initProfile() {
     saveButton.disabled = false;
     saveButton.textContent = "Save profile";
     if (write.error) {
-      setStatus("Profile was not saved: " + write.error.message, true);
+      setStatus("Profile was not saved. Please try again.", true);
       return;
     }
-    profile = write.data;
     setStatus("Profile saved successfully.");
+    document.getElementById("profileAbout").textContent =
+      [interests_lifestyle, personal_background, bio].filter(Boolean).join(" · ") || "Add an introduction in your profile details.";
   });
 }
 initProfile().catch(error => {
