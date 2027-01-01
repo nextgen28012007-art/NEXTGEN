@@ -1,6 +1,5 @@
 /* NEXTGEN live presence heartbeat.
- * Platform is "android" only when the native wrapper explicitly identifies itself
- * (window.NEXTGEN_NATIVE_APP = true) or the standard Android WebView UA marker is present.
+ * Native Android sessions are identified by an explicit app marker or Android WebView UA.
  * Ordinary Android/iOS browsers remain website sessions.
  */
 import { createClient } from "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm";
@@ -14,6 +13,7 @@ import { createClient } from "https://cdn.jsdelivr.net/npm/@supabase/supabase-js
   const androidStandalone = /(Android)/i.test(ua) &&
     (window.matchMedia?.("(display-mode: standalone)")?.matches === true || navigator.standalone === true);
   const nativeAndroid = window.NEXTGEN_NATIVE_APP === true ||
+    /NEXTGENOwnerAndroid\/1\.0/i.test(ua) ||
     (/(Android)/i.test(ua) && /;\s*wv\)/i.test(ua)) || androidStandalone;
   const platform = nativeAndroid ? "android" : "web";
   const key = "nextgen_presence_session_v1";
