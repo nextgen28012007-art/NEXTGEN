@@ -50,7 +50,7 @@ jobs:
               raise SystemExit("Supabase publishable key is missing from browser config.")
           target_config = root / "assets/js/nextgen-config.js"
           target_config.parent.mkdir(parents=True, exist_ok=True)
-          target_config.write_text(config, encoding="utf-8")
+          target_config.write_text(config_code, encoding="utf-8")
 
           script_re = re.compile(
               r'<script\b(?=[^>]*\bsrc\s*=\s*["\'][^"\']*admin/config\.js(?:\?[^"\']*)?["\'])[^>]*>\s*</script>',
