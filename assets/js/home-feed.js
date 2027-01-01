@@ -504,6 +504,7 @@ async function init() {
     setComposerEnabled(false);
     status("NEXTGEN Supabase configuration is missing.", true);
     await loadFeed();
+    window.dispatchEvent(new Event("nextgen:home-error"));
     return;
   }
   const { data } = await supabase.auth.getUser();
@@ -519,8 +520,10 @@ async function init() {
     loadFeed();
   });
   await loadFeed();
+  window.dispatchEvent(new Event("nextgen:home-ready"));
 }
 init().catch((error) => {
   console.error("Home Feed initialization failed", error);
   status("Home Feed could not be initialized.", true);
+  window.dispatchEvent(new Event("nextgen:home-error"));
 });
