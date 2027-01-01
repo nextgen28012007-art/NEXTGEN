@@ -3,3 +3,16 @@
 
 /* AI Organization first-stage responsive workspace */
 .ai-agent-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.ai-agent{display:flex;flex-direction:column;gap:8px}.ai-agent h3{margin:2px 0;font-size:17px}.ai-agent p{font-size:13px;margin:0;min-height:42px}.ai-agent-icon{width:42px;height:42px;border-radius:13px;display:grid;place-items:center;background:#d9ecff;color:#15518a;font-size:22px}.ai-agent .status{margin-top:auto;padding-top:8px}.top nav a[aria-current=page]{text-decoration:underline;text-underline-offset:5px}@media(max-width:600px){.ai-agent-grid{grid-template-columns:1fr}}
+
+/* Chairman Owner workspace uses the approved pure-white surface theme. */
+body.ai-org-page{--bg:#ffffff;--panel:#ffffff;--panel2:#f7fbff;--text:#152b43;--muted:#52677d;--line:#d8e6f2;--teal:#1767a6;--cyan:#1767a6;--danger:#b42332;background:#fff;color:#152b43}
+.ai-org-page .hero{background:linear-gradient(120deg,#eef7ff,#fff);border-color:#d8e6f2}
+.ai-org-page .card,.ai-org-page .section{background:#fff;border-color:#d8e6f2;box-shadow:0 5px 18px rgba(20,65,100,.045)}
+.ai-org-page .notice{background:#f5faff;border-color:#c6dced;color:#405b73}
+.ai-org-page input,.ai-org-page select{background:#fff;color:#152b43;border-color:#cbdbea}
+.ai-org-page button{background:#1767a6;color:#fff;border-color:#1767a6}
+.ai-org-page button.secondary{background:#eef6fd;color:#174c78;border-color:#cbdbea}
+.ai-org-page .ai-agent-icon{background:#eaf4ff;color:#1767a6}
+.ai-org-page .tag{background:#e8f3ff;color:#175a91}
+.ai-org-page th{color:#1767a6}
+.ai-org-page .chip{color:#175a91;border-color:#b9d4ea}
