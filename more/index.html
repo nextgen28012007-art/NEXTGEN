@@ -7,42 +7,44 @@
 <title>NEXTGEN — More</title>
 <link rel="icon" type="image/svg+xml" href="../assets/brand/nextgen-logo.svg">
 <link rel="stylesheet" href="../assets/css/winter-theme.css?v=black-text-1">
-<link rel="stylesheet" href="../assets/css/social-platform.css?v=4">
+<link rel="stylesheet" href="../assets/css/social-platform.css?v=5">
 <script src="../admin/config.js"></script>
-<script src="../assets/js/social-platform.js?v=2" defer></script>
+<script src="../assets/js/social-platform.js?v=3" defer></script>
 <script type="module" src="../assets/js/more.js"></script>
-<script type="module" src="../assets/js/topbar-friend-requests.js?v=1"></script>
-<script type="module" src="../assets/js/topbar-notifications.js?v=1"></script>
 </head>
 <body>
 <header class="ng-topbar">
   <a class="ng-brand" href="../index.html"><img src="../assets/brand/nextgen-logo.svg" alt="NEXTGEN"></a>
   <nav class="ng-nav" aria-label="Main navigation">
-    <a href="../index.html">Home</a><a href="../profile/">Profile</a><a href="../friends/">Friends</a>
-    <a href="../friends/#requests" data-friend-requests-link>Friend Requests<span class="ng-friend-request-count" data-friend-request-count hidden></span></a><a href="../features/">Features</a>
-    <a href="../messaging/">Messaging</a><a class="active" aria-current="page" href="./">More</a>
-    <a href="../account/notifications.html" data-notification-link>Notifications</a>
+    <a href="../index.html">Home</a><a href="../friends/">Friends</a><a href="../messaging/">Messages</a><a class="active" aria-current="page" href="./">More</a>
   </nav>
   <a class="ng-account" href="../profile/"><span class="ng-avatar">U</span><span>My Profile</span></a>
 </header>
 <main class="ng-layout" style="grid-template-columns:minmax(0,1fr)">
   <section class="ng-feed">
     <section class="ng-card">
-      <div class="ng-section-title"><span class="ng-house" aria-hidden="true">•••</span><div><h1>More</h1><p>আপনার NEXTGEN অ্যাকাউন্ট, সেবা ও সহায়তার সব গুরুত্বপূর্ণ লিংক।</p></div></div>
-      <div class="ng-right" style="grid-template-columns:repeat(auto-fit,minmax(220px,1fr))">
-        <section class="ng-card" id="profile"><h2>My Profile</h2><a href="../profile/">View Profile</a><a href="../account/profile.html">Edit Account Details</a></section>
-        <section class="ng-card" id="connections"><h2>Connections</h2><a href="../friends/">Friends &amp; Friend Requests</a><a href="../messaging/">Messages</a><a href="../search/">Search NEXTGEN</a><a href="../account/notifications.html">Notifications</a></section>
-        <section class="ng-card" id="community"><h2>Community</h2><a href="../community/">Open Community</a><a href="../ai/">Open NEXTGEN AI</a></section>
-        <section class="ng-card" id="workspaces"><h2>Workspaces</h2><a href="../education/">Education</a><a href="../design/">Design</a><a href="../developer/">Developer</a><a href="../tools/">Tools</a></section>
-        <section class="ng-card" id="settings"><h2>Settings</h2><a href="../account/settings.html">Account Settings</a><a href="../account/privacy.html">Privacy Preferences</a><a href="../account/security.html">Security &amp; Password</a></section>
-        <section class="ng-card" id="support"><h2>Help &amp; Support</h2><a href="../account/help.html">Help Center</a><a href="mailto:khalidhasansourov19@gmail.com?subject=NEXTGEN%20Support">Email NEXTGEN Support</a></section>
-        <section class="ng-card" id="about"><h2>About NEXTGEN</h2><p>One platform for learning, creativity, connection and productivity.</p><a href="../about/">About NEXTGEN →</a></section>
-        <section class="ng-card" id="logout"><h2>Sign out</h2><p>আপনার অ্যাকাউন্ট থেকে নিরাপদে সাইন আউট করুন।</p><button class="ng-primary" id="mobile-sign-out" type="button">Logout</button><p class="ng-hint" id="signout-status" role="status" aria-live="polite"></p></section>
+      <div class="ng-section-title"><span class="ng-house" aria-hidden="true">•••</span><div><h1>More</h1><p>আপনার NEXTGEN-এর সব সামাজিক সুবিধা ও অ্যাকাউন্ট নিয়ন্ত্রণ এক জায়গায়।</p></div></div>
+      <div class="ng-more-grid">
+        <a class="ng-more-item" href="../profile/"><span>◉</span><strong>Profile</strong><small>আপনার প্রোফাইল দেখুন ও সম্পাদনা করুন</small></a>
+        <a class="ng-more-item" href="../messaging/"><span>✉</span><strong>Messenger</strong><small>ব্যক্তিগত বার্তা ও কথোপকথন</small></a>
+        <a class="ng-more-item" href="../community/"><span>▦</span><strong>Groups</strong><small>কমিউনিটি ও গ্রুপ কার্যক্রম</small></a>
+        <a class="ng-more-item" href="../friends/"><span>♧</span><strong>Friends</strong><small>বন্ধু, অনুরোধ ও অনুসরণ</small></a>
+        <a class="ng-more-item" href="../reels/"><span>▷</span><strong>Reels</strong><small>ছোট ভিডিও</small></a>
+        <a class="ng-more-item" href="../marketplace/"><span>⌂</span><strong>Marketplace</strong><small>কমিউনিটি মার্কেটপ্লেস</small></a>
+        <a class="ng-more-item" href="../pages/"><span>▤</span><strong>Pages</strong><small>পাবলিক পেজ ও প্রকাশক</small></a>
+        <a class="ng-more-item" href="../parties/"><span>✦</span><strong>Parties</strong><small>ইভেন্ট ও কমিউনিটি আয়োজন</small></a>
+        <a class="ng-more-item" href="../account/settings.html"><span>⚙</span><strong>Settings</strong><small>অ্যাকাউন্ট ও প্রাইভেসি সেটিংস</small></a>
+        <a class="ng-more-item" href="../account/help.html"><span>?</span><strong>Help &amp; Support</strong><small>সহায়তা ও যোগাযোগ</small></a>
       </div>
+    </section>
+    <section class="ng-card" id="logout">
+      <h2>Sign out</h2><p>আপনার অ্যাকাউন্ট থেকে নিরাপদে সাইন আউট করুন।</p>
+      <button class="ng-primary" id="mobile-sign-out" type="button">Logout</button>
+      <p class="ng-hint" id="signout-status" role="status" aria-live="polite"></p>
     </section>
   </section>
 </main>
-<footer class="ng-footer">© 2027 NEXTGEN · One Platform. Endless Possibilities.</footer>
+<footer class="ng-footer">© 2027 NEXTGEN</footer>
 <script src="../assets/js/mobile-nav.js" defer></script>
 </body>
 </html>
