@@ -1,27 +1,35 @@
 # NEXTGEN Chairman AI Admin Console
 
-This is a new, isolated, mobile-first Chairman console. It does not replace or modify the existing `admin/` Owner console or the User Panel.
+A separate, mobile-first Chairman console for NEXTGEN. It does not modify or replace the existing User Panel or legacy Owner/Admin Panel.
 
-## Current scope in this branch
+## Implemented on this feature branch
 
-- Secure Supabase sign-in using the existing NEXTGEN authentication flow.
-- Server-side Owner verification through the existing `owner_admin_snapshot` RPC.
 - Mobile-first Chairman dashboard shell.
-- Planned AI executive and department role directory.
-- Explicit display that AI runtime, agent persistence, approval workflow and executive reporting are not connected yet.
-- Chairman authority policy: major decisions remain approval-gated.
+- Existing Supabase browser-safe publishable configuration.
+- Chairman access check through the new Owner + verified-MFA guarded RPC.
+- AI agent registry seeded with 12 planned executive and department roles.
+- Chairman task creation and a read-only task board.
+- Approval decision records (approval/rejection only; no external action is executed).
+- Executive report display.
+- Private tables with RLS and Owner-only policies.
+- Chairman audit events for task creation and approval decisions.
+- GitHub Actions JavaScript syntax and required-file checks.
 
-## Important: not yet an operational AI workforce
+## Honest runtime status
 
-The role cards are a directory of planned roles, not active AI agents. This branch does not yet create or execute AI agents, make LLM calls, manage tasks, or persist approval records. Those require a separate server-side orchestration layer, database schema/RLS/RPCs, provider secrets and tests. Provider secrets must never be placed in browser files.
+The agents are **registered as planned**, not yet active autonomous employees. Task creation stores work in the database queue. No AI provider call, scheduled worker, agent-to-agent delegation, code editing, marketing publishing, customer messaging, payment operation, or deployment is performed by this foundation.
 
-## Required next implementation stages
+The approval screen records a Chairman decision. It does not itself execute an external action. High-impact decisions remain reserved for the human Chairman.
 
-1. Add private database tables and Owner-only RPCs for agent definitions, tasks, reports, approval requests and audit events.
-2. Build server-side agent orchestration and role-specific tool permissions.
-3. Connect a supported LLM provider using server-side secrets only. Existing AI provider secrets cannot be read from the repository; their live configuration must be verified in Supabase.
-4. Enforce mandatory Chairman approval for strategy, budget, personnel, contracts, sensitive security changes and production deployment.
-5. Add audit trails, idempotency, rate limits, safe failure handling and agent-to-agent delegation limits.
-6. Add integration and authorization tests before any merge or production deployment.
+## Required next stages
 
-No database migration, Supabase function deployment, merge or production deployment is performed by this UI foundation commit.
+1. Apply the migration only to an isolated Supabase development branch and validate RLS/RPC behavior before any production migration.
+2. Add a server-side AI task runner using provider secrets stored only in Supabase Edge Function secrets. Verify which provider/model credentials are configured before selecting a provider.
+3. Add a role-scoped, read-only first tool set; keep financial, account, security, external publishing, code-write and deployment actions disabled pending explicit Chairman approvals and separate testing.
+4. Add safe task claiming, retries, timeouts, usage limits, report persistence, audit trails and agent delegation boundaries.
+5. Add integration tests for Owner/MFA denial, non-Owner denial, task creation, approval decisions, RLS isolation and failure handling.
+6. Review CI results and obtain release authorization before merge or production deployment.
+
+## Migration / deployment status
+
+The SQL migration is committed to this feature branch only. It has **not** been applied to the live Supabase project. No Edge Function has been deployed, no production data/schema has been changed, and no production deployment has been run.
