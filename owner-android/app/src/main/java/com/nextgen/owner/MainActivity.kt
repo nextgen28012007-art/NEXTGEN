@@ -62,6 +62,7 @@ class MainActivity : Activity() {
             allowContentAccess = false
             javaScriptCanOpenWindowsAutomatically = false
             setSupportMultipleWindows(false)
+            // This explicit marker is consumed by assets/js/platform-presence.js.
             userAgentString = "$userAgentString NEXTGENOwnerAndroid/1.0"
         }
         webView.webViewClient = object : WebViewClient() {

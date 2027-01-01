@@ -29,8 +29,17 @@ function showLogin() {
 function renderDashboard(data) {
   const s = data.stats || {};
   app.innerHTML = `
-    <header class="top"><a class="brand" href="../index.html"><img class="brand-logo" src="../assets/brand/nextgen-logo.svg" alt="NEXTGEN — AI · Tools · More"></a><nav><a href="index.html">Owner Dashboard</a><a href="roles.html">Role Management</a><a href="account-requests.html">Account Requests</a><a href="payment-requests.html">Payment Review</a><a href="#educationClasses">Education Classes</a><a href="community-moderation.html">Community Moderation</a><a href="../account/">User Panel ↗</a><button id="signOut" class="secondary">Sign out</button></nav></header>
+    <header class="top"><a class="brand" href="../index.html"><img class="brand-logo" src="../assets/brand/nextgen-logo.svg" alt="NEXTGEN — AI · Tools · More"></a><nav><a href="index.html">Owner Dashboard</a><a href="ai-organization.html">AI Organization</a><a href="roles.html">Role Management</a><a href="account-requests.html">Account Requests</a><a href="payment-requests.html">Payment Review</a><a href="#educationClasses">Education Classes</a><a href="community-moderation.html">Community Moderation</a><a href="../account/">User Panel ↗</a><button id="signOut" class="secondary">Sign out</button></nav></header>
     <section class="hero"><div><span class="eyebrow">OWNER CONTROL CENTER</span><h1>Welcome, Owner</h1><p>Platform overview, user access and security activity. This console is separate from the User Panel.</p><span class="tag">OWNER VERIFIED · LIVE DATABASE</span></div><div class="orb">♛</div></section>
+    <section class="section live-presence" aria-labelledby="presenceTitle">
+      <div class="section-head"><div><h2 id="presenceTitle">Live User Analytics</h2><p class="muted">Unique signed-in users active within the last 90 seconds. Updates every 15 seconds.</p></div><span id="presenceUpdated" class="status">Waiting for live data…</span></div>
+      <div class="grid presence-grid">
+        <article class="card"><small>Website Active Users</small><div class="metric" id="presenceWeb">—</div></article>
+        <article class="card"><small>Android App Active Users</small><div class="metric" id="presenceAndroid">—</div></article>
+        <article class="card"><small>Total Unique Active Users</small><div class="metric" id="presenceTotal">—</div></article>
+      </div>
+      <p id="presenceStatus" class="muted" role="status" aria-live="polite">Live presence is loading…</p>
+    </section>
     <div class="grid">
       <article class="card"><small>Total accounts</small><div class="metric">${esc(s.users ?? 0)}</div></article>
       <article class="card"><small>Verified accounts</small><div class="metric">${esc(s.verified_users ?? 0)}</div></article>
@@ -62,6 +71,33 @@ function renderDashboard(data) {
     <div class="notice">Security: role changes are enforced by PostgreSQL RPCs, not by hiding interface controls. The dashboard reads the latest 100 users and 20 audit events. User Panel and Admin Panel are kept separate.</div>`;
   $("#signOut").addEventListener("click", async()=>{await supabase.auth.signOut();session=null;showLogin();});
   bindEducationClassManager();
+  startPlatformPresence();
+}
+
+let presenceTimer = 0;
+async function refreshPlatformPresence() {
+  const status = $("#presenceStatus");
+  if (!status || document.visibilityState !== "visible") return;
+  try {
+    const { data, error } = await supabase.functions.invoke("nextgen-presence", { body: { action: "snapshot" } });
+    if (error || !data || data.error) throw new Error(data?.error || error?.message || "Live analytics unavailable.");
+    $("#presenceWeb").textContent = String(data.website_active_users ?? 0);
+    $("#presenceAndroid").textContent = String(data.android_app_active_users ?? 0);
+    $("#presenceTotal").textContent = String(data.total_active_users ?? 0);
+    $("#presenceUpdated").textContent = "Updated " + new Date(data.sampled_at).toLocaleTimeString();
+    status.textContent = "Counting distinct signed-in users with a heartbeat in the last " + data.active_window_seconds + " seconds.";
+  } catch (error) {
+    status.textContent = error?.message || "Live presence could not be loaded.";
+    $("#presenceUpdated").textContent = "Live data unavailable";
+  }
+}
+function startPlatformPresence() {
+  if (presenceTimer) window.clearInterval(presenceTimer);
+  refreshPlatformPresence();
+  presenceTimer = window.setInterval(refreshPlatformPresence, 15000);
+  document.addEventListener("visibilitychange", () => {
+    if (document.visibilityState === "visible") refreshPlatformPresence();
+  });
 }
 
 function youtubeVideoId(raw) {
