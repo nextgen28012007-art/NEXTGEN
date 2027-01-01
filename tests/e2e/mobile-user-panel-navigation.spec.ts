@@ -42,4 +42,6 @@ test("More page exposes the complete User Panel destinations without Admin or Bi
   }
   await expect(page.getByRole("button", { name: "Logout" })).toBeVisible();
   await expect(page.locator('a[href*="subscription"], a[href*="payments"], a[href*="/admin/"]')).toHaveCount(0);
+  await expect(page.locator('a[href="../business/"]')).toHaveCount(0);
+  await expect(page.getByText(/Business Offer|Business Developer|\bBusiness\b/i)).toHaveCount(0);
 });
