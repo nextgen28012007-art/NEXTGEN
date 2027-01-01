@@ -42,7 +42,7 @@ function renderConsole(data){
 
     <section class="section">
       <div class="section-head"><div><h2>AI Executive & Department Team</h2><div class="muted">AI roles are registered; agent execution is not yet activated.</div></div></div>
-      <div class="grid">${agents.map(a=>`<article class="tile"><div class="tile-head"><div class="tile-icon">${roleIcons[a.agent_key]||"🤖"}</div><div><h3>${esc(a.display_name)}</h3><div class="role">${esc(a.role_title)}</div></div></div><p class="muted">${esc(a.description)}</p>${statusPill(a.status)}<div class="role">Reports to: ${esc(agents.find(x=>x.agent_key===a.reports_to)?.display_name||"Chairman")}</div></article>`).join("")}</div>
+      <div class="grid">${agents.map(a=>`<article class="tile"><div class="tile-head"><div class="tile-icon">${roleIcons[a.agent_key]||"🤖"}</div><div><h3>${esc(a.display_name)}</h3><div class="role">${esc(a.role_title)}</div></div></div><p class="muted">${esc(a.description)}</p>${statusPill(a.status)}<div class="role">Reports to: ${esc(agents.find(x=>x.agent_key===a.reports_to)?.display_name||"Chairman")}</div><div class="actions"><button class="secondary" data-agent-status="${esc(a.agent_key)}" data-next-status="${a.status==="active"?"paused":"active"}">${a.status==="active"?"Pause role":"Activate role"}</button></div></article>`).join("")}</div>
     </section>
 
     <section class="section panel">
@@ -58,7 +58,7 @@ function renderConsole(data){
 
     <section class="section panel">
       <div class="panel-title"><div><h2>Task Board</h2><div class="muted">Latest 30 assigned tasks.</div></div><span class="pill">${tasks.length} shown</span></div>
-      <div class="stack-list">${tasks.length?tasks.map(t=>`<article class="list-row"><div class="panel-title"><strong>${esc(t.title)}</strong>${statusPill(t.status)}</div><p class="muted">${esc(t.agent_name)} · ${esc(t.priority)} · ${date(t.created_at)}</p><p>${esc(t.description)}</p>${t.result_summary?`<div class="empty">${esc(t.result_summary)}</div>`:""}</article>`).join(""):'<div class="empty">No tasks yet. Create a task above; it will remain queued until an AI runtime is connected.</div>'}</div>
+      <div class="stack-list">${tasks.length?tasks.map(t=>`<article class="list-row"><div class="panel-title"><strong>${esc(t.title)}</strong>${statusPill(t.status)}</div><p class="muted">${esc(t.agent_name)} · ${esc(t.priority)} · ${date(t.created_at)}</p><p>${esc(t.description)}</p>${t.result_summary?`<div class="empty">${esc(t.result_summary)}</div>`:""}${t.status==="queued"&&agents.find(a=>a.agent_key===t.agent_key)?.status==="active"?`<div class="actions"><button data-run-task="${esc(t.id)}">Run AI draft</button></div>`:""}</article>`).join(""):'<div class="empty">No tasks yet. Create a task above; it will remain queued until an AI runtime is connected.</div>'}</div>
     </section>
 
     <section class="section panel">
@@ -83,6 +83,30 @@ function renderConsole(data){
   document.querySelector("#signout").addEventListener("click",async()=>{await supabase.auth.signOut();showLogin()});
   document.querySelector("#task-form").addEventListener("submit",createTask);
   document.querySelectorAll("[data-approval]").forEach(button=>button.addEventListener("click",()=>decideApproval(button.dataset.approval,button.dataset.decision)));
+  document.querySelectorAll("[data-agent-status]").forEach(button=>button.addEventListener("click",()=>setAgentStatus(button.dataset.agentStatus,button.dataset.nextStatus)));
+  document.querySelectorAll("[data-run-task]").forEach(button=>button.addEventListener("click",()=>runTask(button.dataset.runTask,button)));
+}
+
+
+async function setAgentStatus(agentKey,nextStatus){
+  const action=nextStatus==="active"?"activate":"pause";
+  if(!window.confirm(`Are you sure you want to ${action} this AI role? Activation only enables draft generation; it does not grant external-action permissions.`))return;
+  const {data,error}=await supabase.rpc("chairman_ai_set_agent_status",{p_agent_key:agentKey,p_status:nextStatus});
+  if(error){notify("Agent status not changed: "+error.message);return}
+  if(!data){notify("Agent role was not found.");return}
+  notify("AI role status updated.");
+  await loadOwner();
+}
+
+async function runTask(taskId,button){
+  if(!window.confirm("Run this task as a text-only AI draft? This may use the configured AI provider quota. No code will be changed and no external action will be taken."))return;
+  button.disabled=true;
+  const {data,error}=await supabase.functions.invoke("chairman-ai-runner",{body:{task_id:taskId}});
+  button.disabled=false;
+  if(error){notify("AI runner unavailable: "+error.message);return}
+  if(data?.error){notify(data.error);return}
+  notify("AI draft generated and saved.");
+  await loadOwner();
 }
 
 async function createTask(event){
