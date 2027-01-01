@@ -97,9 +97,11 @@ create policy chairman_manage_ai_reports on private.ai_reports for all to authen
 
 drop policy if exists chairman_read_ai_audit on private.ai_audit_events;
 create policy chairman_read_ai_audit on private.ai_audit_events for select to authenticated using (private.is_active_owner());
+drop policy if exists chairman_insert_ai_audit on private.ai_audit_events;
+create policy chairman_insert_ai_audit on private.ai_audit_events for insert to authenticated with check (private.is_active_owner() and actor_type='chairman' and actor_user_id=auth.uid());
 
 grant select, insert, update, delete on private.ai_agents, private.ai_approval_requests, private.ai_tasks, private.ai_reports to authenticated;
-grant select on private.ai_audit_events to authenticated;
+grant select, insert on private.ai_audit_events to authenticated;
 grant usage, select on sequence private.ai_audit_events_id_seq to authenticated;
 
 insert into private.ai_agents (agent_key, display_name, role_title, description, reports_to, status, capabilities)
