@@ -66,3 +66,6 @@ $function$;
 
 revoke all on function public.owner_presence_authorized() from public, anon;
 grant execute on function public.owner_presence_authorized() to authenticated;
+
+revoke all on function private.owner_presence_authorized() from public, anon;
+grant execute on function private.owner_presence_authorized() to authenticated;
