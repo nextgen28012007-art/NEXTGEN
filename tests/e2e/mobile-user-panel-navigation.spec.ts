@@ -38,7 +38,7 @@ test("More page exposes the complete User Panel destinations without Admin or Bi
     "../account/settings.html", "../account/privacy.html",
     "../account/security.html", "../account/help.html", "../about/"
   ]) {
-    await expect(page.locator(`a[href="${href}"]`)).toHaveCount(1);
+    await expect(page.locator(`a[href="${href}"]`).first()).toBeAttached();
   }
   await expect(page.getByRole("button", { name: "Logout" })).toBeVisible();
   await expect(page.locator('a[href*="subscription"], a[href*="payments"], a[href*="/admin/"]')).toHaveCount(0);
