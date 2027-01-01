@@ -218,3 +218,29 @@ body,body *{color:#000!important}
 .ng-profile-cover-preview{display:block;width:100%;height:110px;margin-top:10px;object-fit:cover;border-radius:10px;border:1px solid #c5e1f5;background:#fff}
 .ng-profile-media-help{grid-column:1/-1;color:var(--ng-muted);font-size:12px}
 @media(max-width:520px){.ng-profile-media-grid{grid-template-columns:1fr}.ng-profile-cover-preview{height:100px}}
+
+
+/* Gesture-only Home Feed refresh indicator; no refresh button. */
+.ng-pull-refresh{
+  display:none;
+  width:100%;
+  padding:10px 12px;
+  margin:0 0 10px;
+  border-radius:12px;
+  background:#eaf5ff;
+  color:#164f7b;
+  text-align:center;
+  font-size:12px;
+  font-weight:750;
+}
+.ng-pull-refresh.is-pulling,.ng-pull-refresh.is-refreshing{display:block}
+.ng-pull-refresh.is-refreshing::before{
+  content:"";
+  display:inline-block;
+  width:12px;height:12px;margin-right:8px;
+  border:2px solid #9cc9eb;border-top-color:#0878df;
+  border-radius:50%;vertical-align:-2px;
+  animation:ng-pull-spin .7s linear infinite;
+}
+@keyframes ng-pull-spin{to{transform:rotate(360deg)}}
+@media(prefers-reduced-motion:reduce){.ng-pull-refresh.is-refreshing::before{animation:none}}

@@ -15,35 +15,46 @@ for (const [route, expected] of routes) {
   });
 }
 
-
-test("Home startup shows the official NEXTGEN splash and exits only after feed readiness", async ({ page }) => {
-  await page.route("**/assets/js/home-feed.js*", route => route.fulfill({ status: 200, contentType: "text/javascript", body: "// Controlled feed stub: the test dispatches readiness after observing the skeleton." }));
+test("Home opens without a blocking entry splash, skeleton or retry control", async ({ page }) => {
   await page.goto("/", { waitUntil: "domcontentloaded" });
-  const splash = page.locator("#ng-entry");
-  const skeleton = page.locator("#ng-entry-skeleton");
-  await expect(splash).toBeVisible();
-  await expect(splash.locator("img")).toHaveAttribute("src", "assets/brand/nextgen-logo.svg");
-  await expect(skeleton).toHaveAttribute("aria-hidden", "true");
-  await expect(skeleton).toBeVisible({ timeout: 2500 });
-  await page.evaluate(() => window.dispatchEvent(new Event("nextgen:home-ready")));
-  await expect(splash).toBeHidden({ timeout: 3500 });
-  await expect(skeleton).toBeHidden({ timeout: 1500 });
+
+  await expect(page.locator(".ng-feed")).toBeVisible();
+  await expect(page.locator("#feedList")).toBeVisible();
+  await expect(page.locator("#ng-entry")).toHaveCount(0);
+  await expect(page.locator("#ng-entry-skeleton")).toHaveCount(0);
+  await expect(page.locator("#ng-entry-retry")).toHaveCount(0);
 });
 
-test("Home startup keeps a visible retry screen when required feed data fails", async ({ page }) => {
-  await page.route("**/assets/js/home-feed.js*", (route) => route.fulfill({
-    status: 200,
-    contentType: "text/javascript",
-    body: 'window.dispatchEvent(new Event("nextgen:home-error"));'
-  }));
+test("Home Feed offers gesture-only pull-to-refresh without a retry button", async ({ page }) => {
   await page.goto("/", { waitUntil: "domcontentloaded" });
-  const skeleton = page.locator("#ng-entry-skeleton");
-  await expect(skeleton).toBeVisible({ timeout: 3000 });
-  await expect(page.locator("#ng-entry-retry")).toBeVisible();
-  await expect(skeleton).toHaveAttribute("aria-hidden", "false");
-  await page.waitForTimeout(2000);
-  await expect(skeleton).toBeVisible();
-  await expect(page.locator("#ng-entry-retry")).toBeVisible();
+
+  const indicator = page.locator(".ng-pull-refresh");
+  await expect(indicator).toHaveCount(1);
+  await expect(indicator).toContainText("Pull down to refresh");
+  await expect(page.locator("#ng-entry-retry")).toHaveCount(0);
+  await expect(indicator.locator("button")).toHaveCount(0);
+
+  await page.evaluate(() => {
+    const touch = (type: string, y: number) => {
+      const event = new Event(type, { bubbles: true });
+      const point = { clientY: y };
+      Object.defineProperty(event, type === "touchend" ? "changedTouches" : "touches", {
+        value: [point]
+      });
+      document.dispatchEvent(event);
+    };
+    touch("touchstart", 100);
+    touch("touchmove", 190);
+  });
+  await expect(indicator).toHaveClass(/is-pulling/);
+  await expect(indicator).toContainText("Release to refresh");
+
+  await page.evaluate(() => {
+    const event = new Event("touchend", { bubbles: true });
+    Object.defineProperty(event, "changedTouches", { value: [{ clientY: 190 }] });
+    document.dispatchEvent(event);
+  });
+  await expect(indicator).toContainText(/Home Feed updated|Could not refresh feed/, { timeout: 3000 });
 });
 
 test("Community loads the shared NEXTGEN sky-blue visual layer", async ({ page }) => {

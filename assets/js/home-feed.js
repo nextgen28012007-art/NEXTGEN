@@ -323,6 +323,68 @@ async function loadFeed({ append = false } = {}) {
   }
   return true;
 }
+let pullStartY = null;
+let pullRefreshBusy = false;
+let pullIndicator = null;
+
+function setupPullToRefresh() {
+  const feed = document.querySelector(".ng-feed");
+  if (!feed || pullIndicator) return;
+  pullIndicator = make("div", "ng-pull-refresh", "↓ Pull down to refresh");
+  pullIndicator.setAttribute("role", "status");
+  pullIndicator.setAttribute("aria-live", "polite");
+  feed.prepend(pullIndicator);
+
+  document.addEventListener("touchstart", (event) => {
+    if (window.scrollY > 0 || event.touches.length !== 1 || pullRefreshBusy) return;
+    pullStartY = event.touches[0].clientY;
+  }, { passive: true });
+
+  document.addEventListener("touchmove", (event) => {
+    if (pullStartY === null || event.touches.length !== 1 || pullRefreshBusy || window.scrollY > 0) return;
+    const distance = event.touches[0].clientY - pullStartY;
+    if (distance > 24) {
+      pullIndicator.classList.add("is-pulling");
+      pullIndicator.textContent = distance >= 76 ? "Release to refresh" : "Pull down to refresh";
+    } else {
+      pullIndicator.classList.remove("is-pulling");
+      pullIndicator.textContent = "↓ Pull down to refresh";
+    }
+  }, { passive: true });
+
+  document.addEventListener("touchend", async (event) => {
+    if (pullStartY === null || pullRefreshBusy) return;
+    const distance = event.changedTouches[0].clientY - pullStartY;
+    pullStartY = null;
+    if (distance < 76 || window.scrollY > 0) {
+      pullIndicator.classList.remove("is-pulling");
+      pullIndicator.textContent = "↓ Pull down to refresh";
+      return;
+    }
+    pullRefreshBusy = true;
+    pullIndicator.classList.add("is-refreshing");
+    pullIndicator.textContent = "Refreshing Home Feed…";
+    try {
+      const refreshed = await loadFeed();
+      pullIndicator.textContent = refreshed === true ? "Home Feed updated" : "Could not refresh feed";
+    } catch (error) {
+      console.error("Pull-to-refresh failed", error);
+      pullIndicator.textContent = "Could not refresh feed";
+    } finally {
+      pullIndicator.classList.remove("is-pulling", "is-refreshing");
+      window.setTimeout(() => {
+        if (pullIndicator) pullIndicator.textContent = "↓ Pull down to refresh";
+        pullRefreshBusy = false;
+      }, 900);
+    }
+  }, { passive: true });
+
+  document.addEventListener("touchcancel", () => {
+    pullStartY = null;
+    pullIndicator?.classList.remove("is-pulling");
+  }, { passive: true });
+}
+
 function scheduleFeedRefresh() {
   window.clearTimeout(feedRefreshTimer);
   feedRefreshTimer = window.setTimeout(() => {
@@ -501,6 +563,7 @@ async function publishPost(event) {
   await loadFeed();
 }
 async function init() {
+  setupPullToRefresh();
   if (!supabase) {
     setComposerEnabled(false);
     status("NEXTGEN Supabase configuration is missing.", true);
