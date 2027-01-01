@@ -74,7 +74,7 @@ Deno.serve(async (req: Request) => {
 
   if (body.action === "snapshot") {
     // Re-check Owner + verified MFA for every read; browser navigation is not an access control.
-    const { error: ownerError } = await userClient.rpc("owner_admin_snapshot");
+    const { error: ownerError } = await userClient.rpc("owner_presence_authorized");
     if (ownerError) return reply(403, { error: "Chairman access and authenticator verification are required." }, origin);
     const cutoff = new Date(Date.now() - ACTIVE_WINDOW_SECONDS * 1000).toISOString();
     const { data, error } = await admin.from("platform_presence")
