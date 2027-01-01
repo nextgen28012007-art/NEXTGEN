@@ -50,6 +50,7 @@ jobs:
         run: |
           missing=0
           for name in \
+            NEXTGEN_E2E_USER_A_EMAIL NEXTGEN_E2E_USER_A_PASSWORD \
             NEXTGEN_E2E_USER_B_EMAIL NEXTGEN_E2E_USER_B_PASSWORD \
             NEXTGEN_E2E_USER_C_EMAIL NEXTGEN_E2E_USER_C_PASSWORD; do
             if [[ -z "${!name:-}" ]]; then
@@ -63,7 +64,7 @@ jobs:
             echo "Realtime verification blocked: configure the four B/C test-account secrets, then rerun CI." >> "$GITHUB_STEP_SUMMARY"
             exit 1
           fi
-          echo "B/C credentials are configured; B and C will exchange messages. Account A is optional and enables outsider-isolation checks." >> "$GITHUB_STEP_SUMMARY"
+          echo "A/B/C credentials are configured; outsider-isolation and two-user realtime checks are mandatory." >> "$GITHUB_STEP_SUMMARY"
       - name: Install Chromium
         run: npx playwright install --with-deps chromium
       - name: Start static NEXTGEN site
