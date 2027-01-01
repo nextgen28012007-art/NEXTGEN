@@ -8,7 +8,7 @@
     { label: "Friends", href: "/friends/", icon: "♧", match: path.startsWith("/friends") },
     { label: "Create", action: true, icon: "+", match: false },
     { label: "Messages", href: "/messaging/", icon: "✉", match: path.startsWith("/messaging") },
-    { label: "More", href: "/more/", icon: "⋯", match: path.startsWith("/more") }
+    { label: "More", href: "/more/", icon: "⋯", match: path.startsWith("/more") || path.startsWith("/account") }
   ];
   const nav = document.createElement("nav");
   nav.className = "ng-mobile-nav";
