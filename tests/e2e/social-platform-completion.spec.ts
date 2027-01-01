@@ -120,5 +120,6 @@ test("Profile loads only the signed-in user's posts and private photos", async (
   const script = readFileSync("profile/profile.js", "utf8");
   expect(script).toContain('.from("home_feed_posts")');
   expect(script).toContain('.eq("user_id", userId)');
-  expect(script).toContain('.from("home-feed").createSignedUrl');
+  expect(script).toContain('client.storage.from("home-feed")');
+  expect(script).toContain(".createSignedUrl(post.image_path, 3600)");
 });
