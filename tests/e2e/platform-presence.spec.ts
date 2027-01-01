@@ -13,8 +13,8 @@ export function createClient(){
 
 test.describe("NEXTGEN platform presence",()=>{
   test("signed-in browser sends a website heartbeat",async({page})=>{
-    await page.route("https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm",route=>route.fulfill({
-      status:200,contentType:"application/javascript",body:sdkMock
+    await page.route("**/npm/@supabase/supabase-js@2/+esm",route=>route.fulfill({
+      status:200,headers:{"Access-Control-Allow-Origin":"*"},contentType:"application/javascript",body:sdkMock
     }));
     await page.goto("/tests/fixtures/platform-presence.html");
     await expect.poll(()=>page.evaluate(()=>window.__presenceHeartbeat?.body?.platform)).toBe("web");
@@ -24,16 +24,16 @@ test.describe("NEXTGEN platform presence",()=>{
 
   test("native Android WebView is counted separately from the website",async({page})=>{
     await page.addInitScript(()=>{window.NEXTGEN_NATIVE_APP=true;});
-    await page.route("https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm",route=>route.fulfill({
-      status:200,contentType:"application/javascript",body:sdkMock
+    await page.route("**/npm/@supabase/supabase-js@2/+esm",route=>route.fulfill({
+      status:200,headers:{"Access-Control-Allow-Origin":"*"},contentType:"application/javascript",body:sdkMock
     }));
     await page.goto("/tests/fixtures/platform-presence.html");
     await expect.poll(()=>page.evaluate(()=>window.__presenceHeartbeat?.body?.platform)).toBe("android");
   });
 
   test("Owner dashboard displays distinct live website and Android counts",async({page})=>{
-    await page.route("https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm",route=>route.fulfill({
-      status:200,contentType:"application/javascript",body:`
+    await page.route("**/npm/@supabase/supabase-js@2/+esm",route=>route.fulfill({
+      status:200,headers:{"Access-Control-Allow-Origin":"*"},contentType:"application/javascript",body:`
         export function createClient(){
           return {
             auth:{getSession:async()=>({data:{session:{user:{id:"chairman"}}},error:null}),signOut:async()=>({})},
