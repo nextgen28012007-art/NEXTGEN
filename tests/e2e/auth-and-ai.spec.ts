@@ -101,6 +101,10 @@ test.describe("Authenticated account and AI chat", () => {
       await expect(page.getByRole("heading", { name: item.heading })).toBeVisible();
       await expect(page.locator(item.selector)).toBeVisible();
     }
+    await page.goto("/profile/");
+    await expect(page.getByRole("heading", { name: "My Profile" })).toBeVisible();
+    await expect(page.locator("#profileAvatarInput")).toHaveAttribute("accept", "image/jpeg,image/png,image/webp");
+    await expect(page.locator("#profileCoverInput")).toHaveAttribute("accept", "image/jpeg,image/png,image/webp");
   });
 
   test("Owner dashboard is protected by the server-side Owner check", async ({ page }) => {
