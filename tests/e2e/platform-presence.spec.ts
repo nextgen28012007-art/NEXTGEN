@@ -63,3 +63,59 @@ test.describe("NEXTGEN platform presence",()=>{
     await expect(page.locator("#presenceTotal")).toHaveText("12");
   });
 });
+
+test.describe("NEXTGEN Supabase Edge Function gateway security",()=>{
+  const fs = require("node:fs");
+  const configSource = fs.readFileSync(new URL("../../admin/config.js", import.meta.url), "utf8");
+  const supabaseUrl = configSource.match(/url:\\s*"([^"]+)"/)?.[1];
+  const publishableKey = configSource.match(/publishableKey:\\s*"([^"]+)"/)?.[1];
+  const allowedOrigin = "https://nextgen-9b6.pages.dev";
+  const functions = ["nextgen-presence", "nextgen-admin-ai"];
+
+  test("public browser config exposes only the expected Supabase endpoint and publishable key",()=>{
+    expect(supabaseUrl).toBe("https://pmxplsuezcyxcvypvkmt.supabase.co");
+    expect(publishableKey).toMatch(/^sb_publishable_/);
+  });
+
+  for (const functionName of functions) {
+    test(functionName + " accepts the approved browser CORS preflight",async({request})=>{
+      const response=await request.fetch(supabaseUrl + "/functions/v1/" + functionName,{
+        method:"OPTIONS",
+        headers:{
+          Origin:allowedOrigin,
+          apikey:publishableKey,
+          "Access-Control-Request-Method":"POST",
+          "Access-Control-Request-Headers":"authorization, apikey, content-type, x-client-info"
+        }
+      });
+      expect(response.status()).toBe(200);
+      expect(response.headers()["access-control-allow-origin"]).toBe(allowedOrigin);
+      expect(response.headers()["access-control-allow-methods"]).toContain("POST");
+      expect(response.headers()["access-control-allow-headers"]).toContain("authorization");
+    });
+
+    test(functionName + " rejects POST requests without a signed-in user",async({request})=>{
+      const response=await request.fetch(supabaseUrl + "/functions/v1/" + functionName,{
+        method:"POST",
+        headers:{Origin:allowedOrigin,apikey:publishableKey,"Content-Type":"application/json"},
+        data:{}
+      });
+      expect(response.status()).toBe(401);
+      expect(response.headers()["access-control-allow-origin"]).toBe(allowedOrigin);
+    });
+
+    test(functionName + " rejects untrusted browser origins",async({request})=>{
+      const response=await request.fetch(supabaseUrl + "/functions/v1/" + functionName,{
+        method:"OPTIONS",
+        headers:{
+          Origin:"https://untrusted.invalid",
+          apikey:publishableKey,
+          "Access-Control-Request-Method":"POST",
+          "Access-Control-Request-Headers":"authorization, apikey, content-type"
+        }
+      });
+      expect(response.status()).toBe(403);
+      expect(response.headers()["access-control-allow-origin"]).toBeUndefined();
+    });
+  }
+});
