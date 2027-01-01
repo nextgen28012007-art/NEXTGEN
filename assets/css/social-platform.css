@@ -209,3 +209,12 @@ body,body *{color:#000!important}
 .ng-profile-post-image{display:block;width:100%;max-height:320px;object-fit:contain;border-radius:12px;background:#f2f8fd}
 #profilePhotos{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
 .ng-profile-gallery-image{display:block;width:100%;aspect-ratio:1;object-fit:cover;border-radius:12px;background:#f2f8fd}
+
+
+/* Private profile and cover photo editor */
+.ng-profile-media-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;padding:12px;border:1px solid var(--ng-line);border-radius:14px;background:#f6fbff}
+.ng-profile-media-grid input[type=file]{display:block;width:100%;max-width:100%;margin-top:8px;font:inherit;font-size:12px}
+.ng-profile-media-preview{display:block;width:104px;height:104px;margin-top:10px;object-fit:cover;border-radius:50%;border:2px solid #c5e1f5;background:#fff}
+.ng-profile-cover-preview{display:block;width:100%;height:110px;margin-top:10px;object-fit:cover;border-radius:10px;border:1px solid #c5e1f5;background:#fff}
+.ng-profile-media-help{grid-column:1/-1;color:var(--ng-muted);font-size:12px}
+@media(max-width:520px){.ng-profile-media-grid{grid-template-columns:1fr}.ng-profile-cover-preview{height:100px}}
