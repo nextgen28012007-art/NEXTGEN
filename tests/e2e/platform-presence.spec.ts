@@ -1,4 +1,5 @@
 import { test, expect } from "@playwright/test";
+import { readFileSync } from "node:fs";
 
 const sdkMock = `
 export function createClient(){
@@ -65,8 +66,7 @@ test.describe("NEXTGEN platform presence",()=>{
 });
 
 test.describe("NEXTGEN Supabase Edge Function gateway security",()=>{
-  const fs = require("node:fs");
-  const configSource = fs.readFileSync(new URL("../../admin/config.js", import.meta.url), "utf8");
+  const configSource = readFileSync("admin/config.js", "utf8");
   const supabaseUrl = configSource.match(/url:\\s*"([^"]+)"/)?.[1];
   const publishableKey = configSource.match(/publishableKey:\\s*"([^"]+)"/)?.[1];
   const allowedOrigin = "https://nextgen-9b6.pages.dev";
