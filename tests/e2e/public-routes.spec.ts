@@ -16,14 +16,33 @@ for (const [route, expected] of routes) {
 }
 
 
-test("Home startup shows the official NEXTGEN splash and exits after feed readiness", async ({ page }) => {
+test("Home startup shows the official NEXTGEN splash and exits only after feed readiness", async ({ page }) => {
   await page.goto("/", { waitUntil: "domcontentloaded" });
   const splash = page.locator("#ng-entry");
+  const skeleton = page.locator("#ng-entry-skeleton");
   await expect(splash).toBeVisible();
   await expect(splash.locator("img")).toHaveAttribute("src", "assets/brand/nextgen-logo.svg");
-  await expect(page.locator("#ng-entry-skeleton")).toHaveAttribute("aria-hidden", "true");
+  await expect(skeleton).toHaveAttribute("aria-hidden", "true");
+  await expect(skeleton).toBeVisible({ timeout: 2500 });
   await page.evaluate(() => window.dispatchEvent(new Event("nextgen:home-ready")));
   await expect(splash).toBeHidden({ timeout: 3500 });
+  await expect(skeleton).toBeHidden({ timeout: 1500 });
+});
+
+test("Home startup keeps a visible retry screen when required feed data fails", async ({ page }) => {
+  await page.route("**/assets/js/home-feed.js*", (route) => route.fulfill({
+    status: 200,
+    contentType: "text/javascript",
+    body: 'window.dispatchEvent(new Event("nextgen:home-error"));'
+  }));
+  await page.goto("/", { waitUntil: "domcontentloaded" });
+  const skeleton = page.locator("#ng-entry-skeleton");
+  await expect(skeleton).toBeVisible({ timeout: 3000 });
+  await expect(page.locator("#ng-entry-retry")).toBeVisible();
+  await expect(skeleton).toHaveAttribute("aria-hidden", "false");
+  await page.waitForTimeout(2000);
+  await expect(skeleton).toBeVisible();
+  await expect(page.locator("#ng-entry-retry")).toBeVisible();
 });
 
 test("Community loads the shared NEXTGEN sky-blue visual layer", async ({ page }) => {
