@@ -89,6 +89,7 @@ a:focus-visible,button:focus-visible,input:focus-visible,textarea:focus-visible{
 @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}*,*::before,*::after{transition:none!important;animation:none!important}}
 
 /* Mobile-first navigation and shared interaction polish */
+.ng-mobile-nav{display:none}
 .ng-nav a{transition:background-color .18s ease,color .18s ease}
 .ng-card{overflow-wrap:anywhere}
 .ng-primary,.ng-upload,.ng-account,.ng-nav a{ -webkit-tap-highlight-color:transparent }
