@@ -16,3 +16,12 @@ body.ai-org-page{--bg:#ffffff;--panel:#ffffff;--panel2:#f7fbff;--text:#152b43;--
 .ai-org-page .tag{background:#e8f3ff;color:#175a91}
 .ai-org-page th{color:#1767a6}
 .ai-org-page .chip{color:#175a91;border-color:#b9d4ea}
+/* Chairman AI task composer and persisted report cards. */
+.ai-org-page textarea{width:100%;min-height:120px;resize:vertical;background:#fff;color:#152b43;border:1px solid #cbdbea;border-radius:10px;padding:12px;font:inherit;line-height:1.5}
+.ai-org-page .class-form{max-width:900px}
+.ai-org-page #aiOrgResult{white-space:pre-wrap;overflow-wrap:anywhere}
+.ai-org-page #aiOrgQueue{display:grid;gap:10px}
+.ai-org-page #aiOrgQueue .card{padding:14px}
+.ai-org-page #aiOrgQueue .card h3{margin:0 0 8px;color:#175a91;font-size:15px}
+.ai-org-page #aiOrgQueue .card p{white-space:pre-wrap;overflow-wrap:anywhere}
+.ai-org-page #aiOrgRun:disabled{opacity:.6;cursor:wait}
