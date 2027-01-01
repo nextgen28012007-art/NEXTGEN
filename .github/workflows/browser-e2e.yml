@@ -1,9 +1,9 @@
 name: NEXTGEN Browser E2E
 on:
   push:
-    branches: [main, feature/social-feed-messaging-backend, feature/friends-social-graph, feature/text-image-only-ai-backend]
+    branches: [main, feature/social-feed-messaging-backend, feature/friends-social-graph, feature/text-image-only-ai-backend, feature/social-user-app-implementation]
   pull_request:
-    branches: [main, feature/social-navigation-news-feed-clean, feature/social-feed-messaging-backend, feature/text-image-only-ai-backend]
+    branches: [main, feature/social-navigation-news-feed-clean, feature/social-feed-messaging-backend, feature/text-image-only-ai-backend, feature/social-user-app-implementation]
   workflow_dispatch:
     inputs:
       test_target:
