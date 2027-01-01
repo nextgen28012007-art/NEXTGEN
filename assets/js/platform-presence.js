@@ -11,8 +11,10 @@ import { createClient } from "https://cdn.jsdelivr.net/npm/@supabase/supabase-js
   if (!cfg.url || !cfg.publishableKey) return;
 
   const ua = navigator.userAgent || "";
+  const androidStandalone = /(Android)/i.test(ua) &&
+    (window.matchMedia?.("(display-mode: standalone)")?.matches === true || navigator.standalone === true);
   const nativeAndroid = window.NEXTGEN_NATIVE_APP === true ||
-    (/(Android)/i.test(ua) && /;\s*wv\)/i.test(ua));
+    (/(Android)/i.test(ua) && /;\s*wv\)/i.test(ua)) || androidStandalone;
   const platform = nativeAndroid ? "android" : "web";
   const key = "nextgen_presence_session_v1";
   let client;
