@@ -44,8 +44,12 @@ async function openConversation(page, conversationId) {
 }
 
 test("accounts B and C exchange messages in realtime and account A cannot read them", async ({ browser }) => {
-  test.skip(!accountB.email || !accountB.password || !accountC.email || !accountC.password,
-    "Set NEXTGEN_E2E_USER_B_EMAIL/PASSWORD and NEXTGEN_E2E_USER_C_EMAIL/PASSWORD to run the live two-account test.");
+  expect(accountA.email, "Account A outsider-isolation email must be configured in GitHub Actions Secrets").toBeTruthy();
+  expect(accountA.password, "Account A outsider-isolation password must be configured in GitHub Actions Secrets").toBeTruthy();
+  expect(accountB.email, "Account B email must be configured in GitHub Actions Secrets").toBeTruthy();
+  expect(accountB.password, "Account B password must be configured in GitHub Actions Secrets").toBeTruthy();
+  expect(accountC.email, "Account C email must be configured in GitHub Actions Secrets").toBeTruthy();
+  expect(accountC.password, "Account C password must be configured in GitHub Actions Secrets").toBeTruthy();
 
   const contextB = await browser.newContext();
   const contextC = await browser.newContext();
@@ -132,24 +136,22 @@ test("accounts B and C exchange messages in realtime and account A cannot read t
     expect(readB.data.length).toBeGreaterThanOrEqual(2);
     expect(readC.data.length).toBeGreaterThanOrEqual(2);
 
-    // Account A is the optional outsider-isolation account.
-    if (accountA.email && accountA.password) {
-      contextA = await browser.newContext();
-      const pageA = await contextA.newPage();
-      await pageA.goto("/account/auth.html");
-      const signedA = await signInThroughSupabase(pageA, accountA);
-      test.skip(signedA.mfaRequired, "The optional A isolation account requires an additional TOTP step.");
-      expect(signedA.userId).not.toBe(signedB.userId);
-      expect(signedA.userId).not.toBe(signedC.userId);
-      const outsiderRead = await pageA.evaluate(async (id) =>
-        window.__nextgenE2EClient.from("direct_messages").select("id").eq("conversation_id", id), fromB.conversation_id);
-      expect(outsiderRead.error).toBeFalsy();
-      expect(outsiderRead.data).toHaveLength(0);
-      const outsiderWrite = await pageA.evaluate(async (id) =>
-        window.__nextgenE2EClient.from("direct_messages").insert({ conversation_id: id, body: "Unauthorized isolation probe" }),
-      fromB.conversation_id);
-      expect(outsiderWrite.error).toBeTruthy();
-    }
+    // Account A is mandatory: never report a passing run without outsider isolation.
+    contextA = await browser.newContext();
+    const pageA = await contextA.newPage();
+    await pageA.goto("/account/auth.html");
+    const signedA = await signInThroughSupabase(pageA, accountA);
+    test.skip(signedA.mfaRequired, "Account A requires an additional TOTP step; configure the dedicated test-account MFA flow.");
+    expect(signedA.userId).not.toBe(signedB.userId);
+    expect(signedA.userId).not.toBe(signedC.userId);
+    const outsiderRead = await pageA.evaluate(async (id) =>
+      window.__nextgenE2EClient.from("direct_messages").select("id").eq("conversation_id", id), fromB.conversation_id);
+    expect(outsiderRead.error).toBeFalsy();
+    expect(outsiderRead.data).toHaveLength(0);
+    const outsiderWrite = await pageA.evaluate(async (id) =>
+      window.__nextgenE2EClient.from("direct_messages").insert({ conversation_id: id, body: "Unauthorized isolation probe" }),
+    fromB.conversation_id);
+    expect(outsiderWrite.error).toBeTruthy();
   } finally {
     await contextB.close();
     await contextC.close();
