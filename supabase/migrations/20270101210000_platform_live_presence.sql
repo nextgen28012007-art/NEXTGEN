@@ -24,3 +24,45 @@ comment on column public.platform_presence.session_id is
   'Random per-tab/app-session UUID; not a device fingerprint.';
 comment on column public.platform_presence.platform is
   'web for browser sessions; android only when native app explicitly identifies itself.';
+
+
+-- Small authorization-only RPC avoids running the full Owner dashboard snapshot
+-- every 15 seconds just to check presence analytics access.
+create or replace function private.owner_presence_authorized()
+returns boolean
+language plpgsql
+security definer
+set search_path = ''
+as $function$
+declare
+  v_uid uuid := auth.uid();
+begin
+  if v_uid is null then
+    raise exception 'Authentication required' using errcode = '42501';
+  end if;
+  if not exists (
+    select 1 from private.user_role_assignments ura
+    where ura.user_id = v_uid
+      and ura.role_code = 'owner'
+      and ura.revoked_at is null
+  ) then
+    raise exception 'Owner access required' using errcode = '42501';
+  end if;
+  if not private.has_verified_mfa() then
+    raise exception 'MFA verification required for Owner console' using errcode = '42501';
+  end if;
+  return true;
+end;
+$function$;
+
+create or replace function public.owner_presence_authorized()
+returns boolean
+language sql
+stable
+set search_path = ''
+as $function$
+  select private.owner_presence_authorized();
+$function$;
+
+revoke all on function public.owner_presence_authorized() from public, anon;
+grant execute on function public.owner_presence_authorized() to authenticated;
