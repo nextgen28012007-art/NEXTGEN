@@ -1,0 +1,35 @@
+name: Chairman AI Admin checks
+
+on:
+  push:
+    branches:
+      - feature/ai-chairman-admin-console
+    paths:
+      - "ai-admin/**"
+      - "supabase/migrations/20270101090000_chairman_ai_management_foundation.sql"
+      - ".github/workflows/chairman-ai-admin-check.yml"
+  pull_request:
+    paths:
+      - "ai-admin/**"
+      - "supabase/migrations/20270101090000_chairman_ai_management_foundation.sql"
+
+permissions:
+  contents: read
+
+jobs:
+  browser-module-syntax:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Check browser module syntax
+        run: node --check ai-admin/ai-admin.js
+      - name: Check required isolated console files
+        run: |
+          test -s ai-admin/index.html
+          test -s ai-admin/config.js
+          test -s ai-admin/ai-admin.css
+          test -s ai-admin/ai-admin.js
+          test -s supabase/migrations/20270101090000_chairman_ai_management_foundation.sql
