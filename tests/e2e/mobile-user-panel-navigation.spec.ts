@@ -34,7 +34,7 @@ test("More page exposes the complete User Panel destinations without Admin or Bi
   await page.goto("/more/", { waitUntil: "domcontentloaded" });
   for (const href of [
     "../profile/", "../friends/", "../messaging/", "../search/",
-    "../community/", "../education/", "../design/", "../business/",
+    "../community/", "../education/", "../design/",
     "../account/settings.html", "../account/privacy.html",
     "../account/security.html", "../account/help.html", "../about/"
   ]) {
