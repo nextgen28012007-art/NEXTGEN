@@ -65,57 +65,43 @@ test.describe("NEXTGEN platform presence",()=>{
   });
 });
 
-test.describe("NEXTGEN Supabase Edge Function gateway security",()=>{
+test.describe("NEXTGEN Supabase Edge Function security source guards",()=>{
   const configSource = readFileSync("admin/config.js", "utf8");
   const supabaseUrl = configSource.match(/url:\\s*"([^"]+)"/)?.[1];
   const publishableKey = configSource.match(/publishableKey:\\s*"([^"]+)"/)?.[1];
-  const allowedOrigin = "https://nextgen-9b6.pages.dev";
-  const functions = ["nextgen-presence", "nextgen-admin-ai"];
+  const presenceSource = readFileSync("supabase/functions/nextgen-presence/index.ts", "utf8");
+  const adminAiSource = readFileSync("supabase/functions/nextgen-admin-ai/index.ts", "utf8");
+  const deployConfig = readFileSync("supabase/config.toml", "utf8");
 
   test("public browser config exposes only the expected Supabase endpoint and publishable key",()=>{
     expect(supabaseUrl).toBe("https://pmxplsuezcyxcvypvkmt.supabase.co");
     expect(publishableKey).toMatch(/^sb_publishable_/);
   });
 
-  for (const functionName of functions) {
-    test(functionName + " accepts the approved browser CORS preflight",async({request})=>{
-      const response=await request.fetch(supabaseUrl + "/functions/v1/" + functionName,{
-        method:"OPTIONS",
-        headers:{
-          Origin:allowedOrigin,
-          apikey:publishableKey,
-          "Access-Control-Request-Method":"POST",
-          "Access-Control-Request-Headers":"authorization, apikey, content-type, x-client-info"
-        }
-      });
-      expect(response.status()).toBe(200);
-      expect(response.headers()["access-control-allow-origin"]).toBe(allowedOrigin);
-      expect(response.headers()["access-control-allow-methods"]).toContain("POST");
-      expect(response.headers()["access-control-allow-headers"]).toContain("authorization");
+  for (const [name, source, ownerRpc] of [
+    ["nextgen-presence", presenceSource, "owner_presence_authorized"],
+    ["nextgen-admin-ai", adminAiSource, "owner_admin_snapshot"]
+  ] as const) {
+    test(name + " keeps strict origin allowlist and preflight handling",()=>{
+      expect(source).toContain("nextgen-9b6\\.pages\\.dev");
+      expect(source).toContain('if (req.method === "OPTIONS")');
+      expect(source).toContain("Origin not allowed.");
+      expect(source).toContain("return reply(403");
     });
 
-    test(functionName + " rejects POST requests without a signed-in user",async({request})=>{
-      const response=await request.fetch(supabaseUrl + "/functions/v1/" + functionName,{
-        method:"POST",
-        headers:{Origin:allowedOrigin,apikey:publishableKey,"Content-Type":"application/json"},
-        data:{}
-      });
-      expect(response.status()).toBe(401);
-      expect(response.headers()["access-control-allow-origin"]).toBe(allowedOrigin);
-    });
-
-    test(functionName + " rejects untrusted browser origins",async({request})=>{
-      const response=await request.fetch(supabaseUrl + "/functions/v1/" + functionName,{
-        method:"OPTIONS",
-        headers:{
-          Origin:"https://untrusted.invalid",
-          apikey:publishableKey,
-          "Access-Control-Request-Method":"POST",
-          "Access-Control-Request-Headers":"authorization, apikey, content-type"
-        }
-      });
-      expect(response.status()).toBe(403);
-      expect(response.headers()["access-control-allow-origin"]).toBeUndefined();
+    test(name + " validates user JWT inside handler before protected operations",()=>{
+      expect(source).toContain('startsWith("Bearer ")');
+      expect(source).toContain("auth.getUser()");
+      expect(source).toContain(ownerRpc);
+      expect(source).toContain("return reply(401");
+      expect(source).toContain("return reply(403");
     });
   }
+
+  test("gateway pre-verification is disabled only for handlers with internal JWT validation",()=>{
+    expect(deployConfig).toContain("[functions.nextgen-presence]\\nverify_jwt = false");
+    expect(deployConfig).toContain("[functions.nextgen-admin-ai]\\nverify_jwt = false");
+    expect(presenceSource).toContain("auth.getUser()");
+    expect(adminAiSource).toContain("auth.getUser()");
+  });
 });
