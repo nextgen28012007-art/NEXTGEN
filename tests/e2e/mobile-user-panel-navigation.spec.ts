@@ -22,6 +22,20 @@ for (const route of routes) {
   });
 }
 
+test("mobile primary navigation is fixed at the top, not the bottom", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/friends/", { waitUntil: "domcontentloaded" });
+  const nav = page.getByRole("navigation", { name: "Primary navigation" });
+  await expect(nav).toBeVisible();
+  const geometry = await nav.evaluate((element) => {
+    const style = getComputedStyle(element);
+    return { position: style.position, top: style.top, bottom: style.bottom };
+  });
+  expect(geometry.position).toBe("fixed");
+  expect(geometry.top).toBe("58px");
+  expect(geometry.bottom).toBe("auto");
+});
+
 test("mobile Create action opens the Home composer", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto("/friends/", { waitUntil: "domcontentloaded" });
@@ -36,12 +50,13 @@ test("More page exposes the complete User Panel destinations without Admin or Bi
     "../profile/", "../friends/", "../messaging/", "../search/",
     "../community/", "../education/", "../design/",
     "../account/settings.html", "../account/privacy.html",
-    "../account/security.html", "../account/help.html", "../about/"
+    "../account/security.html", "../account/help.html", "../about/", "../reels/", "../marketplace/", "../pages/", "../parties/"
   ]) {
     await expect(page.locator(`a[href="${href}"]`).first()).toBeAttached();
   }
   await expect(page.getByRole("button", { name: "Logout" })).toBeVisible();
   await expect(page.locator('a[href*="subscription"], a[href*="payments"], a[href*="/admin/"]')).toHaveCount(0);
   await expect(page.locator('a[href="../business/"]')).toHaveCount(0);
+  await expect(page.getByText(/Developer|Tools|Business Offer|Business Developer/i)).toHaveCount(0);
   await expect(page.getByText(/Business Offer|Business Developer|\bBusiness\b/i)).toHaveCount(0);
 });
