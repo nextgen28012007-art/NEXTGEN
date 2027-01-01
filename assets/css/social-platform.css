@@ -250,3 +250,10 @@ body,body *{color:#000!important}
  body.ng-has-top-mobile-nav main{margin-top:76px!important}
  .ng-mobile-nav{border-top:0;border-bottom:1px solid var(--ng-line);box-shadow:0 8px 26px #174b741a}
 }
+
+.ng-more-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:12px;margin-top:18px}
+.ng-more-item{display:grid;grid-template-columns:42px minmax(0,1fr);grid-template-rows:auto auto;column-gap:12px;align-items:center;min-height:86px;padding:14px;border:1px solid var(--ng-line);border-radius:16px;background:#f8fcff;color:var(--ng-ink);text-decoration:none;transition:transform .16s ease,box-shadow .16s ease,border-color .16s ease}
+.ng-more-item:hover{transform:translateY(-2px);border-color:#8fc9f4;box-shadow:0 8px 20px #125b9415}
+.ng-more-item>span{grid-row:1/3;display:grid;place-items:center;width:42px;height:42px;border-radius:13px;background:#e5f3ff;color:#0878df;font-size:22px;font-weight:800}
+.ng-more-item strong{align-self:end}
+.ng-more-item small{align-self:start;color:var(--ng-muted);font-size:12px;line-height:1.4}
