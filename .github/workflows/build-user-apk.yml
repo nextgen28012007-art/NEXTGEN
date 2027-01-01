@@ -45,14 +45,14 @@ jobs:
           config = source_config.read_text(encoding="utf-8")
           if re.search(r"service[_-]?role|sb_secret_|secret[_-]?key|private[_-]?key", config, re.I):
               raise SystemExit("Refusing to bundle a privileged or secret credential.")
-          if not re.search(r"publishableKey\\s*:", config):
+          if not re.search(r"publishableKey\s*:", config):
               raise SystemExit("Supabase publishable key is missing from browser config.")
           target_config = root / "assets/js/nextgen-config.js"
           target_config.parent.mkdir(parents=True, exist_ok=True)
           target_config.write_text(config, encoding="utf-8")
 
           script_re = re.compile(
-              r'<script\\b(?=[^>]*\\bsrc\\s*=\\s*["\'][^"\']*admin/config\\.js(?:\\?[^"\']*)?["\'])[^>]*>\\s*</script>',
+              r'<script\b(?=[^>]*\bsrc\s*=\s*["\'][^"\']*admin/config\.js(?:\?[^"\']*)?["\'])[^>]*>\s*</script>',
               re.I,
           )
           for page in root.rglob("*.html"):
@@ -65,7 +65,7 @@ jobs:
               )
               if "admin/config.js" in html:
                   raise SystemExit(f"Unresolved admin config reference in {page}")
-              if re.search(r'<a\\b[^>]*href=["\'][^"\']*/admin/?[^"\']*["\']', html, re.I):
+              if re.search(r'<a\b[^>]*href=["\'][^"\']*/admin/?[^"\']*["\']', html, re.I):
                   raise SystemExit(f"Admin route link found in user bundle: {page}")
               page.write_text(html, encoding="utf-8")
 
