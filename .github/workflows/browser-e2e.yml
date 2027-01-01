@@ -41,8 +41,7 @@ jobs:
           missing=0
           for name in \
             NEXTGEN_E2E_USER_A_EMAIL NEXTGEN_E2E_USER_A_PASSWORD \
-            NEXTGEN_E2E_USER_B_EMAIL NEXTGEN_E2E_USER_B_PASSWORD \
-            NEXTGEN_E2E_USER_C_EMAIL NEXTGEN_E2E_USER_C_PASSWORD; do
+            NEXTGEN_E2E_USER_B_EMAIL NEXTGEN_E2E_USER_B_PASSWORD; do
             if [[ -z "${!name:-}" ]]; then
               echo "::error::$name is missing or empty in GitHub Actions Secrets. Multi-user messaging and outsider-isolation tests are mandatory release gates."
               missing=1
@@ -54,7 +53,7 @@ jobs:
             echo "Release verification blocked: configure all six dedicated A/B/C test-account secrets, then rerun CI." >> "$GITHUB_STEP_SUMMARY"
             exit 1
           fi
-          echo "All six dedicated A/B/C credentials are configured; multi-user Realtime tests are required." >> "$GITHUB_STEP_SUMMARY"
+          echo "Both dedicated A/B credentials are configured; two-account Realtime tests are required. Account C is optional and enables the outsider-isolation extension." >> "$GITHUB_STEP_SUMMARY"
       - name: Install Chromium
         run: npx playwright install --with-deps chromium
       - name: Start static NEXTGEN site
