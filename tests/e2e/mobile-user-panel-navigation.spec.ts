@@ -2,7 +2,7 @@ import { test, expect } from "@playwright/test";
 
 const routes = [
   "/", "/profile/", "/friends/", "/messaging/", "/more/",
-  "/features/", "/community/", "/education/", "/design/", "/business/"
+  "/features/", "/community/", "/education/", "/design/", "/business/", "/search/", "/about/"
 ];
 
 for (const route of routes) {
@@ -27,4 +27,19 @@ test("mobile Create action opens the Home composer", async ({ page }) => {
   await page.goto("/friends/", { waitUntil: "domcontentloaded" });
   await page.getByRole("button", { name: "Create" }).click();
   await expect(page).toHaveURL(/\/#postComposer$/);
+});
+
+test("More page exposes the complete User Panel destinations without Admin or Billing", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/more/", { waitUntil: "domcontentloaded" });
+  for (const href of [
+    "../profile/", "../friends/", "../messaging/", "../search/",
+    "../community/", "../education/", "../design/", "../business/",
+    "../account/settings.html", "../account/privacy.html",
+    "../account/security.html", "../account/help.html", "../about/"
+  ]) {
+    await expect(page.locator(`a[href="${href}"]`)).toHaveCount(1);
+  }
+  await expect(page.getByRole("button", { name: "Logout" })).toBeVisible();
+  await expect(page.locator('a[href*="subscription"], a[href*="payments"], a[href*="/admin/"]')).toHaveCount(0);
 });
