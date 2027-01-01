@@ -6,14 +6,13 @@ on:
       - feature/ai-chairman-admin-console
     paths:
       - "ai-admin/**"
-      - "supabase/functions/chairman-ai-runner/**"
-      - "supabase/migrations/20270101090000_chairman_ai_management_foundation.sql"
+      - "supabase/**"
       - ".github/workflows/chairman-ai-admin-check.yml"
   pull_request:
     paths:
       - "ai-admin/**"
-      - "supabase/functions/chairman-ai-runner/**"
-      - "supabase/migrations/20270101090000_chairman_ai_management_foundation.sql"
+      - "supabase/**"
+      - ".github/workflows/chairman-ai-admin-check.yml"
 
 permissions:
   contents: read
@@ -33,10 +32,17 @@ jobs:
           deno-version: v2.x
       - name: Check AI task runner types
         run: deno check supabase/functions/chairman-ai-runner/index.ts
-      - name: Parse SQL migration
+      - name: Parse SQL migrations
         run: |
           python -m pip install --quiet pglast
-          python -c 'from pathlib import Path; from pglast import parse_sql; parse_sql(Path("supabase/migrations/20270101090000_chairman_ai_management_foundation.sql").read_text()); print("SQL migration parses successfully")'
+          python - <<'PY'
+          from pathlib import Path
+          from pglast import parse_sql
+          for path in sorted(Path("supabase/migrations").glob("*.sql")):
+              parse_sql(path.read_text())
+          parse_sql(Path("supabase/tests/chairman_ai_local_checks.sql").read_text())
+          print("All SQL migrations and Chairman AI integration checks parse successfully")
+          PY
       - name: Check required isolated console files
         run: |
           test -s ai-admin/index.html
@@ -44,3 +50,25 @@ jobs:
           test -s ai-admin/ai-admin.css
           test -s ai-admin/ai-admin.js
           test -s supabase/migrations/20270101090000_chairman_ai_management_foundation.sql
+
+  supabase-local-integration:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: supabase/setup-cli@v1
+        with:
+          version: latest
+      - name: Start disposable local Supabase stack
+        run: supabase start -x studio,edge-runtime,storage-api,imgproxy,inbucket,analytics,vector,logflare
+      - name: Apply all migrations to the disposable database
+        run: supabase db reset
+      - name: Verify Chairman AI schema, RLS and RPC permissions
+        run: |
+          supabase status -o env > /tmp/supabase.env
+          set -a
+          . /tmp/supabase.env
+          set +a
+          psql "$DB_URL" -v ON_ERROR_STOP=1 -f supabase/tests/chairman_ai_local_checks.sql
+      - name: Stop local Supabase stack
+        if: always()
+        run: supabase stop --no-backup
