@@ -1,7 +1,8 @@
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 
-const ALLOWED_ORIGINS = new Set(["https://nextgen-9b6.pages.dev"]);
+const ALLOWED_ORIGIN_PATTERN = /^https:\/\/([a-z0-9-]+\.)?nextgen-9b6\.pages\.dev$/i;
+function isAllowedOrigin(origin: string | null) { return !!origin && ALLOWED_ORIGIN_PATTERN.test(origin); }
 const ACTIVE_WINDOW_SECONDS = 90;
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 
@@ -15,7 +16,7 @@ function headers(origin: string | null) {
     "Referrer-Policy": "no-referrer",
     "Vary": "Origin"
   });
-  if (origin && ALLOWED_ORIGINS.has(origin)) h.set("Access-Control-Allow-Origin", origin);
+  if (origin && isAllowedOrigin(origin)) h.set("Access-Control-Allow-Origin", origin);
   return h;
 }
 function reply(status: number, body: Record<string, unknown>, origin: string | null) {
@@ -24,7 +25,7 @@ function reply(status: number, body: Record<string, unknown>, origin: string | n
 
 Deno.serve(async (req: Request) => {
   const origin = req.headers.get("Origin");
-  if (origin && !ALLOWED_ORIGINS.has(origin)) return reply(403, { error: "Origin not allowed." }, null);
+  if (origin && !isAllowedOrigin(origin)) return reply(403, { error: "Origin not allowed." }, null);
   if (req.method === "OPTIONS") return new Response("ok", { headers: headers(origin) });
   if (req.method !== "POST") return reply(405, { error: "Method not allowed." }, origin);
 
