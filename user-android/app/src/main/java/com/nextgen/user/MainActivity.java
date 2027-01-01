@@ -32,7 +32,7 @@ public final class MainActivity extends Activity {
         s.setAllowContentAccess(true);
         s.setMixedContentMode(WebSettings.MIXED_CONTENT_NEVER_ALLOW);
         assetLoader = new WebViewAssetLoader.Builder()
-            .addPathHandler("/assets/", new WebViewAssetLoader.AssetsPathHandler(this))
+            .addPathHandler("/", new WebViewAssetLoader.AssetsPathHandler(this))
             .build();
         webView.setWebViewClient(new WebViewClientCompat() {
             @Override public WebResourceResponse shouldInterceptRequest(WebView view, WebResourceRequest request) {
@@ -53,7 +53,7 @@ public final class MainActivity extends Activity {
                     + "})();", null);
             }
         });
-        webView.loadUrl("https://appassets.androidplatform.net/assets/site/index.html");
+        webView.loadUrl("https://appassets.androidplatform.net/index.html");
     }
 
     @Override public void onBackPressed() {
