@@ -34,7 +34,7 @@ jobs:
           node-version: 22
       - name: Install dependencies
         run: npm install
-      - name: Verify dedicated Messaging E2E credentials
+      - name: Require dedicated Messaging E2E credentials
         shell: bash
         run: |
           missing=0
@@ -43,18 +43,17 @@ jobs:
             NEXTGEN_E2E_USER_B_EMAIL NEXTGEN_E2E_USER_B_PASSWORD \
             NEXTGEN_E2E_USER_C_EMAIL NEXTGEN_E2E_USER_C_PASSWORD; do
             if [[ -z "${!name:-}" ]]; then
-              echo "::warning::$name is missing or empty in GitHub Actions Secrets; the multi-account Realtime test will be skipped." 
+              echo "::error::$name is missing or empty in GitHub Actions Secrets. Multi-user messaging and outsider-isolation tests are mandatory release gates."
               missing=1
             else
               echo "$name is configured."
             fi
           done
           if [[ "$missing" -ne 0 ]]; then
-            echo "The six dedicated A/B/C credentials are incomplete. Core browser tests will continue; only the multi-account Realtime test may skip." >> "$GITHUB_STEP_SUMMARY"
-          else
-            echo "All six dedicated A/B/C credentials are configured." >> "$GITHUB_STEP_SUMMARY"
+            echo "Release verification blocked: configure all six dedicated A/B/C test-account secrets, then rerun CI." >> "$GITHUB_STEP_SUMMARY"
+            exit 1
           fi
-          exit 0
+          echo "All six dedicated A/B/C credentials are configured; multi-user Realtime tests are required." >> "$GITHUB_STEP_SUMMARY"
       - name: Install Chromium
         run: npx playwright install --with-deps chromium
       - name: Start static NEXTGEN site
