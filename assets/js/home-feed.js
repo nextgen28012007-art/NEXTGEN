@@ -562,7 +562,8 @@ async function publishPost(event) {
   status("Your post is now published.");
   await loadFeed();
 }
-async function init() {\n  setupPullToRefresh();
+async function init() {
+  setupPullToRefresh();
   if (!supabase) {
     setComposerEnabled(false);
     status("NEXTGEN Supabase configuration is missing.", true);
