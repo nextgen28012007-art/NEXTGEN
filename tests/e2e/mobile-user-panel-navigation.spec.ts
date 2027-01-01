@@ -43,6 +43,21 @@ test("mobile Create action opens the Home composer", async ({ page }) => {
   await expect(page).toHaveURL(/\/#postComposer$/);
 });
 
+test("More destinations open real routes and unfinished modules are clearly gated", async ({ page }) => {
+  for (const [route, heading] of [
+    ["/reels/", "Reels"],
+    ["/marketplace/", "Marketplace"],
+    ["/pages/", "Pages"],
+    ["/parties/", "Parties"]
+  ]) {
+    const response = await page.goto(route, { waitUntil: "domcontentloaded" });
+    expect(response).not.toBeNull();
+    expect(response!.status()).toBeLessThan(400);
+    await expect(page.getByRole("heading", { name: heading, exact: true })).toBeVisible();
+    await expect(page.getByText("নির্মাণাধীন — এখনো চালু নয়")).toBeVisible();
+  }
+});
+
 test("More page exposes the complete User Panel destinations without Admin or Billing", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto("/more/", { waitUntil: "domcontentloaded" });
