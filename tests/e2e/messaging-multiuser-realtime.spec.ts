@@ -44,103 +44,104 @@ async function openConversation(page, conversationId) {
 }
 
 test("accounts B and C exchange messages in realtime and account A cannot read them", async ({ browser }) => {
-  test.skip(!accountC.email || !accountC.password || !accountA.email || !accountA.password,
+  test.skip(!accountB.email || !accountB.password || !accountC.email || !accountC.password,
     "Set NEXTGEN_E2E_USER_B_EMAIL/PASSWORD and NEXTGEN_E2E_USER_C_EMAIL/PASSWORD to run the live two-account test.");
 
+  const contextB = await browser.newContext();
   const contextC = await browser.newContext();
-  const contextA = await browser.newContext();
-  let contextB;
+  let contextA;
   try {
+    const pageB = await contextB.newPage();
     const pageC = await contextC.newPage();
-    const pageA = await contextA.newPage();
+    await pageB.goto("/account/auth.html");
     await pageC.goto("/account/auth.html");
-    await pageA.goto("/account/auth.html");
-    const [signedC, signedA] = await Promise.all([
-      signInThroughSupabase(pageC, accountC),
-      signInThroughSupabase(pageA, accountA)
+    const [signedB, signedC] = await Promise.all([
+      signInThroughSupabase(pageB, accountB),
+      signInThroughSupabase(pageC, accountC)
     ]);
-    test.skip(signedC.mfaRequired || signedA.mfaRequired,
-      "A test account requires an additional TOTP step; configure the dedicated test-account MFA flow before running this test.");
-    expect(signedC.userId).not.toBe(signedA.userId);
+    test.skip(signedB.mfaRequired || signedC.mfaRequired,
+      "A B/C test account requires an additional TOTP step; configure the dedicated test-account MFA flow before running this test.");
+    expect(signedB.userId).not.toBe(signedC.userId);
 
-    const profileB = await pageA.evaluate(async (userId) => {
+    const profileC = await pageC.evaluate(async (userId) => {
       const result = await window.__nextgenE2EClient.from("user_profiles")
         .select("display_name,username").eq("id", userId).single();
       if (result.error) throw result.error;
       return result.data;
-    }, signedA.userId);
-    const searchTerm = profileB.username || profileB.display_name;
+    }, signedC.userId);
+    const searchTerm = profileC.username || profileC.display_name;
     expect(searchTerm?.length).toBeGreaterThanOrEqual(2);
 
     // Exercise the actual search and create-conversation UI as Account B.
-    await pageC.goto("/messaging/");
-    await attachTestClient(pageC);
-    await pageC.locator("#user-search").fill(searchTerm);
-    const resultButton = pageC.locator(".user-result[data-user-id=\"" + signedA.userId + "\"]");
+    await pageB.goto("/messaging/");
+    await attachTestClient(pageB);
+    await pageB.locator("#user-search").fill(searchTerm);
+    const resultButton = pageB.locator(".user-result[data-user-id=\"" + signedC.userId + "\"]");
     await expect(resultButton).toBeVisible({ timeout: 15000 });
     await resultButton.click();
 
-    const aConversations = await pageC.evaluate(async () => {
+    const bConversations = await pageB.evaluate(async () => {
       const result = await window.__nextgenE2EClient.rpc("list_direct_conversations");
       if (result.error) throw result.error;
       return result.data;
     });
-    const fromA = aConversations.find((item) => item.other_user_id === signedA.userId);
-    expect(fromA).toBeTruthy();
-
-    const bConversations = await pageA.evaluate(async () => {
-      const result = await window.__nextgenE2EClient.rpc("list_direct_conversations");
-      if (result.error) throw result.error;
-      return result.data;
-    });
-    const fromB = bConversations.find((item) => item.conversation_id === fromA.conversation_id);
+    const fromB = bConversations.find((item) => item.other_user_id === signedC.userId);
     expect(fromB).toBeTruthy();
 
+    const cConversations = await pageC.evaluate(async () => {
+      const result = await window.__nextgenE2EClient.rpc("list_direct_conversations");
+      if (result.error) throw result.error;
+      return result.data;
+    });
+    const fromC = cConversations.find((item) => item.conversation_id === fromB.conversation_id);
+    expect(fromC).toBeTruthy();
+
     await Promise.all([
-      openConversation(pageC, fromA.conversation_id),
-      openConversation(pageA, fromB.conversation_id)
+      openConversation(pageB, fromB.conversation_id),
+      openConversation(pageC, fromC.conversation_id)
     ]);
 
-    const messageA = "<img src=x onerror=alert(1)> Realtime check A " + Date.now();
-    const messageB = "Realtime check B " + Date.now();
-    await pageC.locator("#message-input").fill(messageA);
-    await pageC.locator("#send-button").click();
-    await expect(pageA.locator("#messages")).toContainText(messageA, { timeout: 15000 });
-    await expect(pageA.locator("#messages img")).toHaveCount(0);
-
-    await pageA.locator("#message-input").fill(messageB);
-    await pageA.locator("#send-button").click();
+    const messageB = "<img src=x onerror=alert(1)> Realtime check B " + Date.now();
+    const messageC = "Realtime check C " + Date.now();
+    await pageB.locator("#message-input").fill(messageB);
+    await pageB.locator("#send-button").click();
     await expect(pageC.locator("#messages")).toContainText(messageB, { timeout: 15000 });
+    await expect(pageC.locator("#messages img")).toHaveCount(0);
 
-    const [readA, readB] = await Promise.all([
-      pageC.evaluate(async (id) => window.__nextgenE2EClient.from("direct_messages").select("id").eq("conversation_id", id), fromA.conversation_id),
-      pageA.evaluate(async (id) => window.__nextgenE2EClient.from("direct_messages").select("id").eq("conversation_id", id), fromA.conversation_id)
+    await pageC.locator("#message-input").fill(messageC);
+    await pageC.locator("#send-button").click();
+    await expect(pageB.locator("#messages")).toContainText(messageC, { timeout: 15000 });
+
+    const [readB, readC] = await Promise.all([
+      pageB.evaluate(async (id) => window.__nextgenE2EClient.from("direct_messages").select("id").eq("conversation_id", id), fromB.conversation_id),
+      pageC.evaluate(async (id) => window.__nextgenE2EClient.from("direct_messages").select("id").eq("conversation_id", id), fromB.conversation_id)
     ]);
-    expect(readA.error).toBeFalsy();
     expect(readB.error).toBeFalsy();
-    expect(readA.data.length).toBeGreaterThanOrEqual(2);
+    expect(readC.error).toBeFalsy();
     expect(readB.data.length).toBeGreaterThanOrEqual(2);
+    expect(readC.data.length).toBeGreaterThanOrEqual(2);
 
-    if (accountB.email && accountB.password) {
-      contextB = await browser.newContext();
-      const pageB = await contextB.newPage();
-      await pageB.goto("/account/auth.html");
-      const signedB = await signInThroughSupabase(pageB, accountB);
-      test.skip(signedB.mfaRequired, "The optional A isolation account requires an additional TOTP step.");
-      expect(signedB.userId).not.toBe(signedC.userId);
-      expect(signedB.userId).not.toBe(signedA.userId);
-      const outsiderRead = await pageB.evaluate(async (id) =>
-        window.__nextgenE2EClient.from("direct_messages").select("id").eq("conversation_id", id), fromA.conversation_id);
+    // Account A is the optional outsider-isolation account.
+    if (accountA.email && accountA.password) {
+      contextA = await browser.newContext();
+      const pageA = await contextA.newPage();
+      await pageA.goto("/account/auth.html");
+      const signedA = await signInThroughSupabase(pageA, accountA);
+      test.skip(signedA.mfaRequired, "The optional A isolation account requires an additional TOTP step.");
+      expect(signedA.userId).not.toBe(signedB.userId);
+      expect(signedA.userId).not.toBe(signedC.userId);
+      const outsiderRead = await pageA.evaluate(async (id) =>
+        window.__nextgenE2EClient.from("direct_messages").select("id").eq("conversation_id", id), fromB.conversation_id);
       expect(outsiderRead.error).toBeFalsy();
       expect(outsiderRead.data).toHaveLength(0);
-      const outsiderWrite = await pageB.evaluate(async (id) =>
+      const outsiderWrite = await pageA.evaluate(async (id) =>
         window.__nextgenE2EClient.from("direct_messages").insert({ conversation_id: id, body: "Unauthorized isolation probe" }),
-      fromA.conversation_id);
+      fromB.conversation_id);
       expect(outsiderWrite.error).toBeTruthy();
     }
   } finally {
+    await contextB.close();
     await contextC.close();
-    await contextA.close();
-    if (contextB) await contextB.close();
+    if (contextA) await contextA.close();
   }
 });
