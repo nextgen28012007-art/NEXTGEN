@@ -6,6 +6,7 @@ on:
       - feature/ai-chairman-admin-console
     paths:
       - "ai-admin/**"
+      - "supabase/functions/chairman-ai-runner/**"
       - "supabase/migrations/20270101090000_chairman_ai_management_foundation.sql"
       - ".github/workflows/chairman-ai-admin-check.yml"
   pull_request:
@@ -26,6 +27,11 @@ jobs:
           node-version: "22"
       - name: Check browser module syntax
         run: node --check ai-admin/ai-admin.js
+      - uses: denoland/setup-deno@v2
+        with:
+          deno-version: v2.x
+      - name: Check AI task runner types
+        run: deno check supabase/functions/chairman-ai-runner/index.ts
       - name: Check required isolated console files
         run: |
           test -s ai-admin/index.html
