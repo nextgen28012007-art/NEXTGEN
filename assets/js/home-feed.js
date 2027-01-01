@@ -364,13 +364,24 @@ function setupPullToRefresh() {
     pullRefreshBusy = true;
     pullIndicator.classList.add("is-refreshing");
     pullIndicator.textContent = "Refreshing Home Feed…";
+    let refreshTimeoutId;
     try {
-      const refreshed = await loadFeed();
+      // A slow or stalled network request must not leave the refresh indicator spinning forever.
+      const refreshTimeout = new Promise((resolve) => {
+        refreshTimeoutId = window.setTimeout(() => resolve(false), 12000);
+      });
+      const refreshed = await Promise.race([loadFeed(), refreshTimeout]);
+      if (refreshTimeoutId) window.clearTimeout(refreshTimeoutId);
+      if (refreshed !== true) {
+        // Ignore any late response from the timed-out refresh.
+        feedLoadSequence += 1;
+      }
       pullIndicator.textContent = refreshed === true ? "Home Feed updated" : "Could not refresh feed";
     } catch (error) {
       console.error("Pull-to-refresh failed", error);
       pullIndicator.textContent = "Could not refresh feed";
     } finally {
+      if (refreshTimeoutId) window.clearTimeout(refreshTimeoutId);
       pullIndicator.classList.remove("is-pulling", "is-refreshing");
       window.setTimeout(() => {
         if (pullIndicator) pullIndicator.textContent = "↓ Pull down to refresh";
