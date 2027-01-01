@@ -5,6 +5,15 @@ on:
   pull_request:
     branches: [main, feature/social-navigation-news-feed-clean, feature/social-feed-messaging-backend, feature/text-image-only-ai-backend]
   workflow_dispatch:
+    inputs:
+      test_target:
+        description: "Choose the browser test scope"
+        required: true
+        default: full
+        type: choice
+        options:
+          - full
+          - realtime
 permissions:
   contents: read
 concurrency:
@@ -16,6 +25,7 @@ jobs:
     timeout-minutes: 20
     env:
       BASE_URL: http://127.0.0.1:4173
+      TEST_TARGET: ${{ inputs.test_target || 'full' }}
       NEXTGEN_E2E_EMAIL: ${{ secrets.NEXTGEN_E2E_EMAIL }}
       NEXTGEN_E2E_PASSWORD: ${{ secrets.NEXTGEN_E2E_PASSWORD }}
       NEXTGEN_E2E_TOTP_SECRET: ${{ secrets.NEXTGEN_E2E_TOTP_SECRET }}
@@ -40,8 +50,8 @@ jobs:
         run: |
           missing=0
           for name in \
-            NEXTGEN_E2E_USER_A_EMAIL NEXTGEN_E2E_USER_A_PASSWORD \
-            NEXTGEN_E2E_USER_B_EMAIL NEXTGEN_E2E_USER_B_PASSWORD; do
+            NEXTGEN_E2E_USER_B_EMAIL NEXTGEN_E2E_USER_B_PASSWORD \
+            NEXTGEN_E2E_USER_C_EMAIL NEXTGEN_E2E_USER_C_PASSWORD; do
             if [[ -z "${!name:-}" ]]; then
               echo "::error::$name is missing or empty in GitHub Actions Secrets. Multi-user messaging and outsider-isolation tests are mandatory release gates."
               missing=1
@@ -50,10 +60,10 @@ jobs:
             fi
           done
           if [[ "$missing" -ne 0 ]]; then
-            echo "Release verification blocked: configure all six dedicated A/B/C test-account secrets, then rerun CI." >> "$GITHUB_STEP_SUMMARY"
+            echo "Realtime verification blocked: configure the four B/C test-account secrets, then rerun CI." >> "$GITHUB_STEP_SUMMARY"
             exit 1
           fi
-          echo "Both dedicated A/B credentials are configured; two-account Realtime tests are required. Account C is optional and enables the outsider-isolation extension." >> "$GITHUB_STEP_SUMMARY"
+          echo "B/C credentials are configured; B and C will exchange messages. Account A is optional and enables outsider-isolation checks." >> "$GITHUB_STEP_SUMMARY"
       - name: Install Chromium
         run: npx playwright install --with-deps chromium
       - name: Start static NEXTGEN site
@@ -65,8 +75,14 @@ jobs:
           done
           cat /tmp/nextgen-http.log
           exit 1
-      - name: Run browser E2E tests
-        run: npm run test:e2e
+      - name: Run selected browser E2E tests
+        shell: bash
+        run: |
+          if [[ "$TEST_TARGET" == "realtime" ]]; then
+            npx playwright test tests/e2e/messaging-multiuser-realtime.spec.ts
+          else
+            npm run test:e2e
+          fi
       - name: Upload Playwright report
         if: always()
         uses: actions/upload-artifact@v6
@@ -80,6 +96,7 @@ jobs:
           retention-days: 7
 
   friends-social-e2e:
+    if: github.event_name != 'workflow_dispatch' || inputs.test_target != 'realtime'
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
