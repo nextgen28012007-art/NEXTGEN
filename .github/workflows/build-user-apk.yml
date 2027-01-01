@@ -74,6 +74,8 @@ jobs:
               raise SystemExit("User Panel entry page is missing.")
           print("Bundled the public Supabase publishable config at a non-admin asset path.")
           PY
+          cp user-android/splash.html user-android/app/src/main/assets/splash.html
+          test -s user-android/app/src/main/assets/splash.html
           test -s user-android/app/src/main/assets/index.html
           test -s user-android/app/src/main/assets/assets/js/nextgen-config.js
           ! grep -R -E 'service_role|sb_secret_|secret_key|private_key' user-android/app/src/main/assets/assets/js/nextgen-config.js
