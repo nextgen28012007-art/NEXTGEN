@@ -11,11 +11,15 @@ export function createClient(){
   };
 }`;
 
+async function mockSdk(page:any) {
+  await page.route("**/npm/@supabase/supabase-js@2/+esm",route=>route.fulfill({
+    status:200,headers:{"Access-Control-Allow-Origin":"*"},contentType:"application/javascript",body:sdkMock
+  }));
+}
+
 test.describe("NEXTGEN platform presence",()=>{
   test("signed-in browser sends a website heartbeat",async({page})=>{
-    await page.route("**/npm/@supabase/supabase-js@2/+esm",route=>route.fulfill({
-      status:200,headers:{"Access-Control-Allow-Origin":"*"},contentType:"application/javascript",body:sdkMock
-    }));
+    await mockSdk(page);
     await page.goto("/tests/fixtures/platform-presence.html");
     await expect.poll(()=>page.evaluate(()=>window.__presenceHeartbeat?.body?.platform)).toBe("web");
     expect(await page.evaluate(()=>window.__presenceHeartbeat.name)).toBe("nextgen-presence");
@@ -24,9 +28,16 @@ test.describe("NEXTGEN platform presence",()=>{
 
   test("native Android WebView is counted separately from the website",async({page})=>{
     await page.addInitScript(()=>{window.NEXTGEN_NATIVE_APP=true;});
-    await page.route("**/npm/@supabase/supabase-js@2/+esm",route=>route.fulfill({
-      status:200,headers:{"Access-Control-Allow-Origin":"*"},contentType:"application/javascript",body:sdkMock
-    }));
+    await mockSdk(page);
+    await page.goto("/tests/fixtures/platform-presence.html");
+    await expect.poll(()=>page.evaluate(()=>window.__presenceHeartbeat?.body?.platform)).toBe("android");
+  });
+
+  test("NEXTGEN Owner APK user-agent marker is counted as Android",async({page})=>{
+    await page.addInitScript(()=>{
+      Object.defineProperty(navigator,"userAgent",{get:()=>"Mozilla/5.0 (Linux; Android 15) AppleWebKit/537.36 Chrome/131.0.0.0 Mobile Safari/537.36 NEXTGENOwnerAndroid/1.0"});
+    });
+    await mockSdk(page);
     await page.goto("/tests/fixtures/platform-presence.html");
     await expect.poll(()=>page.evaluate(()=>window.__presenceHeartbeat?.body?.platform)).toBe("android");
   });
