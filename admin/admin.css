@@ -25,3 +25,10 @@ body.ai-org-page{--bg:#ffffff;--panel:#ffffff;--panel2:#f7fbff;--text:#152b43;--
 .ai-org-page #aiOrgQueue .card h3{margin:0 0 8px;color:#175a91;font-size:15px}
 .ai-org-page #aiOrgQueue .card p{white-space:pre-wrap;overflow-wrap:anywhere}
 .ai-org-page #aiOrgRun:disabled{opacity:.6;cursor:wait}
+
+/* Live platform analytics: separate web and Android app presence. */
+.live-presence{background:#f5faff!important;border-color:#c6dced!important}
+.live-presence .presence-grid{margin:12px 0 4px;grid-template-columns:repeat(3,minmax(0,1fr))}
+.live-presence .presence-grid .card{background:#fff!important;border-color:#d8e6f2!important}
+.live-presence .metric{font-variant-numeric:tabular-nums;color:#1767a6}
+@media(max-width:600px){.live-presence .presence-grid{grid-template-columns:1fr}}
