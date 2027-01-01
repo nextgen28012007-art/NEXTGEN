@@ -24,8 +24,8 @@ Audit scope: repository default-branch snapshot inspected on 2027-01-01; follow-
 
 ## License and originality limitations
 
-- The Supabase JS SDK is third-party open-source software; its applicable license and version should be checked against the package's upstream release when updating the dependency.
-- No third-party visual asset license files were found alongside the single inspected logo asset in the repository tree.
+- The project uses Supabase JS from jsDelivr and unpkg CDN URLs. The upstream Supabase JS project identifies the SDK as MIT-licensed; retain its copyright and license notice when redistributing substantial portions. The repository currently consumes the SDK as a dependency rather than copying its source. (Upstream license: https://github.com/supabase/supabase-js/blob/master/LICENSE.)
+- The repository tree contains no separate third-party visual asset license files. The only bundled visual asset found is the NEXTGEN SVG logo.
 - This audit is a source-code and repository-asset inspection, not a legal opinion or a pixel-by-pixel comparison against every competing app.
 - A claim that the platform is 100% legally cleared would require documented ownership/permission for the logo and any user-uploaded or externally sourced content, plus a full review of all dependencies and future contributions.
 
