@@ -1,18 +1,25 @@
 package com.nextgen.user;
 
 import android.app.Activity;
+import android.content.Intent;
+import android.net.Uri;
 import android.os.Bundle;
+import android.webkit.ValueCallback;
+import android.webkit.WebChromeClient;
 import android.webkit.WebResourceRequest;
 import android.webkit.WebResourceResponse;
 import android.webkit.WebSettings;
 import android.webkit.WebView;
+import android.webkit.WebViewClient;
 import androidx.webkit.WebViewAssetLoader;
 import androidx.webkit.WebViewClientCompat;
 import java.io.ByteArrayInputStream;
 
 public final class MainActivity extends Activity {
+    private static final int FILE_CHOOSER_REQUEST = 4102;
     private WebView webView;
     private WebViewAssetLoader assetLoader;
+    private ValueCallback<Uri[]> pendingFileCallback;
 
     @Override public void onCreate(Bundle state) {
         super.onCreate(state);
@@ -22,18 +29,44 @@ public final class MainActivity extends Activity {
             android.view.View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR |
             android.view.View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR
         );
+
         webView = new WebView(this);
         setContentView(webView);
-        WebSettings s = webView.getSettings();
-        s.setJavaScriptEnabled(true);
-        s.setDomStorageEnabled(true);
-        s.setDatabaseEnabled(true);
-        s.setAllowFileAccess(false);
-        s.setAllowContentAccess(true);
-        s.setMixedContentMode(WebSettings.MIXED_CONTENT_NEVER_ALLOW);
+        WebSettings settings = webView.getSettings();
+        settings.setJavaScriptEnabled(true);
+        settings.setDomStorageEnabled(true);
+        settings.setDatabaseEnabled(true);
+        settings.setAllowFileAccess(false);
+        settings.setAllowContentAccess(true);
+        settings.setMixedContentMode(WebSettings.MIXED_CONTENT_NEVER_ALLOW);
+        settings.setJavaScriptCanOpenWindowsAutomatically(false);
+        settings.setSupportMultipleWindows(false);
+        settings.setSafeBrowsingEnabled(true);
+
         assetLoader = new WebViewAssetLoader.Builder()
             .addPathHandler("/", new WebViewAssetLoader.AssetsPathHandler(this))
             .build();
+
+        webView.setWebChromeClient(new WebChromeClient() {
+            @Override public boolean onShowFileChooser(
+                WebView view,
+                ValueCallback<Uri[]> filePathCallback,
+                FileChooserParams fileChooserParams
+            ) {
+                if (pendingFileCallback != null) pendingFileCallback.onReceiveValue(null);
+                pendingFileCallback = filePathCallback;
+                try {
+                    Intent chooser = fileChooserParams.createIntent();
+                    startActivityForResult(chooser, FILE_CHOOSER_REQUEST);
+                    return true;
+                } catch (Exception error) {
+                    pendingFileCallback = null;
+                    filePathCallback.onReceiveValue(null);
+                    return false;
+                }
+            }
+        });
+
         webView.setWebViewClient(new WebViewClientCompat() {
             @Override public WebResourceResponse shouldInterceptRequest(WebView view, WebResourceRequest request) {
                 String url = request.getUrl().toString();
@@ -43,17 +76,48 @@ public final class MainActivity extends Activity {
                 }
                 return assetLoader.shouldInterceptRequest(request.getUrl());
             }
+
+            @Override public boolean shouldOverrideUrlLoading(WebView view, WebResourceRequest request) {
+                Uri uri = request.getUrl();
+                String host = uri.getHost() == null ? "" : uri.getHost().toLowerCase();
+                if ("appassets.androidplatform.net".equals(host)) return false;
+                if ("https".equals(uri.getScheme()) && (
+                    host.equals("pmxplsuezcyxcvypvkmt.supabase.co") ||
+                    host.equals("cdn.jsdelivr.net")
+                )) return false;
+                if ("mailto".equals(uri.getScheme())) {
+                    try { startActivity(new Intent(Intent.ACTION_VIEW, uri)); } catch (Exception ignored) { }
+                    return true;
+                }
+                if ("https".equals(uri.getScheme()) || "http".equals(uri.getScheme())) {
+                    try { startActivity(new Intent(Intent.ACTION_VIEW, uri)); } catch (Exception ignored) { }
+                    return true;
+                }
+                return true;
+            }
+
             @Override public void onPageFinished(WebView view, String url) {
                 super.onPageFinished(view, url);
                 view.evaluateJavascript("(function(){"
-                    + "const css='header, .top-nav, .main-nav, #main-navigation, .social-nav, nav[aria-label] {position:sticky!important;top:0!important;z-index:99999!important;} "
+                    + "const css='header, .top-nav, .main-nav, #main-navigation, .social-nav, nav[aria-label]:not(.ng-mobile-nav) {position:sticky!important;top:0!important;z-index:99999!important;} "
+                    + ".ng-mobile-nav{position:fixed!important;top:58px!important;bottom:auto!important;z-index:100000!important;} "
                     + "body{padding-bottom:env(safe-area-inset-bottom);}';"
                     + "let st=document.getElementById('nextgen-native-topnav');"
                     + "if(!st){st=document.createElement('style');st.id='nextgen-native-topnav';document.head.appendChild(st);}st.textContent=css;"
                     + "})();", null);
             }
         });
+
         webView.loadUrl("https://appassets.androidplatform.net/index.html");
+    }
+
+    @Override protected void onActivityResult(int requestCode, int resultCode, Intent data) {
+        super.onActivityResult(requestCode, resultCode, data);
+        if (requestCode == FILE_CHOOSER_REQUEST && pendingFileCallback != null) {
+            Uri[] results = WebChromeClient.FileChooserParams.parseResult(resultCode, data);
+            pendingFileCallback.onReceiveValue(results);
+            pendingFileCallback = null;
+        }
     }
 
     @Override public void onBackPressed() {
@@ -62,6 +126,10 @@ public final class MainActivity extends Activity {
     }
 
     @Override protected void onDestroy() {
+        if (pendingFileCallback != null) {
+            pendingFileCallback.onReceiveValue(null);
+            pendingFileCallback = null;
+        }
         if (webView != null) { webView.destroy(); webView = null; }
         super.onDestroy();
     }
