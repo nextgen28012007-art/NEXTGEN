@@ -112,3 +112,13 @@ test("Database policy suite covers audience visibility, blocks and the 16-hour c
   expect(sql).toContain("cannot be re-blocked before 16 hours");
   expect(sql).toContain("can be blocked again after 16 hours");
 });
+
+test("Profile loads only the signed-in user's posts and private photos", async ({ page }) => {
+  await page.goto("/profile/");
+  await expect(page.locator("#profilePosts")).toBeAttached();
+  await expect(page.locator("#profilePhotos")).toBeAttached();
+  const script = readFileSync("profile/profile.js", "utf8");
+  expect(script).toContain('.from("home_feed_posts")');
+  expect(script).toContain('.eq("user_id", userId)');
+  expect(script).toContain('.from("home-feed").createSignedUrl');
+});
