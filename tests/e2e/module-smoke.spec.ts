@@ -23,8 +23,8 @@ test.describe("Signed-in module smoke tests", () => {
   test("Business route stays outside the User Panel", async ({ page }) => {
     await signIn(page);
     await page.goto("/business/");
-    await expect(page).toHaveURL(/\\/features\\//);
-    await expect(page.getByRole("heading", { name: "NEXTGEN Features" })).toBeVisible();
+    await expect(page).toHaveURL(/\/features\//);
+    await expect(page.getByRole("heading", { name: "Features" })).toBeVisible();
   });
   test("Developer workspace opens", async ({ page }) => {
     await signIn(page);
