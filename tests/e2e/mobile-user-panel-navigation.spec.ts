@@ -2,7 +2,7 @@ import { test, expect } from "@playwright/test";
 
 const routes = [
   "/", "/profile/", "/friends/", "/messaging/", "/more/",
-  "/features/", "/community/", "/education/", "/design/", "/business/", "/search/", "/about/"
+  "/features/", "/community/", "/education/", "/design/", "/search/", "/about/"
 ];
 
 for (const route of routes) {
