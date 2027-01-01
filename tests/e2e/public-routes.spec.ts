@@ -17,6 +17,7 @@ for (const [route, expected] of routes) {
 
 
 test("Home startup shows the official NEXTGEN splash and exits only after feed readiness", async ({ page }) => {
+  await page.route("**/assets/js/home-feed.js*", route => route.fulfill({ status: 200, contentType: "text/javascript", body: "// Controlled feed stub: the test dispatches readiness after observing the skeleton." }));
   await page.goto("/", { waitUntil: "domcontentloaded" });
   const splash = page.locator("#ng-entry");
   const skeleton = page.locator("#ng-entry-skeleton");
