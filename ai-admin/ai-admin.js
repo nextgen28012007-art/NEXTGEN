@@ -25,7 +25,7 @@ function notify(message){toast.textContent=message;toast.classList.add("show");s
 function esc(value){return String(value??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
 
 function showLogin(){
-  show('<section class="auth panel"><span class="eyebrow">CHAIRMAN ACCESS</span><h1>Secure sign-in required</h1><p>Sign in using the NEXTGEN secure authentication flow. The console will verify Chairman/Owner permission on the server before showing privileged controls.</p><a class="link-button" href="../account/auth.html?next=ai-admin">Continue to secure sign-in →</a><p class="muted">This AI console is separate from the public User Panel.</p></section>');
+  show('<section class="auth panel"><span class="eyebrow">CHAIRMAN ACCESS</span><h1>Secure sign-in required</h1><p>Sign in using the NEXTGEN secure authentication flow. After signing in, return to this Chairman console; it will verify Chairman/Owner permission on the server before showing privileged controls.</p><a class="link-button" href="../account/auth.html">Continue to secure sign-in →</a><p class="muted">This AI console is separate from the public User Panel.</p></section>');
 }
 
 function renderConsole(ownerData){
@@ -71,7 +71,7 @@ async function loadOwner(){
   show('<section class="loading-card"><span class="eyebrow">PRIVILEGED ACCESS CHECK</span><h1>Verifying Chairman authority…</h1><p>Checking the active Owner assignment and required authentication assurance with the database.</p></section>');
   const {data,error}=await supabase.rpc("owner_admin_snapshot");
   if(error){
-    show(`<section class="auth panel"><span class="eyebrow">ACCESS CONTROL</span><h1>Chairman access not verified</h1><p class="notice error">${esc(error.message)}</p><p>Only the active Owner account can open this console. If authenticator verification is required, complete it through the secure sign-in flow.</p><div class="actions"><a class="link-button" href="../account/auth.html?next=ai-admin">Verify and continue</a><button class="secondary" id="back">Return</button></div></section>`);
+    show(`<section class="auth panel"><span class="eyebrow">ACCESS CONTROL</span><h1>Chairman access not verified</h1><p class="notice error">${esc(error.message)}</p><p>Only the active Owner account can open this console. If authenticator verification is required, complete it through the secure sign-in flow.</p><div class="actions"><a class="link-button" href="../account/auth.html">Verify and continue</a><button class="secondary" id="back">Return</button></div></section>`);
     document.querySelector("#back")?.addEventListener("click",showLogin);
     return;
   }
