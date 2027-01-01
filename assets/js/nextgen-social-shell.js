@@ -2,7 +2,7 @@
 const path=location.pathname;
 const base=path.includes("/community/")||path.includes("/friends/")||path.includes("/messaging/")||path.includes("/profile/")? "../":"";
 const links=[
- {label:"Home",icon:"⌂",href:base+"index.html",match:p=>p.endsWith("/")||p.endsWith("/index.html")&&!/community|friends|messaging|profile/.test(p)},
+ {label:"Home",icon:"⌂",href:base+"index.html",match:p=>p==="/"||p==="/index.html"||p.endsWith("/index.html")&&!/\/(community|friends|messaging|profile)\//.test(p)},
  {label:"Friends",icon:"♧",href:base+"friends/",match:p=>p.includes("/friends/")},
  {label:"Community",icon:"◎",href:base+"community/",match:p=>p.includes("/community/")},
  {label:"Messages",icon:"✉",href:base+"messaging/",match:p=>p.includes("/messaging/")},
