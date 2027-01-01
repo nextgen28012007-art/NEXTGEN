@@ -80,13 +80,24 @@ test("accounts B and C exchange messages in realtime and account A cannot read t
     await expect(resultButton).toBeVisible({ timeout: 15000 });
     await resultButton.click();
 
+    // The UI click starts an asynchronous RPC. Wait for the conversation to
+    // exist before reading the list; click() only waits for event dispatch.
+    await expect.poll(async () => {
+      const result = await pageB.evaluate(async () => {
+        const response = await window.__nextgenE2EClient.rpc("list_direct_conversations");
+        if (response.error) throw response.error;
+        return response.data || [];
+      });
+      return result.some((item) => item.other_user_id === signedC.userId);
+    }, { timeout: 20000, intervals: [250, 500, 1000] }).toBe(true);
+
     const bConversations = await pageB.evaluate(async () => {
       const result = await window.__nextgenE2EClient.rpc("list_direct_conversations");
       if (result.error) throw result.error;
       return result.data;
     });
     const fromB = bConversations.find((item) => item.other_user_id === signedC.userId);
-    expect(fromB).toBeTruthy();
+    expect(fromB, "Conversation creation should finish after selecting the search result").toBeTruthy();
 
     const cConversations = await pageC.evaluate(async () => {
       const result = await window.__nextgenE2EClient.rpc("list_direct_conversations");
