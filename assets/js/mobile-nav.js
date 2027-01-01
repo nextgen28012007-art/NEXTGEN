@@ -42,5 +42,6 @@
     control.append(icon, label);
     nav.append(control);
   }
+  document.body.classList.add("ng-has-top-mobile-nav");
   document.body.append(nav);
 })();
