@@ -43,7 +43,7 @@ jobs:
           if not source_config.is_file():
               raise SystemExit("Missing public Supabase browser config source.")
           config = source_config.read_text(encoding="utf-8")
-          config_code = re.sub(r"(?m)^\\s*//.*$", "", config)
+          config_code = re.sub(r"(?m)^\s*//.*$", "", config)
           if re.search(r"service[_-]?role|sb_secret_|secret[_-]?key|private[_-]?key", config_code, re.I):
               raise SystemExit("Refusing to bundle a privileged or secret credential.")
           if not re.search(r"publishableKey\s*:", config):
