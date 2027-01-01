@@ -18,24 +18,17 @@ test.describe("Email OTP registration UI", () => {
     await expect(page.locator("#resend-otp")).toBeAttached();
   });
 });
+test("ordinary User Panel authentication has no MFA challenge screen", async ({ page }) => {
+  await page.goto("/account/auth.html");
+  await page.waitForFunction(() => ["ready", "error"].includes(document.documentElement.dataset.authBoot || ""), null, { timeout: 15000 });
+  await expect(page.locator("#login-form")).toBeAttached();
+  await expect(page.locator("#mfa-panel")).toHaveCount(0);
+  await expect(page.locator("#login-email")).toBeAttached();
+  await expect(page.locator("#login-password")).toBeAttached();
+});
+
 test.describe("Authenticated account and AI chat", () => {
   test.skip(!hasCredentials, "Set NEXTGEN_E2E_EMAIL and NEXTGEN_E2E_PASSWORD to run authenticated E2E.");
-  test("shared sign-in page includes an authenticator challenge form", async ({ page }) => {
-    await page.goto("/account/auth.html");
-    await page.waitForFunction(
-      () => ["ready", "error"].includes(document.documentElement.dataset.authBoot || ""),
-      null,
-      { timeout: 15000 }
-    );
-    await expect(page.locator("#mfa-form")).toBeAttached();
-    const authenticatorCode = page.locator("#mfa-code");
-    await expect(authenticatorCode).toHaveAttribute("inputmode", "numeric");
-    await expect(authenticatorCode).toHaveAttribute("pattern", "[0-9]{6}");
-    await expect(authenticatorCode).toHaveAttribute("minlength", "6");
-    await expect(authenticatorCode).toHaveAttribute("maxlength", "6");
-    await expect(page.locator("#mfa-panel")).toBeHidden();
-  });
-
   test("sign-in opens the User Panel", async ({ page }) => {
     await signIn(page);
     await expect(page.locator("#welcome-email")).toContainText("@");
