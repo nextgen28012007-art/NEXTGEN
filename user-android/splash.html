@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#eef7ff">
+<title>NEXTGEN</title>
+<style>
+*{box-sizing:border-box}
+html,body{width:100%;height:100%;margin:0}
+body{display:grid;place-items:center;background:linear-gradient(145deg,#f8fcff,#eaf6ff 60%,#dff0ff);color:#0a376b;font-family:Inter,system-ui,-apple-system,"Segoe UI",sans-serif}
+.splash{display:grid;justify-items:center;gap:28px;width:min(86vw,360px);text-align:center}
+.logo{display:block;width:min(76vw,310px);height:110px;object-fit:contain}
+.loading{display:flex;align-items:center;gap:12px;color:#315f8c;font-size:13px;font-weight:650;letter-spacing:.04em}
+.spinner{width:22px;height:22px;border:3px solid #c5e3fb;border-top-color:#0878df;border-radius:50%;animation:spin .85s linear infinite}
+.dots{display:inline-flex;gap:4px}
+.dots i{width:4px;height:4px;border-radius:50%;background:#0878df;animation:pulse 1s ease-in-out infinite}
+.dots i:nth-child(2){animation-delay:.15s}.dots i:nth-child(3){animation-delay:.3s}
+@keyframes spin{to{transform:rotate(360deg)}}
+@keyframes pulse{0%,80%,100%{opacity:.25;transform:translateY(0)}40%{opacity:1;transform:translateY(-3px)}}
+@media(prefers-reduced-motion:reduce){*,*:before,*:after{animation:none!important}}
+</style>
+</head>
+<body>
+<main class="splash" aria-label="NEXTGEN is loading">
+<img class="logo" src="assets/brand/nextgen-logo.svg" alt="NEXTGEN">
+<div class="loading"><span class="spinner" aria-hidden="true"></span><span>Preparing your social space</span><span class="dots" aria-hidden="true"><i></i><i></i><i></i></span></div>
+</main>
+</body>
+</html>
