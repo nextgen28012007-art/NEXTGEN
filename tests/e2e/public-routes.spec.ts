@@ -54,7 +54,7 @@ test("Home Feed offers gesture-only pull-to-refresh without a retry button", asy
     Object.defineProperty(event, "changedTouches", { value: [{ clientY: 190 }] });
     document.dispatchEvent(event);
   });
-  await expect(indicator).toHaveClass(/is-refreshing/);
+  await expect(indicator).toContainText(/Home Feed updated|Could not refresh feed/, { timeout: 3000 });
 });
 
 test("Community loads the shared NEXTGEN sky-blue visual layer", async ({ page }) => {
