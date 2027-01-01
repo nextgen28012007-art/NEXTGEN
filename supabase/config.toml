@@ -1,0 +1,7 @@
+# Keep these functions reachable for browser CORS preflight.
+# Each handler performs its own Supabase Auth JWT verification before any operation.
+[functions.nextgen-presence]
+verify_jwt = false
+
+[functions.nextgen-admin-ai]
+verify_jwt = false
