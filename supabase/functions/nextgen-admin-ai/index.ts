@@ -1,7 +1,8 @@
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 
-const ALLOWED_ORIGINS = new Set(["https://nextgen-9b6.pages.dev"]);
+const ALLOWED_ORIGIN_PATTERN = /^https:\/\/([a-z0-9-]+\.)?nextgen-9b6\.pages\.dev$/i;
+function isAllowedOrigin(origin: string | null) { return !!origin && ALLOWED_ORIGIN_PATTERN.test(origin); }
 const MAX_BODY_BYTES = 7000;
 const MAX_OUTPUT_TOKENS = 1200;
 
@@ -25,7 +26,7 @@ function headers(origin: string | null) {
     "Referrer-Policy": "no-referrer",
     "Vary": "Origin"
   });
-  if (origin && ALLOWED_ORIGINS.has(origin)) h.set("Access-Control-Allow-Origin", origin);
+  if (origin && isAllowedOrigin(origin)) h.set("Access-Control-Allow-Origin", origin);
   return h;
 }
 
@@ -72,7 +73,7 @@ async function askGemini(apiKey: string, system: string, prompt: string) {
 
 Deno.serve(async (req: Request) => {
   const origin = req.headers.get("Origin");
-  if (origin && !ALLOWED_ORIGINS.has(origin)) return reply(403, { error: "Origin not allowed." }, null);
+  if (origin && !isAllowedOrigin(origin)) return reply(403, { error: "Origin not allowed." }, null);
   if (req.method === "OPTIONS") return new Response("ok", { headers: headers(origin) });
   if (req.method !== "POST") return reply(405, { error: "Method not allowed." }, origin);
 
