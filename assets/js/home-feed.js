@@ -241,7 +241,7 @@ async function loadFeed({ append = false } = {}) {
   if (!supabase) {
     root.replaceChildren(make("p", "ng-feed-error", "NEXTGEN Supabase configuration is missing."));
     if (moreButton) moreButton.hidden = true;
-    return;
+    return false;
   }
   if (moreButton) moreButton.disabled = true;
   const { data: posts, error } = await supabase
@@ -253,7 +253,7 @@ async function loadFeed({ append = false } = {}) {
   if (error) {
     if (!append) root.replaceChildren(make("p", "ng-feed-error", "Feed could not load. The approved database migration must be applied first."));
     if (moreButton) moreButton.disabled = false;
-    return;
+    return false;
   }
   const list = posts || [];
   const pageCount = list.length;
@@ -279,11 +279,11 @@ async function loadFeed({ append = false } = {}) {
     root.replaceChildren(make("div", "ng-empty-feed",
       "No posts yet. Be the first to share something with NEXTGEN."));
     if (moreButton) { moreButton.hidden = true; moreButton.disabled = false; }
-    return;
+    return true;
   }
   if (!list.length && append) {
     if (moreButton) { moreButton.hidden = true; moreButton.disabled = false; }
-    return;
+    return true;
   }
   const ids = list.map((post) => post.id);
   const [likeResult, commentResult] = await Promise.all([
@@ -296,7 +296,7 @@ async function loadFeed({ append = false } = {}) {
   if (likeResult.error || commentResult.error) {
     if (!append) root.replaceChildren(make("p", "ng-feed-error", "Post reactions or comments could not be loaded. Check the feed migration and access policies."));
     if (moreButton) moreButton.disabled = false;
-    return;
+    return false;
   }
   const likesByPost = new Map();
   const commentsByPost = new Map();
@@ -321,6 +321,7 @@ async function loadFeed({ append = false } = {}) {
   if (requestedId) {
     requestAnimationFrame(() => $("post-" + requestedId)?.scrollIntoView({ behavior: "smooth", block: "center" }));
   }
+  return true;
 }
 function scheduleFeedRefresh() {
   window.clearTimeout(feedRefreshTimer);
@@ -519,8 +520,8 @@ async function init() {
     setComposerEnabled(Boolean(currentUser));
     loadFeed();
   });
-  await loadFeed();
-  window.dispatchEvent(new Event("nextgen:home-ready"));
+  const feedReady = await loadFeed();
+  window.dispatchEvent(new Event(feedReady ? "nextgen:home-ready" : "nextgen:home-error"));
 }
 init().catch((error) => {
   console.error("Home Feed initialization failed", error);
