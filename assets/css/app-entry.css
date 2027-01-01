@@ -1,0 +1,24 @@
+/* NEXTGEN original entry experience — no third-party visual assets. */
+#ng-entry{position:fixed;inset:0;z-index:9999;display:grid;place-items:center;padding:20px;background:linear-gradient(155deg,#eaf7ff 0%,#d8efff 52%,#f8fcff 100%);transition:opacity .35s ease,visibility .35s ease}
+#ng-entry[hidden]{display:none}
+#ng-entry.is-leaving{opacity:0;visibility:hidden;pointer-events:none}
+.ng-entry-inner{width:min(440px,100%);display:grid;justify-items:center;gap:22px}
+.ng-entry-logo{display:block;width:min(330px,82vw);height:auto;filter:drop-shadow(0 12px 24px rgba(8,89,166,.13));animation:ng-entry-float 2.6s ease-in-out infinite}
+.ng-entry-loader{width:min(210px,65vw);height:5px;overflow:hidden;border-radius:99px;background:#b9dcf7}
+.ng-entry-loader:after{content:"";display:block;width:42%;height:100%;border-radius:inherit;background:linear-gradient(90deg,#18a8ef,#075ed1);animation:ng-entry-progress 1.15s ease-in-out infinite}
+.ng-entry-caption{margin:0;color:#174a78;font:700 12px/1.4 system-ui,sans-serif;letter-spacing:.16em;text-transform:uppercase}
+#ng-entry-skeleton{position:fixed;inset:0;z-index:9998;overflow:auto;padding:22px max(14px,calc((100vw - 760px)/2));background:linear-gradient(155deg,#eff8ff,#e2f2ff);opacity:0;visibility:hidden;transition:opacity .25s ease}
+#ng-entry-skeleton.is-visible{display:block;opacity:1;visibility:visible}
+.ng-skeleton-brand{width:170px;height:34px;margin:0 auto 24px;border-radius:10px}
+.ng-skeleton-row{display:flex;align-items:center;gap:12px;margin:14px 0}
+.ng-skeleton-circle{width:42px;height:42px;flex:0 0 42px;border-radius:50%}
+.ng-skeleton-line{height:12px;border-radius:99px}
+.ng-skeleton-card{padding:16px;margin:14px 0;border:1px solid #cfe5f8;border-radius:18px;background:#fff;box-shadow:0 8px 24px #155c9410}
+.ng-skeleton-media{height:150px;margin-top:14px;border-radius:13px}
+.ng-skeleton-shimmer{background:linear-gradient(100deg,#e4f1fb 20%,#f8fcff 38%,#e4f1fb 56%);background-size:220% 100%;animation:ng-skeleton-wave 1.35s linear infinite}
+.ng-entry-retry{display:none;margin:18px auto 0;padding:10px 18px;border:1px solid #1679c8;border-radius:999px;background:#fff;color:#075ca8;font-weight:750}
+#ng-entry-skeleton.is-error .ng-entry-retry{display:block}
+@keyframes ng-entry-progress{0%{transform:translateX(-110%)}100%{transform:translateX(250%)}}
+@keyframes ng-entry-float{0%,100%{transform:translateY(0)}50%{transform:translateY(-7px)}}
+@keyframes ng-skeleton-wave{to{background-position-x:-220%}}
+@media(prefers-reduced-motion:reduce){.ng-entry-logo,.ng-entry-loader:after,.ng-skeleton-shimmer{animation:none}#ng-entry,#ng-entry-skeleton{transition:none}}

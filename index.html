@@ -7,11 +7,15 @@
 <link rel="stylesheet" href="assets/css/winter-theme.css?v=black-text-1">
 <link rel="stylesheet" href="assets/css/social-platform.css?v=4">
 <script src="admin/config.js"></script>
+<link rel="stylesheet" href="assets/css/app-entry.css?v=1">
+<script src="assets/js/app-entry.js?v=1" defer></script>
 <script src="assets/js/social-platform.js?v=3" defer></script>
 <script type="module" src="assets/js/home-feed.js?v=1"></script>
 <script type="module" src="assets/js/topbar-friend-requests.js?v=1"></script>
 <script type="module" src="assets/js/topbar-notifications.js?v=1"></script></head>
 <body>
+<div id="ng-entry" role="status" aria-label="Loading NEXTGEN"><div class="ng-entry-inner"><img class="ng-entry-logo" src="assets/brand/nextgen-logo.svg" alt="NEXTGEN"><div class="ng-entry-loader" aria-hidden="true"></div><p class="ng-entry-caption">Preparing your NEXTGEN experience</p></div></div>
+<div id="ng-entry-skeleton" aria-hidden="true" hidden><div class="ng-skeleton-brand ng-skeleton-shimmer"></div><div class="ng-skeleton-row"><div class="ng-skeleton-circle ng-skeleton-shimmer"></div><div style="flex:1"><div class="ng-skeleton-line ng-skeleton-shimmer" style="width:48%"></div><div class="ng-skeleton-line ng-skeleton-shimmer" style="width:28%;margin-top:9px"></div></div></div><section class="ng-skeleton-card"><div class="ng-skeleton-line ng-skeleton-shimmer" style="width:42%"></div><div class="ng-skeleton-line ng-skeleton-shimmer" style="width:78%;margin-top:12px"></div><div class="ng-skeleton-line ng-skeleton-shimmer" style="width:60%;margin-top:9px"></div><div class="ng-skeleton-media ng-skeleton-shimmer"></div></section><section class="ng-skeleton-card"><div class="ng-skeleton-line ng-skeleton-shimmer" style="width:36%"></div><div class="ng-skeleton-line ng-skeleton-shimmer" style="width:82%;margin-top:12px"></div><div class="ng-skeleton-line ng-skeleton-shimmer" style="width:56%;margin-top:9px"></div></section><button class="ng-entry-retry" id="ng-entry-retry" type="button">Retry loading</button></div>
 <header class="ng-topbar">
 <a class="ng-brand" href="index.html"><img src="assets/brand/nextgen-logo.svg" alt="NEXTGEN"></a>
 <nav class="ng-nav" aria-label="Main navigation">
@@ -31,7 +35,7 @@
 </section>
 <section class="ng-card"><div class="ng-feed-heading"><h2>Home Feed</h2></div><div id="feedList" class="ng-feed-list" aria-live="polite"><div class="ng-empty-feed">Loading public posts…</div></div><button id="loadMorePosts" class="ng-feed-more" type="button" hidden>Load more posts</button></section>
 </section>
-<aside class="ng-right"><section class="ng-card"><h3>Trending Topics</h3><a href="more/#community">#NEXTGEN</a><a href="more/#community">#Education</a><a href="more/#community">#Community</a></section><section class="ng-card"><h3>Explore NEXTGEN</h3><a href="features/">Education · Business · Tools</a><a href="features/">Design · Developer</a><a href="more/">More services →</a></section></aside>
+<aside class="ng-right"><section class="ng-card"><h3>Trending Topics</h3><a href="more/#community">#NEXTGEN</a><a href="more/#community">#Education</a><a href="more/#community">#Community</a></section><section class="ng-card"><h3>Explore NEXTGEN</h3><a href="features/">Education · Tools</a><a href="features/">Design · Developer</a><a href="more/">More services →</a></section></aside>
 </main>
 <footer class="ng-footer">© 2026 NEXTGEN · One Platform. Endless Possibilities.</footer>
-</body></html>
+<script src="assets/js/mobile-nav.js" defer></script></body></html>

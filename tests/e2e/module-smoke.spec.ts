@@ -20,11 +20,11 @@ test.describe("Signed-in module smoke tests", () => {
     await expect(page.getByRole("heading", { name: "NEXTGEN Design" })).toBeVisible();
     await expect(page.locator("#artboard")).toBeVisible();
   });
-  test("Business workspace opens", async ({ page }) => {
+  test("Business route stays outside the User Panel", async ({ page }) => {
     await signIn(page);
     await page.goto("/business/");
-    await expect(page.getByRole("heading", { name: "NEXTGEN Business" })).toBeVisible();
-    await expect(page.locator("#modeStatus")).toBeVisible();
+    await expect(page).toHaveURL(/\/features\//);
+    await expect(page.getByRole("heading", { name: "Features" })).toBeVisible();
   });
   test("Developer workspace opens", async ({ page }) => {
     await signIn(page);
