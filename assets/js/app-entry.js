@@ -13,6 +13,7 @@
   const showSkeleton = () => {
     if (skeletonShown) return;
     skeletonShown = true;
+    skeleton.hidden = false;
     splash.classList.add("is-leaving");
     window.setTimeout(() => { splash.hidden = true; }, reducedMotion ? 0 : 380);
     skeleton.classList.add("is-visible");
@@ -25,11 +26,16 @@
     const wait = Math.max(0, minSplashMs - elapsed);
     window.setTimeout(() => {
       if (!skeletonShown) showSkeleton();
-      if (error) skeleton.classList.add("is-error");
-      window.setTimeout(() => {
-        skeleton.classList.remove("is-visible");
-        window.setTimeout(() => { skeleton.hidden = true; }, reducedMotion ? 0 : 280);
-      }, error ? 1800 : 220);
+      if (error) {
+        skeleton.classList.add("is-error");
+        skeleton.setAttribute("aria-hidden", "false");
+        skeleton.setAttribute("role", "alert");
+        skeleton.querySelector("#ng-entry-retry")?.focus();
+        return;
+      }
+      skeleton.classList.remove("is-visible");
+      skeleton.setAttribute("aria-hidden", "true");
+      window.setTimeout(() => { skeleton.hidden = true; }, reducedMotion ? 0 : 280);
     }, wait);
   };
 
