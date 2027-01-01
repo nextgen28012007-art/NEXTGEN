@@ -258,3 +258,108 @@ revoke all on function public.chairman_ai_decide_approval(uuid,text,text) from p
 grant execute on function public.chairman_ai_console_snapshot() to authenticated;
 grant execute on function public.chairman_ai_create_task(text,text,text,text) to authenticated;
 grant execute on function public.chairman_ai_decide_approval(uuid,text,text) to authenticated;
+
+
+create or replace function public.chairman_ai_set_agent_status(p_agent_key text, p_status text)
+returns boolean
+language plpgsql
+security invoker
+set search_path = ''
+as $$
+declare changed integer;
+begin
+  if not private.is_active_owner() then
+    raise insufficient_privilege using message='Chairman access requires an active Owner role and verified MFA.';
+  end if;
+  if p_status not in ('configured','active','paused') then
+    raise check_violation using message='Agent status must be configured, active or paused.';
+  end if;
+  update private.ai_agents set status=p_status, updated_at=now()
+  where agent_key=p_agent_key and status <> 'retired';
+  get diagnostics changed = row_count;
+  if changed=1 then
+    insert into private.ai_audit_events(actor_type,actor_user_id,event_code,target_type,target_id,details)
+    values('chairman',auth.uid(),'ai_agent.status_changed','ai_agent',p_agent_key,
+      jsonb_build_object('status',p_status));
+  end if;
+  return changed=1;
+end;
+$$;
+
+-- Service-role-only RPCs used by the private Edge Function runner.
+-- They never expose service credentials or grant execution to browser users.
+create or replace function public.chairman_ai_claim_task(p_task_id uuid)
+returns jsonb
+language plpgsql
+security invoker
+set search_path = ''
+as $$
+declare claimed jsonb;
+begin
+  update private.ai_tasks t
+  set status='in_progress', updated_at=now()
+  where t.id=p_task_id and t.status='queued'
+    and exists(select 1 from private.ai_agents a where a.agent_key=t.agent_key and a.status='active')
+  returning jsonb_build_object(
+    'id',t.id,'agent_key',t.agent_key,'title',t.title,'description',t.description,
+    'priority',t.priority,'created_at',t.created_at,
+    'agent_name',(select a.display_name from private.ai_agents a where a.agent_key=t.agent_key),
+    'role_title',(select a.role_title from private.ai_agents a where a.agent_key=t.agent_key)
+  ) into claimed;
+  return claimed;
+end;
+$$;
+
+create or replace function public.chairman_ai_complete_task(
+  p_task_id uuid, p_result_summary text, p_report_title text, p_report_body text
+)
+returns boolean
+language plpgsql
+security invoker
+set search_path = ''
+as $$
+declare agent text; changed integer;
+begin
+  if p_result_summary is null or char_length(p_result_summary) not between 1 and 6000
+     or p_report_title is null or char_length(p_report_title) not between 3 and 180
+     or p_report_body is null or char_length(p_report_body) not between 1 and 12000 then
+    raise check_violation using message='AI task result is invalid or too long.';
+  end if;
+  update private.ai_tasks set status='completed',result_summary=p_result_summary,updated_at=now()
+  where id=p_task_id and status='in_progress'
+  returning agent_key into agent;
+  get diagnostics changed = row_count;
+  if changed=0 then return false; end if;
+  insert into private.ai_reports(agent_key,report_type,title,body)
+  values(agent,'project',p_report_title,p_report_body);
+  insert into private.ai_audit_events(actor_type,actor_agent_key,event_code,target_type,target_id,details)
+  values('agent',agent,'ai_task.completed','ai_task',p_task_id::text,'{}'::jsonb);
+  return true;
+end;
+$$;
+
+create or replace function public.chairman_ai_fail_task(p_task_id uuid, p_safe_reason text)
+returns boolean
+language plpgsql
+security invoker
+set search_path = ''
+as $$
+declare changed integer;
+begin
+  update private.ai_tasks set status='blocked',
+    result_summary=left(coalesce(p_safe_reason,'AI execution failed.'),1000),updated_at=now()
+  where id=p_task_id and status='in_progress';
+  get diagnostics changed = row_count;
+  return changed=1;
+end;
+$$;
+
+revoke all on function public.chairman_ai_set_agent_status(text,text) from public, anon;
+grant execute on function public.chairman_ai_set_agent_status(text,text) to authenticated;
+
+revoke all on function public.chairman_ai_claim_task(uuid) from public, anon, authenticated;
+revoke all on function public.chairman_ai_complete_task(uuid,text,text,text) from public, anon, authenticated;
+revoke all on function public.chairman_ai_fail_task(uuid,text) from public, anon, authenticated;
+grant execute on function public.chairman_ai_claim_task(uuid) to service_role;
+grant execute on function public.chairman_ai_complete_task(uuid,text,text,text) to service_role;
+grant execute on function public.chairman_ai_fail_task(uuid,text) to service_role;
