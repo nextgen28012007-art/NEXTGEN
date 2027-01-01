@@ -36,7 +36,7 @@ test.describe("NEXTGEN platform presence",()=>{
       status:200,headers:{"Access-Control-Allow-Origin":"*"},contentType:"application/javascript",body:`
         export function createClient(){
           return {
-            auth:{getSession:async()=>({data:{session:{user:{id:"chairman"}}},error:null}),signOut:async()=>({})},
+            auth:{getSession:async()=>({data:{session:{user:{id:"chairman"}}},error:null}),signOut:async()=>({}),onAuthStateChange:()=>({data:{subscription:{unsubscribe:()=>{}}}})},
             rpc:async()=>({data:{},error:null}),
             functions:{invoke:async(name)=>name==="nextgen-presence"?{data:{
               website_active_users:8,android_app_active_users:5,total_active_users:12,
