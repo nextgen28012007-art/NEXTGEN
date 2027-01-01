@@ -158,7 +158,11 @@ Deno.serve(async (req: Request) => {
   });
   if (saveError || !saved) {
     console.error("Chairman AI result persistence failed:", saveError?.message || "task no longer in progress");
-    return reply(503, { error: "The AI draft was generated but could not be saved. Contact the Chairman administrator before retrying." }, origin);
+    await admin.rpc("chairman_ai_fail_task", {
+      p_task_id: taskId,
+      p_safe_reason: "The AI draft could not be saved. Check database availability before retrying.",
+    });
+    return reply(503, { error: "The AI draft was generated but could not be saved. The task was moved to blocked status." }, origin);
   }
 
   return reply(200, {
