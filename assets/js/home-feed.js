@@ -340,6 +340,18 @@ function setupPullToRefresh() {
     pullStartY = event.touches[0].clientY;
   }, { passive: true });
 
+  document.addEventListener("touchmove", (event) => {
+    if (pullStartY === null || event.touches.length !== 1 || pullRefreshBusy || window.scrollY > 0) return;
+    const distance = event.touches[0].clientY - pullStartY;
+    if (distance > 24) {
+      pullIndicator.classList.add("is-pulling");
+      pullIndicator.textContent = distance >= 76 ? "Release to refresh" : "Pull down to refresh";
+    } else {
+      pullIndicator.classList.remove("is-pulling");
+      pullIndicator.textContent = "↓ Pull down to refresh";
+    }
+  }, { passive: true });
+
   document.addEventListener("touchend", async (event) => {
     if (pullStartY === null || pullRefreshBusy) return;
     const distance = event.changedTouches[0].clientY - pullStartY;
