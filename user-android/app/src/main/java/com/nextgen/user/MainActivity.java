@@ -4,13 +4,14 @@ import android.app.Activity;
 import android.content.Intent;
 import android.net.Uri;
 import android.os.Bundle;
+import android.os.Handler;
+import android.os.Looper;
 import android.webkit.ValueCallback;
 import android.webkit.WebChromeClient;
 import android.webkit.WebResourceRequest;
 import android.webkit.WebResourceResponse;
 import android.webkit.WebSettings;
 import android.webkit.WebView;
-import android.webkit.WebViewClient;
 import androidx.webkit.WebViewAssetLoader;
 import androidx.webkit.WebViewClientCompat;
 import java.io.ByteArrayInputStream;
@@ -20,6 +21,7 @@ public final class MainActivity extends Activity {
     private WebView webView;
     private WebViewAssetLoader assetLoader;
     private ValueCallback<Uri[]> pendingFileCallback;
+    private boolean splashNavigationStarted = false;
 
     @Override public void onCreate(Bundle state) {
         super.onCreate(state);
@@ -98,17 +100,29 @@ public final class MainActivity extends Activity {
 
             @Override public void onPageFinished(WebView view, String url) {
                 super.onPageFinished(view, url);
+                if (url.endsWith("/splash.html") && !splashNavigationStarted) {
+                    splashNavigationStarted = true;
+                    new Handler(Looper.getMainLooper()).postDelayed(() -> {
+                        if (webView != null) webView.loadUrl("https://appassets.androidplatform.net/index.html");
+                    }, 1100);
+                    return;
+                }
                 view.evaluateJavascript("(function(){"
+                    + "document.body.classList.add('ng-android-app');"
                     + "const css='header, .top-nav, .main-nav, #main-navigation, .social-nav, nav[aria-label]:not(.ng-mobile-nav) {position:sticky!important;top:0!important;z-index:99999!important;} "
                     + ".ng-mobile-nav{position:fixed!important;top:58px!important;bottom:auto!important;z-index:100000!important;} "
-                    + "body{padding-bottom:env(safe-area-inset-bottom);}';"
+                    + "body{padding-bottom:env(safe-area-inset-bottom);} "
+                    + "body.ng-android-app #feedList .ng-empty-feed{font-size:0!important;padding:18px!important;} "
+                    + "body.ng-android-app #feedList .ng-empty-feed:before{content:'';display:block;height:150px;border-radius:16px;background:linear-gradient(100deg,#e7f2fc 25%,#f7fbff 45%,#e7f2fc 65%);background-size:220% 100%;animation:ng-shimmer 1.25s linear infinite;} "
+                    + "body.ng-android-app #feedList .ng-empty-feed:after{content:'';display:block;height:52px;margin-top:12px;border-radius:12px;background:linear-gradient(100deg,#e7f2fc 25%,#f7fbff 45%,#e7f2fc 65%);background-size:220% 100%;animation:ng-shimmer 1.25s linear infinite;} "
+                    + "@keyframes ng-shimmer{to{background-position:-220% 0;}}';"
                     + "let st=document.getElementById('nextgen-native-topnav');"
                     + "if(!st){st=document.createElement('style');st.id='nextgen-native-topnav';document.head.appendChild(st);}st.textContent=css;"
                     + "})();", null);
             }
         });
 
-        webView.loadUrl("https://appassets.androidplatform.net/index.html");
+        webView.loadUrl("https://appassets.androidplatform.net/splash.html");
     }
 
     @Override protected void onActivityResult(int requestCode, int resultCode, Intent data) {
