@@ -1,74 +1,56 @@
-# NEXTGEN
+# NEXTGEN Social
 
-**One Platform. Endless Possibilities.**
+**A social platform built around people, privacy and community.**
 
-NEXTGEN is a bilingual (বাংলা + English) digital platform planned for Bangladesh and a global audience.
+NEXTGEN is an original social-media platform for Android and web. It offers a familiar social experience while maintaining its own brand, layout, navigation and product identity.
 
-## Brand
-- Theme: Modern Teal
-- Background: #071C24
-- Cards: #102C35
-- Primary: #13B8A6
-- Accent: #35D5C5
-- Text: #FFFFFF
-- Secondary text: #A8C5C9
+## User experience
 
-## Platform modules
-1. NEXTGEN AI
-2. NEXTGEN Tools
-3. NEXTGEN Business
-4. NEXTGEN Education
-5. NEXTGEN Design
-6. NEXTGEN Developer
-7. NEXTGEN Community
-8. Account & Dashboard (User Panel)
-9. Admin Panel
-10. Payment System
+The User Panel is a social app, not an All-in-One business workspace.
 
-The User Panel and Admin Panel are separate experiences and separate route groups.
+- Home feed with text and photo posts, audience controls, reactions and threaded comments.
+- User profiles with profile and cover media, bio and personal details.
+- Friends, friend requests, followers, following, search and blocking.
+- One-to-one text messaging with member-scoped conversations.
+- Notifications and account preferences.
+- Search and community/group experiences.
+- Dedicated More menu for Profile, Messenger, Groups, Friends, Reels, Marketplace, Pages, Parties, Settings, and Help & Support.
 
-## Active stack
-- Supabase PostgreSQL + Supabase Auth (project ref: `pmxplsuezcyxcvypvkmt`, Singapore region).
-- Static HTML/CSS/JavaScript frontend.
-- Browser uses the Supabase project URL and a publishable key only.
-- Private database operations are exposed through narrowly scoped, server-authorized RPCs.
-- Hosting/deployment is deferred until the hosting details are supplied and reviewed.
+The mobile primary navigation stays at the top of the screen: Home, Friends, Create, Messages, and More.
 
-## Verified identity and authorization foundation
-- `public.user_profiles` plus private roles, permissions, role assignments, permission grants, business workspaces/memberships and audit logs.
-- RLS enabled on all seven private tables and on `public.user_profiles`; direct browser access to the private schema is denied.
-- Signup trigger creates a profile for each new Auth user.
-- One confirmed Auth account has been bootstrapped as the single active Owner. The Owner bootstrap is recorded in the audit log.
-- `assign_platform_role` enforces Owner/Super Admin delegation limits; Owner cannot be assigned or revoked through the ordinary role RPC.
-- `assign_user_permission` allows only the Owner to delegate explicit permission grants.
-- `owner_admin_snapshot` returns dashboard data only after checking the caller's active Owner assignment. It is not executable by anon.
-- Admin UI is committed under `admin/`: Owner dashboard, role/permission management and responsive styles. User Panel remains under `account/`.
+## Android app
 
-## Current Admin UI setup
-- `admin/config.js` contains the project URL and public publishable key. Publishable keys are intended for browser clients; never add service-role or secret keys to frontend files.
-- Owner signs in with the verified Supabase Auth account.
-- Dashboard data is loaded from the Owner-guarded snapshot RPC.
-- Role changes call the guarded role RPC; permission changes call the Owner-only permission RPC.
-- The dashboard lists at most the latest 100 users and 20 audit events.
+- Android package: `com.nextgen.user`.
+- Minimum Android SDK: 26.
+- User app assets are bundled locally in the APK; social data is loaded from the backend.
+- The User Panel must not include Owner/Admin routes, screens, controls, scripts, or navigation.
+- Photo selection uses the Android system file picker. The WebView does not receive broad filesystem access.
+- The launcher icon is a NEXTGEN-specific vector asset.
 
-## Important limitations
-- A working Owner console does not mean the whole platform is production-ready.
-- Auth email delivery/password recovery, complete frontend User Panel integration, module APIs, tenant-scoped business operations, payment processing, automated browser tests, independent security review and hosting deployment remain outstanding.
-- The Owner dashboard's SECURITY DEFINER RPC is guarded by `auth.uid()` and an active Owner check, but Supabase Security Advisor flags authenticated SECURITY DEFINER functions for review. Do not dismiss that warning without a separate security review.
-- Private tables intentionally have RLS enabled with no direct client policies; access is through trusted, narrowly scoped functions.
-- Legacy MySQL and Firebase files are historical only; do not configure them as the active backend.
+## Backend and privacy
 
-## Documentation
-- [Platform architecture](docs/PLATFORM_ARCHITECTURE.md)
-- [Implementation status](docs/IMPLEMENTATION_STATUS.md)
-- [Supabase setup](docs/SUPABASE_SETUP.md)
-- [Backend readiness](backend/README.md)
+- Supabase PostgreSQL is the source of truth for user and social data.
+- Supabase Auth manages identity and sessions.
+- Row Level Security and server-side authorization protect every private operation.
+- Storage buckets containing user media remain private; signed access is granted only after authorization.
+- Direct messages are readable only by conversation members.
+- Profile search returns public profile fields only, never private email or phone fields.
+- Only the Supabase publishable key may be included in the client. Service-role keys, secret keys, and privileged credentials must never be placed in the app, website, or repository.
+- User data is not stored in LocalStorage as a replacement for backend persistence. Browser storage may be used only for short-lived interface state and the Supabase-managed session.
 
-## Security principles
-- Deny access by default and enforce authorization in the database/server, not only in the UI.
-- Never expose service-role or secret keys to browser code or GitHub.
-- Scope business records to their owning workspace; Moderator access must never cross business tenants.
-- Record sensitive role and permission changes in audit logs.
-- Verify payment status server-side before changing transaction state.
-- Isolate untrusted code execution from the main application.
-- A feature is complete only after its workflow, backend validation, authorization, persistence, error handling and tests pass.
+## Separate Owner Panel
+
+The Owner/Chairman Panel is a separate, privileged product and is not part of the User Panel. Administrative permissions are enforced by the backend, not by hiding buttons in the client. The Owner Android app is developed only after the User APK is complete and verified.
+
+## Build and release rules
+
+1. Build the User APK from the dedicated Android project.
+2. Verify the bundled assets contain no Admin UI or privileged credentials.
+3. Run automated browser and Android checks.
+4. Test sign-in, profile, feed, friends, messaging, media access, privacy and logout.
+5. Deliver the User APK only after required tests pass.
+6. Do not merge or deploy an incomplete build.
+
+## Current implementation status
+
+The social backend already contains feed, friend graph, direct messaging, profile and privacy migrations. The Android wrapper and social UI are being brought into alignment with that backend. A successful APK compilation alone is not proof that every user workflow is complete; each feature must pass functional and authorization tests before release.

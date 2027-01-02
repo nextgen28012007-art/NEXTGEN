@@ -1,6 +1,24 @@
 import { test, expect } from "@playwright/test";
 import { readFileSync } from "node:fs";
 
+test("Android shell includes the branded splash, safe image picker and top navigation", async () => {
+  const activity = readFileSync("user-android/app/src/main/java/com/nextgen/user/MainActivity.java", "utf8");
+  const splash = readFileSync("user-android/splash.html", "utf8");
+  const workflow = readFileSync(".github/workflows/build-user-apk.yml", "utf8");
+  expect(activity).toContain('loadUrl("https://appassets.androidplatform.net/splash.html")');
+  expect(activity).toContain('loadUrl("https://appassets.androidplatform.net/index.html")');
+  expect(activity).toContain("onShowFileChooser");
+  expect(activity).toContain("FileChooserParams.parseResult");
+  expect(activity).toContain("settings.setAllowFileAccess(false)");
+  expect(activity).toContain(".ng-mobile-nav{position:fixed!important;top:58px!important");
+  expect(activity).toContain("#feedList .ng-feed-loading");
+  expect(splash).toContain('src="assets/brand/nextgen-logo.svg"');
+  expect(splash).toContain("@keyframes spin");
+  expect(workflow).toContain("cp user-android/splash.html");
+  expect(workflow).toContain("Refusing to bundle a privileged or secret credential.");
+  expect(workflow).toContain("assets/js/nextgen-config.js");
+});
+
 test("Home Feed exposes Public, Friends and Only Me audience choices", async ({ page }) => {
   await page.goto("/");
   await expect(page.locator("#postAudience")).toBeAttached();
