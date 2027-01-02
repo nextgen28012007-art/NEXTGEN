@@ -279,3 +279,41 @@ body,body *{color:#000!important}
   body.ng-has-top-mobile-nav main{margin-top:66px!important}
 }
 @media(min-width:701px){.ng-mobile-top-actions{display:none}}
+
+
+/* Approved Home screen: compact Facebook-inspired feed layout. */
+.ng-home-layout .ng-feed{gap:14px}
+.ng-home-layout .ng-stories{padding:15px}
+.ng-stories-note{font-size:12px;color:#526b83!important}
+.ng-story-placeholder{display:flex;align-items:center;gap:12px;min-height:74px;padding:12px;border:1px solid #d7e9f7;border-radius:14px;background:#f7fbff}
+.ng-story-add{display:grid;place-items:center;flex:0 0 48px;width:48px;height:48px;border-radius:50%;background:#dcefff;color:#0878df!important;font-size:26px;font-weight:600}
+.ng-story-placeholder strong,.ng-story-placeholder small{display:block}
+.ng-story-placeholder strong{font-size:13px}
+.ng-story-placeholder small{margin-top:4px;color:#526b83!important;font-size:11px;line-height:1.4}
+.ng-home-profile-link{display:flex!important;align-items:center;gap:10px;padding:12px!important;border:0!important;border-radius:13px;background:#eef7ff;color:#092b55!important;text-decoration:none!important}
+.ng-home-profile-link .ng-avatar{flex:0 0 48px}
+.ng-home-feed-card .ng-feed-heading h2{margin:0}
+.ng-compose-actions{justify-content:space-between}
+.ng-upload{min-height:42px}
+.ng-upload small{font-size:11px}
+.ng-primary{min-width:100px}
+@media(max-width:700px){
+  .ng-home-layout{margin-top:66px!important;padding:0 10px;gap:10px}
+  .ng-home-layout>.ng-left,.ng-home-layout>.ng-right{display:none!important}
+  .ng-home-layout .ng-feed{gap:10px}
+  .ng-home-layout .ng-card{padding:13px;border-radius:14px}
+  .ng-home-layout .ng-section-title{margin-bottom:12px}
+  .ng-home-layout .ng-section-title h1{font-size:21px}
+  .ng-home-layout .ng-section-title p{font-size:12px}
+  .ng-home-layout .ng-composer textarea{min-height:76px;padding:12px}
+  .ng-home-layout .ng-compose-actions{flex-wrap:nowrap;align-items:center}
+  .ng-home-layout .ng-upload{flex:1 1 auto;justify-content:center;min-width:0;padding:9px 10px}
+  .ng-home-layout .ng-upload small{display:none}
+  .ng-home-layout .ng-primary{width:auto;min-width:82px;min-height:40px;padding:9px 18px}
+  .ng-story-placeholder{min-height:64px}
+  .ng-story-add{width:42px;height:42px;flex-basis:42px}
+}
+/* All navigation/action icons stay comfortably below one inch (96 CSS px). */
+.ng-mobile-nav-item svg{width:26px!important;height:26px!important;max-width:1in;max-height:1in}
+.ng-mobile-top-action svg{width:22px!important;height:22px!important;max-width:1in;max-height:1in}
+.ng-mobile-top-action{width:40px;height:40px}
