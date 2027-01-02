@@ -12,9 +12,11 @@ for (const route of routes) {
     const nav = page.getByRole("navigation", { name: "Primary navigation" });
     await expect(nav).toBeVisible();
     await expect(nav.locator(".ng-mobile-nav-item")).toHaveCount(5);
-    for (const label of ["Home", "Friends", "Create", "Messages", "More"]) {
-      await expect(nav.getByRole("link", { name: label }).or(nav.getByRole("button", { name: label }))).toBeVisible();
+    for (const label of ["Home", "Friends", "Messages", "Notifications", "Profile"]) {
+      await expect(nav.getByRole("link", { name: label })).toBeVisible();
     }
+    await expect(page.getByRole("link", { name: "Search" })).toBeVisible();
+    await expect(page.getByRole("link", { name: "Menu" })).toBeVisible();
     const noHorizontalOverflow = await page.evaluate(() =>
       document.documentElement.scrollWidth <= window.innerWidth
     );
@@ -36,11 +38,21 @@ test("mobile primary navigation is fixed at the top, not the bottom", async ({ p
   expect(geometry.bottom).toBe("auto");
 });
 
-test("mobile Create action opens the Home composer", async ({ page }) => {
+test("top Search and three-line Menu open their intended destinations", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
-  await page.goto("/friends/", { waitUntil: "domcontentloaded" });
-  await page.getByRole("button", { name: "Create" }).click();
-  await expect(page).toHaveURL(/\/#postComposer$/);
+  await page.goto("/", { waitUntil: "domcontentloaded" });
+  await expect(page.getByRole("link", { name: "Search" })).toHaveAttribute("href", "/search/");
+  await expect(page.getByRole("link", { name: "Menu" })).toHaveAttribute("href", "/more/");
+});
+
+test("primary navigation exposes no Create, Reels or Marketplace shortcuts", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/", { waitUntil: "domcontentloaded" });
+  const nav = page.getByRole("navigation", { name: "Primary navigation" });
+  await expect(nav.getByRole("link", { name: "Create" })).toHaveCount(0);
+  await expect(nav.getByRole("link", { name: "More" })).toHaveCount(0);
+  await expect(nav.getByRole("link", { name: "Reels" })).toHaveCount(0);
+  await expect(nav.getByRole("link", { name: "Marketplace" })).toHaveCount(0);
 });
 
 test("More destinations open real routes and unfinished modules are clearly gated", async ({ page }) => {
