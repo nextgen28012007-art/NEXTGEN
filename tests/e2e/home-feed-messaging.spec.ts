@@ -10,6 +10,10 @@ test("Home Feed exposes the public feed and one-photo composer", async ({ page }
   await expect(page.locator("#postText")).toHaveAttribute("maxlength", "3000");
   await expect(page.locator("#postPhoto")).toHaveAttribute("accept", "image/jpeg,image/png,image/webp");
   await expect(page.locator("#feedList")).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Stories", exact: true })).toBeVisible();
+  await expect(page.getByText("Stories are being prepared")).toBeVisible();
+  await expect(page.getByRole("button", { name: /Video/i })).toHaveCount(0);
+  await expect(page.locator("#postComposer input[type=file]")).toBeAttached();
 });
 
 test("Messaging page exposes one-to-one text messaging controls", async ({ page }) => {
