@@ -317,3 +317,15 @@ body,body *{color:#000!important}
 .ng-mobile-nav-item svg{width:26px!important;height:26px!important;max-width:1in;max-height:1in}
 .ng-mobile-top-action svg{width:22px!important;height:22px!important;max-width:1in;max-height:1in}
 .ng-mobile-top-action{width:40px;height:40px}
+
+
+/* Approved header wordmark: plain NEXTGEN text, matching the blue demo. */
+.ng-brand-text{
+  display:inline-flex!important;align-items:center;
+  color:#1686d1!important;
+  font-size:clamp(23px,2.2vw,30px);
+  font-weight:850;letter-spacing:-1.1px;line-height:1;
+  text-decoration:none!important;white-space:nowrap;
+}
+.ng-brand-text:hover,.ng-brand-text:focus-visible{color:#0878c7!important}
+@media(max-width:700px){.ng-brand-text{font-size:25px;letter-spacing:-.8px}}
