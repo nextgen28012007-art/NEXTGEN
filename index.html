@@ -2,36 +2,50 @@
 <html lang="en">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="theme-color" content="#0878df"><meta name="description" content="NEXTGEN — public community, learning and creativity platform.">
+<meta name="theme-color" content="#0878df"><meta name="description" content="NEXTGEN — a social space for people and community.">
 <title>NEXTGEN — Home</title>
 <link rel="stylesheet" href="assets/css/winter-theme.css?v=black-text-1">
-<link rel="stylesheet" href="assets/css/social-platform.css?v=4">
+<link rel="stylesheet" href="assets/css/social-platform.css?v=home-approved-2">
 <script src="admin/config.js"></script>
 <script src="assets/js/social-platform.js?v=3" defer></script>
 <script type="module" src="assets/js/home-feed.js?v=1"></script>
 <script type="module" src="assets/js/topbar-friend-requests.js?v=1"></script>
-<script type="module" src="assets/js/topbar-notifications.js?v=1"></script></head>
+<script type="module" src="assets/js/topbar-notifications.js?v=1"></script>
+</head>
 <body>
 <header class="ng-topbar">
 <a class="ng-brand" href="index.html"><img src="assets/brand/nextgen-logo.svg" alt="NEXTGEN"></a>
 <nav class="ng-nav" aria-label="Main navigation">
-<a class="active" aria-current="page" href="index.html">Home</a><a href="friends/">Friends</a><a href="messaging/">Messages</a><a href="more/">More</a>
+<a class="active" aria-current="page" href="index.html">Home</a><a href="friends/">Friends</a><a href="messaging/">Messages</a><a href="account/notifications.html">Notifications</a><a href="profile/">Profile</a>
 </nav>
 <button class="ng-account" id="accountMenuButton" type="button" aria-expanded="false"><span class="ng-avatar">S</span><span>My Account</span><span>⌄</span></button>
 <div class="ng-account-menu" id="accountMenu" hidden><a href="profile/">My Profile</a><a href="more/#switch-account">Switch Account</a><a href="more/#settings">Account Settings</a></div>
 </header>
-<main class="ng-layout">
+<main class="ng-layout ng-home-layout">
 <aside class="ng-left">
-<section class="ng-card ng-welcome"><img class="ng-mark" src="assets/brand/nextgen-logo.svg" alt="NEXTGEN"><h2>Welcome to NEXTGEN</h2><p>Dream · Learn · Grow</p><div class="ng-user"><span class="ng-avatar large">S</span><div><strong>My NEXTGEN Profile</strong><small>Signed-in account details load here</small></div></div></section>
+<section class="ng-card ng-welcome"><img class="ng-mark" src="assets/brand/nextgen-logo.svg" alt="NEXTGEN"><h2>Welcome to NEXTGEN</h2><p>Connect · Share · Grow</p><a class="ng-home-profile-link" href="profile/"><span class="ng-avatar large">S</span><strong>My NEXTGEN Profile</strong></a></section>
 <section class="ng-card"><h3>Quick Access</h3><a href="profile/">My Profile</a><a href="friends/">Friends</a><a href="friends/#requests" data-friend-requests-link>Friend Requests <span class="ng-friend-request-count" data-friend-request-count hidden></span></a><a href="messaging/">Messages</a><a href="account/notifications.html" data-notification-link>Notifications <span data-notification-count hidden></span></a><a href="more/">Settings &amp; Support</a></section>
 </aside>
 <section class="ng-feed">
-<section class="ng-card ng-composer"><div class="ng-section-title"><span class="ng-house">⌂</span><div><h1>Home</h1><p>Share, connect and explore with the NEXTGEN community.</p></div></div>
-<form id="postComposer"><label class="sr-only" for="postText">Write a post</label><textarea id="postText" maxlength="3000" disabled placeholder="What's on your mind?"></textarea><label class="ng-audience-control" for="postAudience">Who can see this post?<select id="postAudience" disabled><option value="public">Public</option><option value="friends">Friends</option><option value="only_me">Only Me</option></select></label><div class="ng-compose-actions"><label class="ng-upload">▧ Add Photo <small>(1 image · max 1 MB)</small><input id="postPhoto" type="file" disabled accept="image/jpeg,image/png,image/webp"></label><button class="ng-primary" type="submit" disabled>Post →</button></div><p id="uploadStatus" class="ng-hint">Public posts are visible to everyone.</p></form><div id="photoPreview" class="ng-photo-preview" hidden></div><p id="composerNotice" class="ng-hint" role="status" aria-live="polite"></p>
+<section class="ng-card ng-composer">
+<div class="ng-section-title"><span class="ng-house" aria-hidden="true">⌂</span><div><h1>Home</h1><p>Share and connect with the NEXTGEN community.</p></div></div>
+<form id="postComposer">
+<label class="sr-only" for="postText">Write a post</label>
+<textarea id="postText" maxlength="3000" disabled placeholder="What's on your mind?"></textarea>
+<label class="ng-audience-control" for="postAudience">Who can see this post?<select id="postAudience" disabled><option value="public">Public</option><option value="friends">Friends</option><option value="only_me">Only Me</option></select></label>
+<div class="ng-compose-actions"><label class="ng-upload"><span aria-hidden="true">▧</span> Add Photo <small>(1 image · max 1 MB)</small><input id="postPhoto" type="file" disabled accept="image/jpeg,image/png,image/webp"></label><button class="ng-primary" type="submit" disabled>Post</button></div>
+<p id="uploadStatus" class="ng-hint">Public posts are visible to everyone.</p>
+</form>
+<div id="photoPreview" class="ng-photo-preview" hidden></div><p id="composerNotice" class="ng-hint" role="status" aria-live="polite"></p>
 </section>
-<section class="ng-card"><div class="ng-feed-heading"><h2>Home Feed</h2></div><div id="feedList" class="ng-feed-list" aria-live="polite"><div class="ng-feed-loading">Loading public posts…</div></div><button id="loadMorePosts" class="ng-feed-more" type="button" hidden>Load more posts</button></section>
+<section class="ng-card ng-stories" aria-label="Stories">
+<div class="ng-feed-heading"><h2>Stories</h2><span class="ng-stories-note">Community updates</span></div>
+<div class="ng-story-placeholder"><span class="ng-story-add" aria-hidden="true">＋</span><div><strong>Stories are being prepared</strong><small>Stories will appear here when the feature is available.</small></div></div>
 </section>
-<aside class="ng-right"><section class="ng-card"><h3>Trending Topics</h3><a href="more/#community">#NEXTGEN</a><a href="more/#community">#Education</a><a href="more/#community">#Community</a></section><section class="ng-card"><h3>Your Social Space</h3><a href="friends/">Find people and connect</a><a href="messaging/">Open Messenger</a><a href="community/">Explore Groups</a><a href="more/">All features →</a></section></aside>
+<section class="ng-card ng-home-feed-card"><div class="ng-feed-heading"><h2>News Feed</h2></div><div id="feedList" class="ng-feed-list" aria-live="polite"><div class="ng-feed-loading">Loading public posts…</div></div><button id="loadMorePosts" class="ng-feed-more" type="button" hidden>Load more posts</button></section>
+</section>
+<aside class="ng-right"><section class="ng-card"><h3>Trending Topics</h3><a href="community/">#NEXTGEN</a><a href="education/">#Education</a><a href="community/">#Community</a></section><section class="ng-card"><h3>Your Social Space</h3><a href="friends/">Find people and connect</a><a href="messaging/">Open Messages</a><a href="community/">Explore Community</a></section></aside>
 </main>
-<footer class="ng-footer">© 2026 NEXTGEN · One Platform. Endless Possibilities.</footer>
-<script src="assets/js/mobile-nav.js" defer></script></body></html>
+<footer class="ng-footer">© 2027 NEXTGEN · Connect and grow together.</footer>
+<script src="assets/js/mobile-nav.js?v=approved-icons" defer></script>
+</body></html>
